@@ -4,13 +4,14 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
+from browser_runtime import launch_chromium
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'mobile-test-base.png'
-SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v1.48.0.png'
-PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v1.48.0.png'
+SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v1.49.0.png'
+PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v1.49.0.png'
 
 img = Image.new('RGB', (900, 640), 'white')
 d = ImageDraw.Draw(img)
@@ -27,11 +28,7 @@ def assert_true(value, message):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(
-        headless=True,
-        executable_path='/usr/bin/chromium',
-        args=['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--allow-file-access-from-files'],
-    )
+    browser = launch_chromium(p, ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--allow-file-access-from-files'])
     context = browser.new_context(
         viewport={'width': 390, 'height': 844},
         device_scale_factor=1,

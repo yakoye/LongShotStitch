@@ -10,7 +10,7 @@ function blockBetween(startToken, endToken) {
   return html.slice(start, end);
 }
 
-if (!html.includes("const APP_VERSION = 'v1.48.0'")) throw new Error('version must be v1.48.0');
+if (!html.includes("const APP_VERSION = 'v1.49.0'")) throw new Error('version must be v1.49.0');
 if (!html.includes('SUPERPOWERS_REQUIREMENTS.md')) throw new Error('HTML must reference SUPERPOWERS_REQUIREMENTS.md');
 if (html.includes('POWERSTORM_REQUIREMENTS.md')) throw new Error('legacy POWERSTORM reference remains');
 

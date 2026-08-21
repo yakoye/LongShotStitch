@@ -11,6 +11,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 from playwright.sync_api import Page, sync_playwright
+from browser_runtime import launch_chromium
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
@@ -81,11 +82,7 @@ def open_selected_properties(page: Page, x: float, y: float, expected_selector: 
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(
-        headless=True,
-        executable_path='/usr/bin/chromium',
-        args=['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
-    )
+    browser = launch_chromium(p, ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'])
     context = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, has_touch=True, is_mobile=True)
     page = context.new_page()
 

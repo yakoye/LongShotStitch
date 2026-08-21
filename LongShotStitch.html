@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v1.48.0 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v1.49.0 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -309,7 +309,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v1.48.0</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v1.49.0</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -422,6 +422,7 @@
       <p class="mode-title">裁切</p>
       <div class="mode-grid">
         <button class="mode-btn" data-mode="cut"><span class="mode-icon iconpack-slot" data-icon="grid-3x3"></span><span class="mode-label">裁切<span>拆页/九宫格</span></span></button>
+        <button class="mode-btn" data-mode="extract"><span class="mode-icon iconpack-slot" data-icon="scan-dashed"></span><span class="mode-label">摘取<span>多段拼接</span></span></button>
       </div>
       <p class="mode-title">标注</p>
       <div class="mode-grid">
@@ -508,6 +509,11 @@
       <input class="mobile-ratio-input" id="customRatioInput" value="1:3" inputmode="decimal" aria-label="自定义裁剪比例" hidden>
       <button class="mobile-ok-btn" data-mobile-crop="ok" title="完成裁剪" aria-label="完成裁剪"><span class="iconpack-slot" data-icon="check"></span></button>
     </div>
+    <div class="mobile-cut-line mobile-extract-controls" id="mobileExtractControls">
+      <label class="mobile-split-unit"><input type="checkbox" id="mobileExtractLockWidth" checked>同宽</label>
+      <span class="mobile-cut-label" id="mobileExtractCount">0 段</span>
+      <button class="mobile-ok-btn" id="mobileExtractClear" title="清空摘取区域" aria-label="清空摘取区域"><span class="iconpack-slot" data-icon="trash-2"></span></button>
+    </div>
   </div>
   <nav class="mobile-bottom" id="mobileContextBar">
     <div class="mobile-context-section mobile-stitch-actions active" id="mobileStitchActions" data-mobile-section-panel="stitch">
@@ -519,6 +525,7 @@
     <div class="mobile-context-section mobile-cut-controls" id="mobileCutControls" data-mobile-section-panel="cut">
       <button class="mobile-tool-group mobile-cut-tool active" data-mobile-cut-mode="split"><span class="mi iconpack-slot" data-icon="grid-3x3"></span><span>分割</span></button>
       <button class="mobile-tool-group mobile-cut-tool" data-mobile-cut-mode="crop"><span class="mi iconpack-slot" data-icon="crop"></span><span>裁剪</span></button>
+      <button class="mobile-tool-group mobile-cut-tool" data-mobile-cut-mode="extract"><span class="mi iconpack-slot" data-icon="scan-dashed"></span><span>摘取</span></button>
     </div>
     <div class="mobile-context-section mobile-annotation-tools" id="mobileAnnotationTools" data-mobile-section-panel="annotate">
       <button class="mobile-tool-group active" data-tool-group="select"><span class="mi iconpack-slot" data-icon="mouse-pointer-2"></span><span>选择</span></button>
@@ -667,7 +674,7 @@
   const vThumb = $('#vThumb');
   const hScroll = $('#hScroll');
   const hThumb = $('#hThumb');
-  const APP_VERSION = 'v1.48.0';
+  const APP_VERSION = 'v1.49.0';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -677,6 +684,16 @@
     mobilePixels: 5_000_000,
     maxSide: 2400,
     mobileMaxSide: 1800
+  };
+  const TILE_RENDER = {
+    mobileTileSize: 512,
+    desktopTileSize: 1024,
+    mobileBudgetBytes: 72 * 1024 * 1024,
+    desktopBudgetBytes: 256 * 1024 * 1024,
+    mobileConcurrency: 1,
+    desktopConcurrency: 2,
+    prefetchTiles: 1,
+    maxLevel: 16
   };
 
   let state = {
@@ -717,6 +734,8 @@
     cutLines: { imageId: null, rows: 3, cols: 1, x: [], y: [] },
     cutCropRatio: '1:1',
     customCropRatio: '1:3',
+    extractRegions: [],
+    extractLockWidth: true,
     exportFormat: 'png',
     exportQuality: 0.92,
     exportQualityAuto: true,
@@ -732,6 +751,7 @@
 
   let history = [];
   let future = [];
+  let historyRestoreBusy = false;
   let hitAreas = [];
   let layoutCache = null;
   let drag = null;
@@ -745,10 +765,18 @@
   let resizeObserver = null;
   let previewProxyQueue = [];
   let previewProxyBusy = false;
+  const tileCache = new Map();
+  const tileQueue = [];
+  const tilePending = new Set();
+  let tileWorkers = 0;
+  let tileClock = 0;
+  let tileGeneration = 0;
   let exportEstimateTimer = null;
   let exportEstimateSeq = 0;
   const patchImageCache = new Map();
   const imageDataStore = new Map();
+  const imageElementStore = new Map();
+  const previewImageStore = new Map();
   const patchDataStore = new Map();
 
   function toast(msg){
@@ -766,7 +794,7 @@
     const snapshotImages = state.images.map(im => {
       if(im.id && im.dataUrl) imageDataStore.set(im.id, im.dataUrl);
       const record = {
-        id: im.id, name: im.name, fileSize: im.fileSize || 0,
+        id: im.id, sourceToken:im.sourceToken, name: im.name, fileSize: im.fileSize || 0,
         width: im.width, height: im.height, sourceWidth: im.sourceWidth || im.width, sourceHeight: im.sourceHeight || im.height,
         crop: {...im.crop}
       };
@@ -807,6 +835,8 @@
       mobileCutSubmode: state.mobileCutSubmode || 'split',
       cutCropRatio: state.cutCropRatio || '1:1',
       customCropRatio: state.customCropRatio || '1:3',
+      extractRegions: (state.extractRegions || []).map(region => ({...region})),
+      extractLockWidth: state.extractLockWidth !== false,
       exportFormat: state.exportFormat || 'png',
       exportQuality: state.exportQuality || 0.92,
       exportQualityAuto: !!state.exportQualityAuto,
@@ -829,12 +859,38 @@
     updateUndoRedo();
   }
 
-  function updateUndoRedo(){
-    $('#undoBtn').disabled = history.length === 0;
-    $('#redoBtn').disabled = future.length === 0;
+  function beginHistoryTransaction(label='edit'){
+    return {label, before:snapshot(true), active:true};
   }
 
-  async function restoreFromSnapshot(str){
+  function commitHistoryTransaction(transaction){
+    if(!transaction?.active) return false;
+    transaction.active = false;
+    if(snapshot(true) === transaction.before) return false;
+    history.push(transaction.before);
+    if(history.length > 80) history.shift();
+    future = [];
+    updateUndoRedo();
+    return true;
+  }
+
+  async function cancelHistoryTransaction(transaction){
+    if(!transaction?.active) return false;
+    transaction.active = false;
+    if(snapshot(true) === transaction.before) return false;
+    await restoreFromSnapshot(transaction.before, {preserveViewport:true});
+    return true;
+  }
+
+  function updateUndoRedo(){
+    const undoDisabled = historyRestoreBusy || history.length === 0;
+    const redoDisabled = historyRestoreBusy || future.length === 0;
+    ['#undoBtn','#mobileUndoBtn'].forEach(selector => { const button=$(selector); if(button) button.disabled=undoDisabled; });
+    ['#redoBtn','#mobileRedoBtn'].forEach(selector => { const button=$(selector); if(button) button.disabled=redoDisabled; });
+  }
+
+  async function restoreFromSnapshot(str, options={}){
+    const viewport = {zoom:state.zoom, pan:{...state.pan}};
     const data = JSON.parse(str);
     patchImageCache.clear();
     state.orientation = data.orientation || 'vertical';
@@ -867,6 +923,8 @@
     state.mobileCutSubmode = data.mobileCutSubmode || 'split';
     state.cutCropRatio = data.cutCropRatio || '1:1';
     state.customCropRatio = data.customCropRatio || '1:3';
+    state.extractRegions = (data.extractRegions || []).map(region => ({...region}));
+    state.extractLockWidth = data.extractLockWidth !== false;
     state.exportFormat = data.exportFormat || state.exportFormat || 'png';
     state.exportQuality = clamp(Number(data.exportQuality || state.exportQuality || 0.92), 0.5, 1);
     state.exportQualityAuto = data.exportQualityAuto !== undefined ? !!data.exportQualityAuto : true;
@@ -885,9 +943,11 @@
       const dataUrl = raw.dataUrl || imageDataStore.get(raw.id);
       if(!dataUrl) throw new Error(`missing image data: ${raw.id || 'unknown'}`);
       imageDataStore.set(raw.id,dataUrl);
-      const img = await loadImage(dataUrl);
+      const stored = imageElementStore.get(raw.id);
+      const img = stored?.dataUrl === dataUrl ? stored.img : await loadImage(dataUrl);
       const record = makeImageRecord({
         id: raw.id,
+        sourceToken: raw.sourceToken,
         name: raw.name,
         dataUrl,
         fileSize: raw.fileSize || 0,
@@ -903,23 +963,47 @@
     updateModeButtons();
     updateToolbarButtons();
     renderProps();
-    fitToView(false);
+    if(options.preserveViewport){
+      state.zoom = viewport.zoom;
+      state.pan = viewport.pan;
+      clampPanToLayout(computeLayout(true));
+    } else fitToView(false);
     requestRender();
   }
 
-  function undo(){
-    if(!history.length) return;
-    future.push(snapshot(true));
+  async function undo(){
+    if(historyRestoreBusy || !history.length) return;
+    historyRestoreBusy = true;
+    updateUndoRedo();
+    const current = snapshot(true);
     const last = history.pop();
-    restoreFromSnapshot(last);
-    updateUndoRedo();
+    try{
+      await restoreFromSnapshot(last, {preserveViewport:true});
+      future.push(current);
+    }catch(error){
+      history.push(last);
+      toast('撤销失败，当前工程未改变');
+    }finally{
+      historyRestoreBusy = false;
+      updateUndoRedo();
+    }
   }
-  function redo(){
-    if(!future.length) return;
-    history.push(snapshot(true));
-    const next = future.pop();
-    restoreFromSnapshot(next);
+  async function redo(){
+    if(historyRestoreBusy || !future.length) return;
+    historyRestoreBusy = true;
     updateUndoRedo();
+    const current = snapshot(true);
+    const next = future.pop();
+    try{
+      await restoreFromSnapshot(next, {preserveViewport:true});
+      history.push(current);
+    }catch(error){
+      future.push(next);
+      toast('重做失败，当前工程未改变');
+    }finally{
+      historyRestoreBusy = false;
+      updateUndoRedo();
+    }
   }
 
   function loadImage(src){
@@ -948,23 +1032,27 @@
     return (file?.size || 0) > fileLimit || pixels > pixelLimit || Math.max(img.naturalWidth || 0, img.naturalHeight || 0) > 3000;
   }
 
-  function makeImageRecord({id, name, dataUrl, fileSize=0, img, crop}){
+  function makeImageRecord({id, sourceToken, name, dataUrl, fileSize=0, img, crop}){
+    const recordId = id || uid('img');
+    const preview = previewImageStore.get(recordId);
     const useProxy = shouldUseProxy({size:fileSize}, img);
-    return {
-      id: id || uid('img'), name: name || 'clipboard.png', dataUrl, img,
+    const record = {
+      id: recordId, sourceToken:sourceToken || uid('src'), name: name || 'clipboard.png', dataUrl, img,
       width: img.naturalWidth, height: img.naturalHeight,
       sourceWidth: img.naturalWidth, sourceHeight: img.naturalHeight,
       fileSize,
       useProxy,
-      proxyStatus: useProxy ? 'queued' : 'none',
-      previewDataUrl: '',
-      previewImg: null,
-      previewWidth: 0,
-      previewHeight: 0,
-      previewScaleX: 1,
-      previewScaleY: 1,
+      proxyStatus: useProxy ? (preview?.dataUrl ? 'ready' : 'queued') : 'none',
+      previewDataUrl: preview?.dataUrl || '',
+      previewImg: preview?.img || null,
+      previewWidth: preview?.width || 0,
+      previewHeight: preview?.height || 0,
+      previewScaleX: preview?.scaleX || 1,
+      previewScaleY: preview?.scaleY || 1,
       crop: crop || { top: 0, right: 0, bottom: 0, left: 0 }
     };
+    imageElementStore.set(recordId,{dataUrl,img});
+    return record;
   }
 
   function schedulePreviewProxy(im){
@@ -1011,14 +1099,113 @@
     canvasEl.height = h;
     const c = canvasEl.getContext('2d');
     c.imageSmoothingEnabled = true;
-    c.imageSmoothingQuality = 'medium';
-    c.drawImage(im.img, 0, 0, im.width, im.height, 0, 0, w, h);
-    im.previewDataUrl = canvasEl.toDataURL('image/jpeg', 0.78);
+    c.imageSmoothingQuality = 'high';
+    let previewSource = im.img;
+    if(typeof createImageBitmap === 'function'){
+      try{ previewSource = await createImageBitmap(im.img,{resizeWidth:w,resizeHeight:h,resizeQuality:'high'}); }catch(e){}
+    }
+    c.drawImage(previewSource, 0, 0, w, h);
+    if(previewSource !== im.img) previewSource.close?.();
+    const blob = await new Promise(resolve => canvasEl.toBlob(resolve, 'image/webp', 0.9));
+    im.previewDataUrl = blob ? await fileToDataUrl(blob) : canvasEl.toDataURL('image/png');
     im.previewImg = await loadImage(im.previewDataUrl);
     im.previewWidth = w;
     im.previewHeight = h;
     im.previewScaleX = w / Math.max(1, im.width);
     im.previewScaleY = h / Math.max(1, im.height);
+    previewImageStore.set(im.id,{dataUrl:im.previewDataUrl,img:im.previewImg,width:w,height:h,scaleX:im.previewScaleX,scaleY:im.previewScaleY});
+  }
+
+  function tileRenderSettings(){
+    const mobile = isMobileLayout();
+    return {
+      tileSize: mobile ? TILE_RENDER.mobileTileSize : TILE_RENDER.desktopTileSize,
+      budgetBytes: mobile ? TILE_RENDER.mobileBudgetBytes : TILE_RENDER.desktopBudgetBytes,
+      concurrency: mobile ? TILE_RENDER.mobileConcurrency : TILE_RENDER.desktopConcurrency
+    };
+  }
+
+  function chooseTileLevel(sourceToScreenScale){
+    const inverse = 1 / Math.max(0.0001, sourceToScreenScale || 1);
+    let level = 1;
+    while(level * 2 <= TILE_RENDER.maxLevel && level * 2 <= inverse * 1.25) level *= 2;
+    return level;
+  }
+
+  function tileCacheKey(im, level, tx, ty, tileSize){
+    return `${im.id}:${im.sourceToken}:${tileSize}:${level}:${tx}:${ty}`;
+  }
+
+  function clearTileCache(){
+    tileGeneration++;
+    for(const entry of tileCache.values()) entry.bitmap?.close?.();
+    tileCache.clear();
+    tileQueue.length = 0;
+    tilePending.clear();
+  }
+
+  function enforceTileCacheBudget(){
+    const budget = tileRenderSettings().budgetBytes;
+    let total = 0;
+    for(const entry of tileCache.values()) total += entry.bytes || 0;
+    if(total <= budget) return;
+    const oldest = [...tileCache.entries()].sort((a,b)=>(a[1].lastUsed||0)-(b[1].lastUsed||0));
+    for(const [key,entry] of oldest){
+      if(total <= budget) break;
+      entry.bitmap?.close?.();
+      tileCache.delete(key);
+      total -= entry.bytes || 0;
+    }
+  }
+
+  function queueImageTile(im, level, tx, ty, tileSize, priority){
+    const key = tileCacheKey(im,level,tx,ty,tileSize);
+    if(tileCache.has(key) || tilePending.has(key)) return;
+    tilePending.add(key);
+    tileQueue.push({key,im,level,tx,ty,tileSize,priority,generation:tileGeneration});
+    tileQueue.sort((a,b)=>a.priority-b.priority);
+    processTileQueue();
+  }
+
+  async function createTileBitmap(job){
+    const im = job.im;
+    const sourceTile = job.tileSize * job.level;
+    const sx = job.tx * sourceTile;
+    const sy = job.ty * sourceTile;
+    const sw = Math.min(sourceTile, im.width - sx);
+    const sh = Math.min(sourceTile, im.height - sy);
+    if(sw <= 0 || sh <= 0) return null;
+    const dw = Math.max(1, Math.ceil(sw / job.level));
+    const dh = Math.max(1, Math.ceil(sh / job.level));
+    if(typeof createImageBitmap === 'function'){
+      return createImageBitmap(im.img, sx, sy, sw, sh, {resizeWidth:dw, resizeHeight:dh, resizeQuality:'high'});
+    }
+    const canvasEl = document.createElement('canvas');
+    canvasEl.width = dw; canvasEl.height = dh;
+    const c = canvasEl.getContext('2d');
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(im.img,sx,sy,sw,sh,0,0,dw,dh);
+    return canvasEl;
+  }
+
+  function processTileQueue(){
+    const {concurrency} = tileRenderSettings();
+    while(tileWorkers < concurrency && tileQueue.length){
+      const job = tileQueue.shift();
+      tileWorkers++;
+      Promise.resolve(createTileBitmap(job)).then(bitmap => {
+        if(bitmap && job.generation === tileGeneration){
+          tileCache.set(job.key,{bitmap,bytes:Math.max(1,bitmap.width)*Math.max(1,bitmap.height)*4,lastUsed:++tileClock});
+          enforceTileCacheBudget();
+          requestRender();
+        } else bitmap?.close?.();
+      }).catch(()=>{}).finally(()=>{
+        if(job.generation === tileGeneration) tilePending.delete(job.key);
+        tileWorkers--;
+        processTileQueue();
+      });
+    }
   }
 
   async function addFiles(files){
@@ -1318,6 +1505,7 @@
       divider:'分割线',
       subtitle:'字幕',
       cut:'裁切',
+      extract:'摘取',
       tools:'标注'
     })[state.mode] || '拼接';
   }
@@ -1637,6 +1825,61 @@
     try{
       c.drawImage(source, item.sx * sxScale, item.sy * syScale, item.sw * sxScale, item.sh * syScale, item.dx, item.dy, item.dw, item.dh);
     }catch(e){}
+    if(!exportMode && c === ctx && im.useProxy) drawImageTiles(c, item);
+  }
+
+  function drawImageTiles(c, item){
+    const im = item.img;
+    if(!im?.img || !item.sw || !item.sh) return;
+    const visible = visibleWorldRect();
+    const ix1 = Math.max(item.dx, visible.x);
+    const iy1 = Math.max(item.dy, visible.y);
+    const ix2 = Math.min(item.dx + item.dw, visible.x + visible.w);
+    const iy2 = Math.min(item.dy + item.dh, visible.y + visible.h);
+    if(ix2 <= ix1 || iy2 <= iy1) return;
+    const scaleX = item.dw / Math.max(1,item.sw);
+    const scaleY = item.dh / Math.max(1,item.sh);
+    const dpr = window.devicePixelRatio || 1;
+    const level = chooseTileLevel(Math.max(scaleX,scaleY) * state.zoom * dpr);
+    const {tileSize} = tileRenderSettings();
+    const sourceTile = tileSize * level;
+    const prefetch = TILE_RENDER.prefetchTiles;
+    const sourceX1 = item.sx + (ix1-item.dx) / Math.max(0.0001,scaleX);
+    const sourceY1 = item.sy + (iy1-item.dy) / Math.max(0.0001,scaleY);
+    const sourceX2 = item.sx + (ix2-item.dx) / Math.max(0.0001,scaleX);
+    const sourceY2 = item.sy + (iy2-item.dy) / Math.max(0.0001,scaleY);
+    const minTx = Math.max(0,Math.floor(sourceX1/sourceTile)-prefetch);
+    const minTy = Math.max(0,Math.floor(sourceY1/sourceTile)-prefetch);
+    const maxTx = Math.min(Math.ceil(im.width/sourceTile)-1,Math.floor((sourceX2-1)/sourceTile)+prefetch);
+    const maxTy = Math.min(Math.ceil(im.height/sourceTile)-1,Math.floor((sourceY2-1)/sourceTile)+prefetch);
+    const centerTx = (sourceX1+sourceX2)/(2*sourceTile);
+    const centerTy = (sourceY1+sourceY2)/(2*sourceTile);
+    c.save();
+    c.beginPath();
+    c.rect(item.dx,item.dy,item.dw,item.dh);
+    c.clip();
+    for(let ty=minTy;ty<=maxTy;ty++) for(let tx=minTx;tx<=maxTx;tx++){
+      const key = tileCacheKey(im,level,tx,ty,tileSize);
+      const entry = tileCache.get(key);
+      const priority = Math.hypot(tx-centerTx,ty-centerTy);
+      if(!entry){ queueImageTile(im,level,tx,ty,tileSize,priority); continue; }
+      entry.lastUsed = ++tileClock;
+      const tileSX = tx*sourceTile;
+      const tileSY = ty*sourceTile;
+      const tileSW = Math.min(sourceTile,im.width-tileSX);
+      const tileSH = Math.min(sourceTile,im.height-tileSY);
+      const sx1 = Math.max(tileSX,item.sx);
+      const sy1 = Math.max(tileSY,item.sy);
+      const sx2 = Math.min(tileSX+tileSW,item.sx+item.sw);
+      const sy2 = Math.min(tileSY+tileSH,item.sy+item.sh);
+      if(sx2<=sx1 || sy2<=sy1) continue;
+      const dx = item.dx + (sx1-item.sx)*scaleX;
+      const dy = item.dy + (sy1-item.sy)*scaleY;
+      try{
+        c.drawImage(entry.bitmap,(sx1-tileSX)/level,(sy1-tileSY)/level,(sx2-sx1)/level,(sy2-sy1)/level,dx,dy,(sx2-sx1)*scaleX,(sy2-sy1)*scaleY);
+      }catch(e){}
+    }
+    c.restore();
   }
 
 
@@ -1806,6 +2049,7 @@
     if(mode === 'tools') drawToolsOverlay(c, layout);
     if(mode === 'subtitle') drawSubtitleRegion(c, layout);
     if(mode === 'cut') drawCutGuides(c, layout);
+    if(mode === 'extract') drawExtractOverlay(c, layout);
     c.restore();
   }
 
@@ -1853,6 +2097,56 @@
       hitAreas.push({type:'cutLine', axis:'y', index:i, x:item.dx, y:y - 12/state.zoom, w:item.dw, h:24/state.zoom, cursor:'ns-resize'});
     }
     c.setLineDash([]);
+    c.restore();
+  }
+
+  function extractSourcePoint(item, wx, wy){
+    const scaleX = item.dw / Math.max(1,item.sw);
+    const scaleY = item.dh / Math.max(1,item.sh);
+    return {
+      x:clamp(Math.round(item.sx + (wx-item.dx)/Math.max(0.0001,scaleX)),0,item.img.width),
+      y:clamp(Math.round(item.sy + (wy-item.dy)/Math.max(0.0001,scaleY)),0,item.img.height)
+    };
+  }
+
+  function extractWorldRect(item, region){
+    const scaleX = item.dw / Math.max(1,item.sw);
+    const scaleY = item.dh / Math.max(1,item.sh);
+    return {
+      x:item.dx+(region.x-item.sx)*scaleX,
+      y:item.dy+(region.y-item.sy)*scaleY,
+      w:region.w*scaleX,
+      h:region.h*scaleY
+    };
+  }
+
+  function drawExtractOverlay(c, layout){
+    const item = selectedLayoutItem(layout);
+    if(!item) return;
+    const regions = (state.extractRegions || []).filter(region => region.imageId === item.img.id);
+    c.save();
+    c.beginPath(); c.rect(item.dx,item.dy,item.dw,item.dh); c.clip();
+    regions.forEach((region,index)=>{
+      const r = extractWorldRect(item,region);
+      const selected = state.selected?.type === 'extract' && state.selected.id === region.id;
+      c.fillStyle = selected ? 'rgba(47,128,237,.18)' : 'rgba(47,128,237,.10)';
+      c.strokeStyle = selected ? '#2f80ed' : '#60a5fa';
+      c.lineWidth = (selected?3:2)/state.zoom;
+      c.setLineDash(selected?[]:[8/state.zoom,6/state.zoom]);
+      c.fillRect(r.x,r.y,r.w,r.h); c.strokeRect(r.x,r.y,r.w,r.h);
+      c.setLineDash([]);
+      c.fillStyle = '#2f80ed';
+      c.font = `800 ${13/state.zoom}px ui-sans-serif,system-ui,sans-serif`;
+      c.textAlign='center'; c.textBaseline='middle';
+      c.beginPath(); c.arc(r.x+14/state.zoom,r.y+14/state.zoom,11/state.zoom,0,Math.PI*2); c.fill();
+      c.fillStyle='#fff'; c.fillText(String(index+1),r.x+14/state.zoom,r.y+14/state.zoom);
+      const edge = 12/state.zoom;
+      hitAreas.push({type:'extractRegion',id:region.id,x:r.x+edge,y:r.y+edge,w:Math.max(1,r.w-edge*2),h:Math.max(1,r.h-edge*2),cursor:'move'});
+      for(const side of ['top','bottom','left','right']){
+        const area = side==='top'?{x:r.x,y:r.y-edge,w:r.w,h:edge*2}:side==='bottom'?{x:r.x,y:r.y+r.h-edge,w:r.w,h:edge*2}:side==='left'?{x:r.x-edge,y:r.y,w:edge*2,h:r.h}:{x:r.x+r.w-edge,y:r.y,w:edge*2,h:r.h};
+        hitAreas.push({type:'extractEdge',id:region.id,edge:side,...area,cursor:(side==='top'||side==='bottom')?'ns-resize':'ew-resize'});
+      }
+    });
     c.restore();
   }
 
@@ -4146,6 +4440,18 @@ if(a.type === 'cutout'){
     requestRender();
   }
 
+  function beginExtractRegion(item,w){
+    const start = extractSourcePoint(item,w.x,w.y);
+    const sameImage = (state.extractRegions || []).filter(region => region.imageId === item.img.id);
+    const template = state.extractLockWidth !== false ? sameImage[0] : null;
+    const region = {id:uid('extract'),imageId:item.img.id,x:template?.x ?? start.x,y:start.y,w:template?.w ?? 0,h:0};
+    const historyTransaction = beginHistoryTransaction('extract-create');
+    state.extractRegions.push(region);
+    state.selected = {type:'extract',id:region.id};
+    drag = {type:'extractCreate',id:region.id,start,item,historyTransaction,lockWidth:!!template};
+    requestRender();
+  }
+
   function beginEraserStroke(w){
     state.selected = null;
     drag = {type:'eraserStroke', start:{...w}, last:{...w}, historyStarted:false, erased:false};
@@ -4226,6 +4532,15 @@ if(a.type === 'cutout'){
       e.preventDefault();
       return;
     }
+    if(!state.preview && state.mode === 'extract'){
+      if(h && (h.type === 'extractRegion' || h.type === 'extractEdge')) handleHitDown(h,w,e);
+      else {
+        const item = selectedLayoutItem(computeLayout(true));
+        if(item && w.x>=item.dx && w.x<=item.dx+item.dw && w.y>=item.dy && w.y<=item.dy+item.dh) beginExtractRegion(item,w);
+        else { drag={type:'pan',startX:p.x,startY:p.y,pan:{...state.pan}}; stage.classList.add('dragging'); }
+      }
+      return;
+    }
     if(!state.preview && state.mode === 'tools' && state.toolArmed === 'marquee'){
       beginMarqueeSelection(w);
       return;
@@ -4255,6 +4570,14 @@ if(a.type === 'cutout'){
   }
 
   function handleHitDown(h, w, e){
+    if(h.type === 'extractRegion' || h.type === 'extractEdge'){
+      const region = state.extractRegions.find(value => value.id === h.id);
+      const item = selectedLayoutItem(computeLayout(true));
+      if(!region || !item) return;
+      state.selected = {type:'extract',id:region.id};
+      drag = {type:h.type === 'extractEdge'?'extractResize':'extractMove',id:region.id,edge:h.edge,start:extractSourcePoint(item,w.x,w.y),region:{...region},item,historyTransaction:beginHistoryTransaction('extract-adjust')};
+      renderProps(); requestRender(); return;
+    }
     if(h.type === 'activeDone'){
       const finishedActive = state.activeHandle ? {...state.activeHandle} : null;
       if(finishedActive?.kind === 'canvasCrop'){
@@ -4282,10 +4605,10 @@ if(a.type === 'cutout'){
     if(h.type === 'activeDragBefore' || h.type === 'activeDragAfter'){
       const s = state.seams[h.index];
       if(!s) return;
-      pushHistory();
+      const historyTransaction = beginHistoryTransaction('seam-adjust');
       state.selected = {type:'seam', index:h.index};
       const side = h.type === 'activeDragAfter' ? 'after' : 'before';
-      drag = { type: side === 'before' ? 'seamBefore' : 'seamAfter', index:h.index, start:w, startScreen:getPointer(e), before:s.beforeCrop, after:s.afterCrop, anchorScreen:seamAnchorScreen(h.index), sourceScale:seamDragSourceScale(h.index, side) };
+      drag = { type: side === 'before' ? 'seamBefore' : 'seamAfter', index:h.index, start:w, startScreen:getPointer(e), before:s.beforeCrop, after:s.afterCrop, anchorScreen:seamAnchorScreen(h.index), sourceScale:seamDragSourceScale(h.index, side), historyTransaction };
       return;
     }
     if(h.type === 'seamSelect'){ state.activeHandle = null; state.selected = {type:'seam', index:h.index}; renderProps(); requestRender(); return; }
@@ -4338,15 +4661,15 @@ if(a.type === 'cutout'){
       const item = layout.items.find(v => v.index === h.index);
       const im = state.images[h.index];
       if(!item || !im) return;
-      pushHistory();
+      const historyTransaction = beginHistoryTransaction('subtitle-region');
       state.selected = {type:'image', index:h.index};
-      drag = {type:h.type === 'subtitleRegion' ? 'subtitleMove' : 'subtitleEdge', edge:h.edge, index:h.index, start:w, region:{...state.subtitleRegion}, item:{...item}, imageHeight:im.height};
+      drag = {type:h.type === 'subtitleRegion' ? 'subtitleMove' : 'subtitleEdge', edge:h.edge, index:h.index, start:w, region:{...state.subtitleRegion}, item:{...item}, imageHeight:im.height, historyTransaction};
       return;
     }
     if(h.type === 'cutLine'){
       const lines = ensureCutLines(false);
-      pushHistory();
-      drag = {type:'cutLine', axis:h.axis, index:h.index, start:w, lines:{x:[...lines.x], y:[...lines.y]}};
+      const historyTransaction = beginHistoryTransaction('cut-line');
+      drag = {type:'cutLine', axis:h.axis, index:h.index, start:w, lines:{x:[...lines.x], y:[...lines.y]}, historyTransaction};
       return;
     }
     if(h.type === 'canvasCrop'){ state.selected = {type:'canvasCrop'}; state.activeHandle = {kind:'canvasCrop', edge:h.edge}; renderProps(); requestRender(); return; }
@@ -4357,11 +4680,11 @@ if(a.type === 'cutout'){
   function startActiveDrag(w, sp){
     const h = state.activeHandle;
     if(!h) return;
-    pushHistory();
+    const historyTransaction = beginHistoryTransaction(h.kind);
     if(h.kind === 'canvasCrop'){
       const layout = computeLayout(true);
       state.selected = {type:'canvasCrop'};
-      drag = { type:'canvasCrop', edge:h.edge, start:w, startScreen: sp || {x:0,y:0}, startCrop:{...state.canvasCrop}, pan:{...state.pan}, fullWidth:layout.fullWidth, fullHeight:layout.fullHeight };
+      drag = { type:'canvasCrop', edge:h.edge, start:w, startScreen: sp || {x:0,y:0}, startCrop:{...state.canvasCrop}, pan:{...state.pan}, fullWidth:layout.fullWidth, fullHeight:layout.fullHeight, historyTransaction };
       return;
     }
     if(h.kind === 'imageCrop'){
@@ -4372,14 +4695,14 @@ if(a.type === 'cutout'){
       const scaleY = item ? (item.dh / Math.max(1, item.sh)) : 1;
       state.selected = {type:'image', index:idx};
       const frame = layout.imageBounds.find(v => v.index === idx) || {x:0,y:0,w:1,h:1};
-      drag = { type:'imageCrop', index:idx, edge:h.edge, start:w, startScreen: sp || {x:0,y:0}, startCrop:{...state.images[idx].crop}, scaleX, scaleY, pan:{...state.pan}, frame:{...frame} };
+      drag = { type:'imageCrop', index:idx, edge:h.edge, start:w, startScreen: sp || {x:0,y:0}, startCrop:{...state.images[idx].crop}, scaleX, scaleY, pan:{...state.pan}, frame:{...frame}, historyTransaction };
       return;
     }
     if(['seamBefore','seamAfter','seamCenter'].includes(h.kind)){
       const s = state.seams[h.index];
       if(!s) return;
       state.selected = {type:'seam', index:h.index};
-      drag = { type:'seamCenter', index:h.index, start:w, startScreen: sp || {x:0,y:0}, before:s.beforeCrop, after:s.afterCrop, anchorScreen:seamAnchorScreen(h.index), sourceScale:seamDragSourceScale(h.index, 'before') };
+      drag = { type:'seamCenter', index:h.index, start:w, startScreen: sp || {x:0,y:0}, before:s.beforeCrop, after:s.afterCrop, anchorScreen:seamAnchorScreen(h.index), sourceScale:seamDragSourceScale(h.index, 'before'), historyTransaction };
       return;
     }
   }
@@ -4411,6 +4734,31 @@ if(a.type === 'cutout'){
         else state.pan.y = drag.pan.y;
       }
       requestRender(); return;
+    }
+    if(['extractCreate','extractMove','extractResize'].includes(drag.type)){
+      const region = state.extractRegions.find(value => value.id === drag.id);
+      if(!region) return;
+      const point = extractSourcePoint(drag.item,w.x,w.y);
+      const im = drag.item.img;
+      if(drag.type === 'extractCreate'){
+        region.y = Math.min(drag.start.y,point.y);
+        region.h = Math.max(1,Math.abs(point.y-drag.start.y));
+        if(!drag.lockWidth){
+          region.x = Math.min(drag.start.x,point.x);
+          region.w = Math.max(1,Math.abs(point.x-drag.start.x));
+        }
+      } else if(drag.type === 'extractMove'){
+        const dx = point.x-drag.start.x, dy = point.y-drag.start.y;
+        region.x = clamp(Math.round(drag.region.x+dx),0,Math.max(0,im.width-drag.region.w));
+        region.y = clamp(Math.round(drag.region.y+dy),0,Math.max(0,im.height-drag.region.h));
+      } else {
+        const right=drag.region.x+drag.region.w, bottom=drag.region.y+drag.region.h;
+        if(drag.edge==='left'){ region.x=clamp(point.x,0,right-1); region.w=right-region.x; }
+        if(drag.edge==='right') region.w=clamp(point.x-drag.region.x,1,im.width-drag.region.x);
+        if(drag.edge==='top'){ region.y=clamp(point.y,0,bottom-1); region.h=bottom-region.y; }
+        if(drag.edge==='bottom') region.h=clamp(point.y-drag.region.y,1,im.height-drag.region.y);
+      }
+      renderProps(); requestRender(); return;
     }
     if(drag.type === 'marqueeCreate'){
       if(drag.shape === 'free'){
@@ -4685,6 +5033,15 @@ if(a.type === 'cutout'){
     const finished = drag;
     drag = null;
     stage.classList.remove('dragging');
+    if(finished?.type === 'extractCreate'){
+      const region = state.extractRegions.find(value => value.id === finished.id);
+      if(!region || region.w < 2 || region.h < 2){
+        state.extractRegions = state.extractRegions.filter(value => value.id !== finished.id);
+        state.selected = null;
+        if(finished.historyTransaction) finished.historyTransaction.active = false;
+      }
+    }
+    if(finished?.historyTransaction) commitHistoryTransaction(finished.historyTransaction);
     if(finished && finished.type === 'pan'){
       if(finished.blankSelectClick && !finished.moved){
         state.selected = null;
@@ -4723,7 +5080,7 @@ if(a.type === 'cutout'){
     }
   }
 
-  function onPointerCancel(e){
+  async function onPointerCancel(e){
     activePointers.delete(e.pointerId);
     if(activePointers.size < 2) pinchState = null;
     const finished = drag;
@@ -4732,6 +5089,7 @@ if(a.type === 'cutout'){
     if(finished?.type === 'toolCreate') cancelToolDraft(finished);
     if(finished?.type === 'marqueeCreate') state.selectionDraft = null;
     restoreAnnotationTransform(finished);
+    if(finished?.historyTransaction) await cancelHistoryTransaction(finished.historyTransaction);
     applyActiveTool();
     renderProps(); renderToolDock(); requestRender();
     e.preventDefault();
@@ -4775,13 +5133,14 @@ if(a.type === 'cutout'){
     if(mode === 'tools') html += toolsProps();
     if(mode === 'subtitle') html += subtitleProps();
     if(mode === 'cut') html += cutProps();
+    if(mode === 'extract') html += extractProps();
     props.innerHTML = html;
     bindPropEvents();
     renderToolDock();
   }
 
   function shouldShowImageList(mode){
-    return mode !== 'tools' && mode !== 'divider' && !(isMobileLayout() && (mode === 'subtitle' || mode === 'cut'));
+    return mode !== 'tools' && mode !== 'divider' && !(isMobileLayout() && (mode === 'subtitle' || mode === 'cut' || mode === 'extract'));
   }
 
   function imageListCard(){
@@ -4982,6 +5341,32 @@ if(a.type === 'cutout'){
     </div>`;
   }
 
+  function extractProps(){
+    const regions = (state.extractRegions || []).filter(region => region.imageId === state.images[selectedImageIndex()]?.id);
+    return `<div class="prop-card desktop-compact-card">
+      <div class="compact-row"><strong>摘取</strong><label><input type="checkbox" id="extractLockWidth" ${state.extractLockWidth!==false?'checked':''}> 同宽</label><span class="hint">${regions.length} 段</span></div>
+      <div class="mini-grid"><button class="mini-btn" id="removeExtractRegion">删除当前</button><button class="mini-btn" id="clearExtractRegions">清空</button></div>
+    </div>`;
+  }
+
+  function removeSelectedExtractRegion(){
+    const id = state.selected?.type === 'extract' ? state.selected.id : null;
+    if(!id) return;
+    pushHistory();
+    state.extractRegions = (state.extractRegions || []).filter(region => region.id !== id);
+    state.selected = null;
+    renderProps(); updateModeButtons(); requestRender();
+  }
+
+  function clearExtractRegions(){
+    const imageId = state.images[selectedImageIndex()]?.id;
+    if(!imageId || !(state.extractRegions || []).some(region => region.imageId === imageId)) return;
+    pushHistory();
+    state.extractRegions = state.extractRegions.filter(region => region.imageId !== imageId);
+    state.selected = null;
+    renderProps(); updateModeButtons(); requestRender();
+  }
+
   function cropInputs(prefix, c){
     return `<div class="compact-row">
         <label class="compact-field">上 <input type="number" min="0" data-crop="${prefix}.top" value="${c.top}"></label>
@@ -4997,12 +5382,15 @@ if(a.type === 'cutout'){
     $$('[data-select-image]', props).forEach(el => el.addEventListener('click', e=>{
       if(e.target.closest('button')) return;
       state.selected = {type:'image', index:+el.dataset.selectImage};
-      if(state.mode !== 'tools') state.mode = 'imageCrop';
+      if(state.mode !== 'tools' && state.mode !== 'extract') state.mode = 'imageCrop';
       updateModeButtons(); renderProps(); requestRender();
     }));
     $$('[data-move-up]', props).forEach(btn => btn.addEventListener('click', e=>{ e.stopPropagation(); moveImage(+btn.dataset.moveUp, -1); }));
     $$('[data-move-down]', props).forEach(btn => btn.addEventListener('click', e=>{ e.stopPropagation(); moveImage(+btn.dataset.moveDown, 1); }));
     $$('[data-remove-image]', props).forEach(btn => btn.addEventListener('click', e=>{ e.stopPropagation(); removeImage(+btn.dataset.removeImage); }));
+    $('#extractLockWidth')?.addEventListener('change', e => { state.extractLockWidth=!!e.target.checked; updateModeButtons(); });
+    $('#removeExtractRegion')?.addEventListener('click', removeSelectedExtractRegion);
+    $('#clearExtractRegions')?.addEventListener('click', clearExtractRegions);
 
     $$('[data-crop]', props).forEach(inp => inp.addEventListener('change', () => {
       pushHistory();
@@ -5112,7 +5500,15 @@ if(a.type === 'cutout'){
   }
 
   function escapeHtml(s){ return String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
-  function selectedImageIndex(){ return clamp(state.selected?.type==='image' ? state.selected.index : 0, 0, state.images.length-1); }
+  function selectedImageIndex(){
+    if(state.selected?.type === 'image') return clamp(state.selected.index,0,state.images.length-1);
+    if(state.selected?.type === 'extract'){
+      const region = (state.extractRegions || []).find(value => value.id === state.selected.id);
+      const index = state.images.findIndex(image => image.id === region?.imageId);
+      if(index >= 0) return index;
+    }
+    return clamp(0,0,state.images.length-1);
+  }
   function selectedLayoutItem(layout){
     const idx = selectedImageIndex();
     return layout.items.find(v => v.index === idx) || layout.items[0] || null;
@@ -5148,7 +5544,10 @@ if(a.type === 'cutout'){
 
   function removeImage(i){
     pushHistory();
+    const removedId = state.images[i]?.id;
     state.images.splice(i,1);
+    if(removedId) state.extractRegions = (state.extractRegions || []).filter(region => region.imageId !== removedId);
+    clearTileCache();
     syncSeams(true);
     state.selected = state.images.length ? {type:'image', index:clamp(i,0,state.images.length-1)} : null;
     renderProps(); fitToView(false); requestRender();
@@ -5180,6 +5579,10 @@ if(a.type === 'cutout'){
     $$('.mobile-cut-tool').forEach(b => b.classList.toggle('active', b.dataset.mobileCutMode === (state.mobileCutSubmode || 'split')));
     $('#mobileSplitControls')?.classList.toggle('active', (state.mobileCutSubmode || 'split') === 'split');
     $('#mobileCropControls')?.classList.toggle('active', (state.mobileCutSubmode || 'split') === 'crop');
+    $('#mobileExtractControls')?.classList.toggle('active', (state.mobileCutSubmode || 'split') === 'extract');
+    const extractCount = (state.extractRegions || []).filter(region => region.imageId === state.images[selectedImageIndex()]?.id).length;
+    $('#mobileExtractCount') && ($('#mobileExtractCount').textContent = `${extractCount} 段`);
+    $('#mobileExtractLockWidth') && ($('#mobileExtractLockWidth').checked = state.extractLockWidth !== false);
     $('#cropRatioSelect') && ($('#cropRatioSelect').value = state.cutCropRatio === 'free' ? '1:1' : (state.cutCropRatio || '1:1'));
     $('#customRatioInput') && ($('#customRatioInput').value = state.customCropRatio || '1:3');
     $('#customRatioInput') && ($('#customRatioInput').hidden = (state.cutCropRatio || '1:1') !== 'custom');
@@ -5191,7 +5594,7 @@ if(a.type === 'cutout'){
   }
 
   function sectionForMode(mode){
-    if(mode === 'cut') return 'cut';
+    if(mode === 'cut' || mode === 'extract') return 'cut';
     if(mode === 'tools') return 'annotate';
     return 'stitch';
   }
@@ -5203,6 +5606,7 @@ if(a.type === 'cutout'){
     state.mobileRatioOpen = false;
     if(section === 'cut'){
       if((state.mobileCutSubmode || 'split') === 'crop') setMode('imageCrop', {mobileSection:'cut'});
+      else if(state.mobileCutSubmode === 'extract') setMode('extract', {mobileSection:'cut'});
       else setMode('cut', {mobileSection:'cut'});
     }
     else if(section === 'annotate') setMode('tools');
@@ -5297,14 +5701,15 @@ if(a.type === 'cutout'){
   }
 
   function setMobileCutSubmode(mode){
-    const next = mode === 'crop' ? 'crop' : 'split';
+    const next = ['crop','extract'].includes(mode) ? mode : 'split';
     const same = state.mobileSection === 'cut' && state.mobileCutSubmode === next;
     state.mobileSection = 'cut';
     state.mobileCutSubmode = next;
     state.mobileCutPopoverOpen = same ? !state.mobileCutPopoverOpen : false;
     state.mobileRatioOpen = false;
     if(state.mobileCutSubmode === 'split') setMode('cut', {mobileSection:'cut'});
-    else setMode('imageCrop', {mobileSection:'cut'});
+    else if(state.mobileCutSubmode === 'crop') setMode('imageCrop', {mobileSection:'cut'});
+    else setMode('extract', {mobileSection:'cut'});
     updateModeButtons();
     renderMobileCutPopover();
     renderProps();
@@ -5587,12 +5992,17 @@ if(a.type === 'cutout'){
     }
     state.mode = m;
     state.mobileSection = opts.mobileSection || sectionForMode(m);
+    if(state.mobileSection === 'cut'){
+      if(m === 'extract') state.mobileCutSubmode = 'extract';
+      else if(m === 'cut') state.mobileCutSubmode = 'split';
+      else if(m === 'imageCrop') state.mobileCutSubmode = 'crop';
+    }
     state.activeHandle = null;
     state.preview = false;
     if(m === 'canvasCrop') state.selected = {type:'canvasCrop'};
     if(m === 'seam' && state.seams.length) state.selected = state.selected?.type === 'seam' ? state.selected : {type:'seam', index:0};
     if(m === 'imageCrop' && state.images.length) state.selected = state.selected?.type === 'image' ? state.selected : {type:'image', index:0};
-    if((m === 'subtitle' || m === 'cut') && state.images.length) selectImageForRegionMode();
+    if((m === 'subtitle' || m === 'cut' || m === 'extract') && state.images.length) selectImageForRegionMode();
     if(m === 'cut') ensureCutLines(false);
     if(m === 'divider'){
       state.splitDraftManual = false;
@@ -5640,6 +6050,10 @@ if(a.type === 'cutout'){
 
   function currentExportSourceSize(){
     if(!state.images.length) return {width:1,height:1};
+    if(state.mode === 'extract'){
+      const regions = validExtractRegions();
+      return {width:Math.max(1,...regions.map(entry=>entry.region.w)),height:Math.max(1,regions.reduce((sum,entry)=>sum+entry.region.h,0))};
+    }
     if(state.mode === 'cut' || (state.mobileSection === 'cut' && state.mobileCutSubmode === 'crop')){
       const im = state.images[selectedImageIndex()];
       if(im){
@@ -6163,8 +6577,37 @@ if(a.type === 'cutout'){
     toast(`${exportMeta().label} 已导出 · ${resized.width}×${resized.height}px`);
   }
 
+  function validExtractRegions(){
+    const imageMap = new Map(state.images.map(im=>[im.id,im]));
+    return (state.extractRegions || []).map(region=>({region,im:imageMap.get(region.imageId)})).filter(entry=>entry.im && entry.region.w>0 && entry.region.h>0);
+  }
+
+  function exportExtractedImage(){
+    const entries = validExtractRegions();
+    if(!entries.length){ toast('请先在图片上拖出摘取区域'); return; }
+    const width = Math.max(...entries.map(entry=>Math.round(entry.region.w)));
+    const height = entries.reduce((sum,entry)=>sum+Math.round(entry.region.h),0);
+    if(width>32767 || height>32767 || width*height>180_000_000){ toast('摘取结果过大，请减少区域或指定较小输出尺寸'); return; }
+    const out = document.createElement('canvas'); out.width=Math.max(1,width); out.height=Math.max(1,height);
+    const oc = out.getContext('2d');
+    oc.fillStyle=state.canvasBackground||'#fff'; oc.fillRect(0,0,out.width,out.height);
+    let y=0;
+    for(const {region,im} of entries){
+      const sx=clamp(Math.round(region.x),0,im.width-1), sy=clamp(Math.round(region.y),0,im.height-1);
+      const sw=clamp(Math.round(region.w),1,im.width-sx), sh=clamp(Math.round(region.h),1,im.height-sy);
+      const x=Math.round((out.width-sw)/2);
+      oc.drawImage(im.img,sx,sy,sw,sh,x,y,sw,sh);
+      y+=sh;
+    }
+    const resized=resizeCanvasForExport(out);
+    const base=imageBaseName(entries[0].im.name);
+    downloadCanvasImage(resized,`${base}_extract`);
+    toast(`已按编号拼接 ${entries.length} 段 · ${resized.width}×${resized.height}px`);
+  }
+
   function exportCurrent(){
-    if(state.mode === 'cut') exportCutImages();
+    if(state.mode === 'extract') exportExtractedImage();
+    else if(state.mode === 'cut') exportCutImages();
     else if(state.mobileSection === 'cut' && state.mobileCutSubmode === 'crop') exportCroppedImage();
     else exportImage();
   }
@@ -6325,8 +6768,9 @@ if(a.type === 'cutout'){
     if(!confirm('确定清空当前图片和编辑参数吗？')) return;
     pushHistory();
     closeInlineTextEditor(false);
-    state.images=[]; state.seams=[]; state.annotations=[]; state.selected=null; state.selectionDraft=null; state.pixelClipboard=null; state.canvasCrop={top:0,right:0,bottom:0,left:0}; state.canvasPadding={top:0,right:0,bottom:0,left:0}; state.canvasBackground='#ffffff';
+    state.images=[]; state.seams=[]; state.annotations=[]; state.extractRegions=[]; state.selected=null; state.selectionDraft=null; state.pixelClipboard=null; state.canvasCrop={top:0,right:0,bottom:0,left:0}; state.canvasPadding={top:0,right:0,bottom:0,left:0}; state.canvasBackground='#ffffff';
     patchImageCache.clear();
+    clearTileCache();
     state.zoom = 1; state.pan = {x:0,y:0}; state.mobileToolPopoverOpen = false; state.exportQualityAuto = true;
     renderProps(); renderToolDock(); requestRender();
   }
@@ -6364,6 +6808,7 @@ if(a.type === 'cutout'){
       if(!state.images.length) return;
       e.preventDefault();
       if(e.key === 'Delete' || e.key === 'Backspace'){
+        if(state.selected?.type === 'extract'){ removeSelectedExtractRegion(); return; }
         if(state.selected?.type === 'seam'){ pushHistory(); const s=state.seams[state.selected.index]; if(s){s.beforeCrop=0;s.afterCrop=0;} }
         if(state.selected?.type === 'divider'){ toggleDivider(state.selected.index); return; }
         if(state.mode === 'tools' && state.toolArmed === 'select' && state.selected?.type === 'annotation'){ deleteSelectedAnnotation(); return; }
@@ -6599,6 +7044,8 @@ if(a.type === 'cutout'){
     stepMobileCut(axis, Math.round(+delta || 0));
   }));
   $$('[data-mobile-cut-mode]').forEach(btn => btn.addEventListener('click', e => { e.stopPropagation(); setMobileCutSubmode(btn.dataset.mobileCutMode); }));
+  $('#mobileExtractLockWidth')?.addEventListener('change', e => { state.extractLockWidth=!!e.target.checked; renderProps(); updateModeButtons(); });
+  $('#mobileExtractClear')?.addEventListener('click', clearExtractRegions);
   $('[data-mobile-split="ok"]')?.addEventListener('click', () => completeCutEditing());
   $('[data-mobile-crop="ok"]')?.addEventListener('click', () => applyCropRatio());
   $('[data-mobile-crop-ratio="free"]')?.addEventListener('click', () => {

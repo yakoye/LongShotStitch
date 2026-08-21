@@ -3,12 +3,13 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
+from browser_runtime import launch_chromium
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'desktop-test-base.png'
-SCREENSHOT = ARTIFACT_DIR / 'desktop-annotation-v1.48.0.png'
+SCREENSHOT = ARTIFACT_DIR / 'desktop-annotation-v1.49.0.png'
 
 img = Image.new('RGB', (1000, 680), 'white')
 d = ImageDraw.Draw(img)
@@ -25,7 +26,7 @@ def check(value, message):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, executable_path='/usr/bin/chromium', args=['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'])
+    browser = launch_chromium(p, ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'])
     context = browser.new_context(viewport={'width': 1440, 'height': 900}, device_scale_factor=1)
     page = context.new_page()
     page.set_content((ROOT / 'LongShotStitch.html').read_text(encoding='utf-8'), wait_until='load')
