@@ -4,8 +4,8 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v1.47.0 - 长图拼接裁剪工具</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='48' x='8' font-size='44'%3E%E2%9C%82%3C/text%3E%3C/svg%3E">
+  <title>LongShotStitch v1.48.0 - 长图拼接裁剪工具</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
       --bg:#f3f5f8;
@@ -32,10 +32,14 @@
     button,input,select{font:inherit}
     button{border:0;background:none;color:inherit;cursor:pointer}
     button:disabled{opacity:.45;cursor:not-allowed}
+    .iconpack-icon{width:18px;height:18px;display:block;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .iconpack-slot{width:18px;height:18px;display:inline-grid;place-items:center;line-height:0;flex:0 0 auto}
+    .iconpack-slot>.iconpack-icon{width:100%;height:100%}
     .app{height:100vh;display:grid;grid-template-rows:var(--topbar) 1fr;grid-template-columns:var(--sidebar) 1fr;background:var(--bg)}
     .topbar{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.92);backdrop-filter:blur(16px);z-index:5}
     .brand{display:flex;align-items:center;gap:8px;font-weight:760;margin-right:2px;white-space:nowrap}
     .brand-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#ffe58a,#ffc12a);display:grid;place-items:center;box-shadow:0 5px 14px rgba(246,183,0,.25)}
+    .brand-mark .iconpack-slot{width:19px;height:19px}
     .brand small{display:block;color:var(--muted);font-weight:500;font-size:11px;margin-top:-2px}
     .toolbar-group{display:flex;align-items:center;gap:5px;padding:0 5px;border-left:1px solid var(--line)}
     .tool-btn,.file-label{height:36px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;box-shadow:0 1px 2px rgba(15,23,42,.04)}
@@ -54,7 +58,7 @@
     .mode-btn:hover{border-color:#b8c1cf;background:#fff}
     .mode-btn.active{border-color:var(--accent-strong);background:#fff8d5;box-shadow:0 0 0 3px rgba(255,204,51,.18)}
     .mode-icon{width:22px;height:22px;display:grid;place-items:center;font-weight:800;font-size:16px;color:#111827}
-    .single-crop-icon{border:1.8px solid currentColor;border-radius:3px;font-size:12px;line-height:1}
+    .mode-icon.iconpack-slot{width:22px;height:22px}
     .mode-label{font-size:12px;font-weight:720;line-height:1.1}
     .mode-label span{display:block;color:var(--muted);font-size:10px;font-weight:500;margin-top:1px}
     .props{min-height:0;overflow:auto;padding:8px;background:linear-gradient(#fff,#f8fafc)}
@@ -67,7 +71,7 @@
     .row input[type="number"], .row input[type="text"], .row select, .row input[type="color"]{height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 8px;min-width:0;flex:1}
     .row input[type="color"]{padding:3px;max-width:58px}
     .mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-    .mini-btn{height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:12px;font-weight:650}
+    .mini-btn{height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:12px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:5px}
     .stitch-action-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
     .stitch-action-row .mini-btn{height:32px;min-width:0}
     .desktop-compact-card{display:grid;gap:7px}
@@ -123,8 +127,9 @@
     .export-menu{right:10px;width:min(360px,calc(100vw - 20px));min-width:0;box-sizing:border-box}
     .mobile-file-menu.show,.mobile-info-menu.show,.export-menu.show{display:grid}
     .mobile-file-menu .mini-btn,.export-menu .mini-btn{height:36px;padding:0 10px;font-size:12px}
+    .mobile-file-menu .mini-btn{justify-content:flex-start}
     .desktop-menu-only{display:block}
-    .export-title{font-size:13px;font-weight:850;color:#111827;padding:2px 2px 4px}
+    .export-title{font-size:13px;font-weight:850;color:#111827;padding:2px 2px 4px;display:flex;align-items:center;gap:6px}
     .export-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:center;font-size:12px;color:#64748b}
     .export-row select,.export-row input{height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 8px;color:#111827}
     .export-format-options{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
@@ -150,7 +155,6 @@
     .tool-dock-btn.active{background:#eff6ff;border-color:#3b82f6;color:#2563eb;box-shadow:0 0 0 2px rgba(59,130,246,.16)}
     .tool-dock-btn.danger.active{background:#fff1f2;border-color:#ef4444;color:#ef4444}
     .tool-dock-btn svg{width:20px;height:20px;display:block;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-    .mosaic-mask-icon{width:22px;height:22px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .tool-dock-sep{width:1px;height:22px;background:#e5e7eb;margin:0 2px;flex:0 0 auto}
     .tool-popover{position:absolute;z-index:13;display:none;min-width:0;width:max-content;max-width:min(420px,calc(100% - 16px));max-height:min(320px,calc(100% - 18px));overflow:auto;padding:6px;border:1px solid rgba(203,213,225,.94);border-radius:10px;background:rgba(255,255,255,.98);box-shadow:0 14px 34px rgba(15,23,42,.20);backdrop-filter:blur(18px);pointer-events:auto}
     .tool-popover.show{display:block}
@@ -178,8 +182,6 @@
     .pop-section{border:1px solid #eef2f7;border-radius:10px;margin:8px 0;background:#fff;overflow:hidden}
     .pop-section summary{cursor:pointer;list-style:none;padding:8px 10px;font-size:12px;font-weight:800;color:#334155;background:#f8fafc;display:flex;align-items:center;justify-content:space-between}
     .pop-section summary::-webkit-details-marker{display:none}
-    .pop-section summary::after{content:'⌄';font-size:12px;color:#64748b;transition:.16s}
-    .pop-section:not([open]) summary::after{transform:rotate(-90deg)}
     .pop-section-body{padding:8px 10px}
     .pop-compact{display:flex;flex-direction:column;gap:4px;min-width:0}
     .pop-inline{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-height:var(--ui-control-height);max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.pop-inline::-webkit-scrollbar{display:none}
@@ -261,7 +263,7 @@
       .mobile-mode,.mobile-tool-group{height:50px;width:64px;min-width:64px;border:1px solid transparent;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#111827;font-weight:750;font-size:10px;flex:0 0 auto}
       .mobile-mode .mi,.mobile-tool-group .mi{font-size:22px;line-height:1;color:#111827}
       .mobile-mode .mi svg,.mobile-tool-group .mi svg{width:22px;height:22px}
-      .mobile-mode .single-crop-icon,.mobile-tool-group .single-crop-icon{width:22px;height:22px;font-size:12px}
+      .mobile-mode .mi.iconpack-slot,.mobile-tool-group .mi.iconpack-slot,.mobile-mode .mi .iconpack-slot{width:22px;height:22px}
       .stitch-extra-mark{font-size:12px;line-height:1;margin-left:1px;color:#64748b}
       .mobile-mode.active,.mobile-tool-group.active{color:var(--blue);background:#eff6ff;border-color:#bfdbfe}
       .mobile-mode.active .mi,.mobile-tool-group.active .mi{color:var(--blue)}
@@ -306,54 +308,54 @@
 <div class="app" id="app">
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark">✂</div>
-      <div>LongShotStitch<small>长图拼裁工具 v1.47.0</small></div>
+      <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
+      <div>LongShotStitch<small>长图拼裁工具 v1.48.0</small></div>
     </div>
     <div class="mobile-title"></div>
 
     <div class="toolbar-group file-toolbar">
-      <button class="tool-btn" id="fileMenuBtn" title="文件" aria-label="文件"><span>📁</span><span class="text-label">文件</span></button>
+      <button class="tool-btn" id="fileMenuBtn" title="文件" aria-label="文件"><span class="iconpack-slot" data-icon="folder-open"></span><span class="text-label">文件</span></button>
       <input id="fileInput" type="file" accept="image/*" multiple>
       <input id="projectInput" type="file" accept="application/json,.json">
     </div>
 
     <div class="toolbar-group desktop-only">
-      <button class="tool-btn" id="verticalBtn" title="纵向拼接">↕ 纵向</button>
-      <button class="tool-btn" id="horizontalBtn" title="横向拼接">↔ 横向</button>
+      <button class="tool-btn" id="verticalBtn" title="纵向拼接"><span class="iconpack-slot" data-icon="rows-3"></span><span>纵向</span></button>
+      <button class="tool-btn" id="horizontalBtn" title="横向拼接"><span class="iconpack-slot" data-icon="columns-3"></span><span>横向</span></button>
     </div>
 
     <div class="toolbar-group desktop-only">
-      <button class="tool-btn" id="undoBtn" title="撤销" aria-label="撤销">↶</button>
-      <button class="tool-btn" id="redoBtn" title="重做" aria-label="重做">↷</button>
-      <button class="tool-btn danger" id="clearBtn" title="清空" aria-label="清空">×</button>
+      <button class="tool-btn" id="undoBtn" title="撤销" aria-label="撤销"><span class="iconpack-slot" data-icon="undo-2"></span></button>
+      <button class="tool-btn" id="redoBtn" title="重做" aria-label="重做"><span class="iconpack-slot" data-icon="redo-2"></span></button>
+      <button class="tool-btn danger" id="clearBtn" title="清空" aria-label="清空"><span class="iconpack-slot" data-icon="trash-2"></span></button>
     </div>
 
     <div class="spacer"></div>
 
     <div class="toolbar-group mobile-main-actions">
-      <button class="tool-btn mobile-only danger" id="mobileClearBtn" title="清空" aria-label="清空">×</button>
-      <button class="tool-btn mobile-only" id="mobileFileBtn" title="文件" aria-label="文件">📁</button>
-      <button class="tool-btn mobile-only" id="mobileAutoBtn" title="自动拼接" aria-label="自动拼接">⚡</button>
-      <button class="tool-btn mobile-only" id="mobileDirectionBtn" title="切换方向" aria-label="切换方向">↕</button>
-      <button class="tool-btn mobile-only" id="mobileUndoBtn" title="撤销" aria-label="撤销">↶</button>
-      <button class="tool-btn mobile-only" id="mobileRedoBtn" title="重做" aria-label="重做">↷</button>
-      <button class="tool-btn" id="fitBtn" title="适合窗口" aria-label="适合窗口"><span>⛶</span></button>
-      <button class="tool-btn" id="mobileInfoBtn" title="信息" aria-label="信息">i</button>
-      <button class="tool-btn primary" id="exportBtn" title="导出" aria-label="导出"><span>⬆</span></button>
+      <button class="tool-btn mobile-only danger" id="mobileClearBtn" title="清空" aria-label="清空"><span class="iconpack-slot" data-icon="trash-2"></span></button>
+      <button class="tool-btn mobile-only" id="mobileFileBtn" title="文件" aria-label="文件"><span class="iconpack-slot" data-icon="folder-open"></span></button>
+      <button class="tool-btn mobile-only" id="mobileAutoBtn" title="自动拼接" aria-label="自动拼接"><span class="iconpack-slot" data-icon="wand-sparkles"></span></button>
+      <button class="tool-btn mobile-only" id="mobileDirectionBtn" title="切换方向" aria-label="切换方向"><span class="iconpack-slot" data-icon="rows-3"></span></button>
+      <button class="tool-btn mobile-only" id="mobileUndoBtn" title="撤销" aria-label="撤销"><span class="iconpack-slot" data-icon="undo-2"></span></button>
+      <button class="tool-btn mobile-only" id="mobileRedoBtn" title="重做" aria-label="重做"><span class="iconpack-slot" data-icon="redo-2"></span></button>
+      <button class="tool-btn" id="fitBtn" title="适合窗口" aria-label="适合窗口"><span class="iconpack-slot" data-icon="scan"></span></button>
+      <button class="tool-btn" id="mobileInfoBtn" title="信息" aria-label="信息"><span class="iconpack-slot" data-icon="info"></span></button>
+      <button class="tool-btn primary" id="exportBtn" title="导出" aria-label="导出"><span class="iconpack-slot" data-icon="upload"></span></button>
     </div>
   </header>
   <div class="mobile-file-menu" id="mobileFileMenu">
-    <button class="mini-btn" data-mobile-file="openImage">打开图片</button>
-    <button class="mini-btn" data-mobile-file="openProject">打开工程</button>
-    <button class="mini-btn desktop-menu-only" data-mobile-file="paste">粘贴</button>
-    <button class="mini-btn" data-mobile-file="saveProject">保存工程</button>
-    <button class="mini-btn" data-mobile-file="about">关于版本</button>
+    <button class="mini-btn" data-mobile-file="openImage"><span class="iconpack-slot" data-icon="images"></span>打开图片</button>
+    <button class="mini-btn" data-mobile-file="openProject"><span class="iconpack-slot" data-icon="folder-open"></span>打开工程</button>
+    <button class="mini-btn desktop-menu-only" data-mobile-file="paste"><span class="iconpack-slot" data-icon="clipboard-paste"></span>粘贴</button>
+    <button class="mini-btn" data-mobile-file="saveProject"><span class="iconpack-slot" data-icon="save"></span>保存工程</button>
+    <button class="mini-btn" data-mobile-file="about"><span class="iconpack-slot" data-icon="info"></span>关于版本</button>
   </div>
   <div class="mobile-info-menu" id="mobileInfoMenu">
     <div id="mobileInfoText">Ready</div>
   </div>
   <div class="export-menu" id="exportMenu">
-    <div class="export-title">导出</div>
+    <div class="export-title"><span class="iconpack-slot" data-icon="upload"></span>导出</div>
     <label class="export-row" id="exportFormatRow">
       <span>格式</span>
       <select id="exportFormatSelect" title="导出格式" aria-label="导出格式" hidden>
@@ -405,25 +407,25 @@
       <div class="export-estimate" id="exportEstimate">预计大小计算中</div>
     </div>
     <div class="export-lossless-hint" id="exportLosslessHint" hidden>PNG 无损导出，不使用质量压缩。</div>
-    <button class="mini-btn primary" id="exportDirectBtn">导出</button>
+    <button class="mini-btn primary" id="exportDirectBtn"><span class="iconpack-slot" data-icon="download"></span>导出</button>
   </div>
 
   <aside class="sidebar">
     <section class="mode-panel">
       <p class="mode-title">拼接</p>
       <div class="mode-grid">
-        <button class="mode-btn active" data-mode="seam"><span class="mode-icon">☰</span><span class="mode-label">拼接线<span>调接缝/覆盖</span></span></button>
-        <button class="mode-btn" data-mode="canvasCrop"><span class="mode-icon">▢</span><span class="mode-label">整体裁剪<span>裁最终长图</span></span></button>
-        <button class="mode-btn" data-mode="imageCrop"><span class="mode-icon single-crop-icon">1</span><span class="mode-label">单图裁剪<span>每张图四边</span></span></button>
-        <button class="mode-btn" data-mode="divider"><span class="mode-icon">≡</span><span class="mode-label">分割线<span>整体插入接缝</span></span></button>
+        <button class="mode-btn active" data-mode="seam"><span class="mode-icon iconpack-slot" data-icon="merge"></span><span class="mode-label">拼接线<span>调接缝/覆盖</span></span></button>
+        <button class="mode-btn" data-mode="canvasCrop"><span class="mode-icon iconpack-slot" data-icon="crop"></span><span class="mode-label">整体裁剪<span>裁最终长图</span></span></button>
+        <button class="mode-btn" data-mode="imageCrop"><span class="mode-icon iconpack-slot" data-icon="square-1"></span><span class="mode-label">单图裁剪<span>每张图四边</span></span></button>
+        <button class="mode-btn" data-mode="divider"><span class="mode-icon iconpack-slot" data-icon="split"></span><span class="mode-label">分割线<span>整体插入接缝</span></span></button>
       </div>
       <p class="mode-title">裁切</p>
       <div class="mode-grid">
-        <button class="mode-btn" data-mode="cut"><span class="mode-icon">#</span><span class="mode-label">裁切<span>拆页/九宫格</span></span></button>
+        <button class="mode-btn" data-mode="cut"><span class="mode-icon iconpack-slot" data-icon="grid-3x3"></span><span class="mode-label">裁切<span>拆页/九宫格</span></span></button>
       </div>
       <p class="mode-title">标注</p>
       <div class="mode-grid">
-        <button class="mode-btn" data-mode="tools"><span class="mode-icon">✎</span><span class="mode-label">标注<span>标注与对象编辑</span></span></button>
+        <button class="mode-btn" data-mode="tools"><span class="mode-icon iconpack-slot" data-icon="pen-line"></span><span class="mode-label">标注<span>标注与对象编辑</span></span></button>
       </div>
     </section>
     <section class="props" id="props"></section>
@@ -436,9 +438,9 @@
         <h2>拖入、打开或粘贴图片</h2>
         <p>支持长图拼接、整体裁剪、单图裁剪、接缝调整、整体插入分割线。</p>
         <div class="drop-actions">
-          <button class="mini-btn" id="openImageEmpty" type="button">打开图片</button>
-          <button class="mini-btn" id="openProjectEmpty" type="button">打开工程</button>
-          <button class="mini-btn" id="pasteEmpty" type="button">粘贴</button>
+          <button class="mini-btn" id="openImageEmpty" type="button"><span class="iconpack-slot" data-icon="images"></span>打开图片</button>
+          <button class="mini-btn" id="openProjectEmpty" type="button"><span class="iconpack-slot" data-icon="folder-open"></span>打开工程</button>
+          <button class="mini-btn" id="pasteEmpty" type="button"><span class="iconpack-slot" data-icon="clipboard-paste"></span>粘贴</button>
         </div>
         <p>也可以直接拖入图片 / 工程文件，或粘贴剪贴板图片。</p>
         <p>方向键可微调当前选中内容。</p>
@@ -463,16 +465,16 @@
     <button class="mobile-primary-mode" data-mobile-section="annotate">标注</button>
   </nav>
   <div class="mobile-stitch-menu" id="mobileStitchMenu">
-    <button class="mini-btn" data-stitch-action="manualStitch">手动拼接</button>
-    <button class="mini-btn" data-stitch-action="autoStitch">自动拼接</button>
-    <button class="mini-btn" data-stitch-action="autoSubtitle">自动字幕</button>
-    <button class="mini-btn" data-stitch-action="manualSubtitle">手动字幕</button>
+    <button class="mini-btn" data-stitch-action="manualStitch"><span class="iconpack-slot" data-icon="move"></span>手动拼接</button>
+    <button class="mini-btn" data-stitch-action="autoStitch"><span class="iconpack-slot" data-icon="wand-sparkles"></span>自动拼接</button>
+    <button class="mini-btn" data-stitch-action="autoSubtitle"><span class="iconpack-slot" data-icon="captions"></span>自动字幕</button>
+    <button class="mini-btn" data-stitch-action="manualSubtitle"><span class="iconpack-slot" data-icon="scan-text"></span>手动字幕</button>
   </div>
   <div class="mobile-cut-popover" id="mobileCutPopover">
     <div class="mobile-cut-line mobile-split-controls" id="mobileSplitControls">
-      <span class="mobile-split-unit"><button data-mobile-cut-step="rows:-1">−</button><span class="mobile-cut-value" id="mobileCutRowsValue">3</span><span class="mobile-cut-label">行</span><button data-mobile-cut-step="rows:1">+</button></span>
-      <span class="mobile-split-unit"><button data-mobile-cut-step="cols:-1">−</button><span class="mobile-cut-value" id="mobileCutColsValue">1</span><span class="mobile-cut-label">列</span><button data-mobile-cut-step="cols:1">+</button></span>
-      <button class="mobile-ok-btn" data-mobile-split="ok">ok</button>
+      <span class="mobile-split-unit"><button data-mobile-cut-step="rows:-1" title="减少行数" aria-label="减少行数"><span class="iconpack-slot" data-icon="minus"></span></button><span class="mobile-cut-value" id="mobileCutRowsValue">3</span><span class="mobile-cut-label">行</span><button data-mobile-cut-step="rows:1" title="增加行数" aria-label="增加行数"><span class="iconpack-slot" data-icon="plus"></span></button></span>
+      <span class="mobile-split-unit"><button data-mobile-cut-step="cols:-1" title="减少列数" aria-label="减少列数"><span class="iconpack-slot" data-icon="minus"></span></button><span class="mobile-cut-value" id="mobileCutColsValue">1</span><span class="mobile-cut-label">列</span><button data-mobile-cut-step="cols:1" title="增加列数" aria-label="增加列数"><span class="iconpack-slot" data-icon="plus"></span></button></span>
+      <button class="mobile-ok-btn" data-mobile-split="ok" title="完成分割" aria-label="完成分割"><span class="iconpack-slot" data-icon="check"></span></button>
     </div>
     <div class="mobile-cut-line mobile-crop-controls" id="mobileCropControls">
       <button class="mobile-ratio-free" data-mobile-crop-ratio="free">自由</button>
@@ -488,7 +490,7 @@
         <option value="16:9">横 16:9</option>
         <option value="custom">自定义</option>
       </select>
-      <button class="mobile-ratio-picker" id="cropRatioPickerBtn" type="button">1:1 ▾</button>
+      <button class="mobile-ratio-picker" id="cropRatioPickerBtn" type="button"><span id="cropRatioPickerLabel">1:1</span><span class="iconpack-slot" data-icon="chevron-down"></span></button>
       <div class="ratio-popover" id="cropRatioPopover">
         <button class="mini-btn" data-mobile-ratio="1:1">1:1</button>
         <button class="mini-btn" data-mobile-ratio="2:3">竖2:3</button>
@@ -504,31 +506,31 @@
         <button class="mini-btn" data-mobile-ratio="custom">自定义</button>
       </div>
       <input class="mobile-ratio-input" id="customRatioInput" value="1:3" inputmode="decimal" aria-label="自定义裁剪比例" hidden>
-      <button class="mobile-ok-btn" data-mobile-crop="ok">ok</button>
+      <button class="mobile-ok-btn" data-mobile-crop="ok" title="完成裁剪" aria-label="完成裁剪"><span class="iconpack-slot" data-icon="check"></span></button>
     </div>
   </div>
   <nav class="mobile-bottom" id="mobileContextBar">
     <div class="mobile-context-section mobile-stitch-actions active" id="mobileStitchActions" data-mobile-section-panel="stitch">
-      <button class="mobile-mode active" data-mode="seam" data-stitch-main="line"><span class="mi">☰<span class="stitch-extra-mark">···</span></span><span>拼接线</span></button>
-      <button class="mobile-mode" data-mode="canvasCrop"><span class="mi">▢</span><span>整体裁剪</span></button>
-      <button class="mobile-mode" data-mode="imageCrop"><span class="mi single-crop-icon">1</span><span>单图裁剪</span></button>
-      <button class="mobile-mode" data-mode="divider"><span class="mi">≡</span><span>分割线</span></button>
+      <button class="mobile-mode active" data-mode="seam" data-stitch-main="line"><span class="mi"><span class="iconpack-slot" data-icon="merge"></span><span class="stitch-extra-mark">···</span></span><span>拼接线</span></button>
+      <button class="mobile-mode" data-mode="canvasCrop"><span class="mi iconpack-slot" data-icon="crop"></span><span>整体裁剪</span></button>
+      <button class="mobile-mode" data-mode="imageCrop"><span class="mi iconpack-slot" data-icon="square-1"></span><span>单图裁剪</span></button>
+      <button class="mobile-mode" data-mode="divider"><span class="mi iconpack-slot" data-icon="split"></span><span>分割线</span></button>
     </div>
     <div class="mobile-context-section mobile-cut-controls" id="mobileCutControls" data-mobile-section-panel="cut">
-      <button class="mobile-tool-group mobile-cut-tool active" data-mobile-cut-mode="split"><span class="mi">☷</span><span>分割</span></button>
-      <button class="mobile-tool-group mobile-cut-tool" data-mobile-cut-mode="crop"><span class="mi">▢</span><span>裁剪</span></button>
+      <button class="mobile-tool-group mobile-cut-tool active" data-mobile-cut-mode="split"><span class="mi iconpack-slot" data-icon="grid-3x3"></span><span>分割</span></button>
+      <button class="mobile-tool-group mobile-cut-tool" data-mobile-cut-mode="crop"><span class="mi iconpack-slot" data-icon="crop"></span><span>裁剪</span></button>
     </div>
     <div class="mobile-context-section mobile-annotation-tools" id="mobileAnnotationTools" data-mobile-section-panel="annotate">
-      <button class="mobile-tool-group active" data-tool-group="select"><span class="mi">⌖</span><span>选择</span></button>
-      <button class="mobile-tool-group" data-tool-group="marquee"><span class="mi">⬚</span><span>选区</span></button>
-      <button class="mobile-tool-group" data-tool-group="shape"><span class="mi">□</span><span>形状</span></button>
-      <button class="mobile-tool-group" data-tool-group="pen"><span class="mi">✎</span><span>画笔</span></button>
-      <button class="mobile-tool-group" data-tool-group="arrow"><span class="mi">↗</span><span>箭头</span></button>
-      <button class="mobile-tool-group" data-tool-group="text"><span class="mi">T</span><span>文字</span></button>
-      <button class="mobile-tool-group" data-tool-group="badge"><span class="mi">①</span><span>标号</span></button>
-      <button class="mobile-tool-group" data-tool-group="mosaic" aria-label="马赛克"><span class="mi"><svg class="mosaic-mask-icon" viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="12" rx="2"/><path d="M8 15h2M12 15h2M16 15h1M8 11h1M12 11h2M16 11h1"/><path d="M5 19L19 5"/></svg></span><span>马赛克</span></button>
-      <button class="mobile-tool-group" data-tool-group="eraser"><span class="mi">⌫</span><span>橡皮</span></button>
-      <button class="mobile-tool-group" data-tool-group="watermark"><span class="mi">W</span><span>水印</span></button>
+      <button class="mobile-tool-group active" data-tool-group="select"><span class="mi iconpack-slot" data-icon="mouse-pointer-2"></span><span>选择</span></button>
+      <button class="mobile-tool-group" data-tool-group="marquee"><span class="mi iconpack-slot" data-icon="scan-dashed"></span><span>选区</span></button>
+      <button class="mobile-tool-group" data-tool-group="shape"><span class="mi iconpack-slot" data-icon="shapes"></span><span>形状</span></button>
+      <button class="mobile-tool-group" data-tool-group="pen"><span class="mi iconpack-slot" data-icon="pencil"></span><span>画笔</span></button>
+      <button class="mobile-tool-group" data-tool-group="arrow"><span class="mi iconpack-slot" data-icon="arrow-up-right"></span><span>箭头</span></button>
+      <button class="mobile-tool-group" data-tool-group="text"><span class="mi iconpack-slot" data-icon="type"></span><span>文字</span></button>
+      <button class="mobile-tool-group" data-tool-group="badge"><span class="mi iconpack-slot" data-icon="badge-1"></span><span>标号</span></button>
+      <button class="mobile-tool-group" data-tool-group="mosaic" aria-label="马赛克"><span class="mi iconpack-slot" data-icon="grid-2x2-x"></span><span>马赛克</span></button>
+      <button class="mobile-tool-group" data-tool-group="eraser"><span class="mi iconpack-slot" data-icon="eraser"></span><span>橡皮</span></button>
+      <button class="mobile-tool-group" data-tool-group="watermark"><span class="mi iconpack-slot" data-icon="stamp"></span><span>水印</span></button>
     </div>
   </nav>
 </div>
@@ -540,6 +542,74 @@
   const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const uid = (p='id') => p + '_' + Math.random().toString(36).slice(2, 9);
+
+  // Lucide icon paths are embedded so the standalone HTML remains fully offline.
+  const iconPack = Object.freeze({
+    'scissors':'<circle cx="6" cy="7" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="17" r="3"/><path d="m14.8 14.8 5.2 5.2"/>',
+    'folder-open':'<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>',
+    'rows-3':'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3M21 15H3"/>',
+    'columns-3':'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18M15 3v18"/>',
+    'undo-2':'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    'redo-2':'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+    'trash-2':'<path d="M3 6h18M8 6V4c0-1 .9-2 2-2h4c1.1 0 2 1 2 2v2M19 6l-1 14c-.1 1.1-1 2-2 2H8c-1 0-1.9-.9-2-2L5 6M10 11v6M14 11v6"/>',
+    'wand-sparkles':'<path d="m15 4 5 5L7 22H2v-5Z"/><path d="m14 5 5 5M6 3v4M4 5h4M19 14v4M17 16h4"/>',
+    'scan':'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>',
+    'info':'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+    'upload':'<path d="M12 3v12M17 8l-5-5-5 5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
+    'download':'<path d="M12 3v12M7 10l5 5 5-5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
+    'images':'<path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-3-3-2 2"/><rect width="16" height="16" x="6" y="2" rx="2"/><circle cx="12" cy="8" r="2"/><path d="m6 16 5-5 5 5"/>',
+    'clipboard-paste':'<path d="M15 2H9a1 1 0 0 0-1 1v2h8V3a1 1 0 0 0-1-1Z"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6M16 4h2a2 2 0 0 1 2 2v6M17 14v8M14 19l3 3 3-3"/>',
+    'save':'<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+    'merge':'<path d="m8 6 4-4 4 4M12 2v10a4 4 0 0 0 4 4h4M20 12v8h-8M4 20h4a4 4 0 0 0 4-4v-4"/>',
+    'crop':'<path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/>',
+    'square-1':'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M10 10.5 12 9v6"/>',
+    'split':'<path d="M16 3h5v5M8 3H3v5M12 22v-5a4 4 0 0 1 4-4h5M12 17a4 4 0 0 0-4-4H3"/>',
+    'grid-3x3':'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+    'pen-line':'<path d="m15 5 4 4M13 7l4 4M3 21l3-1 13-13a2.8 2.8 0 0 0-4-4L2 16v5Z"/><path d="M11 21h10"/>',
+    'move':'<path d="M12 2v20M2 12h20M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3"/>',
+    'captions':'<rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/>',
+    'scan-text':'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h8M7 12h10M7 16h6"/>',
+    'minus':'<path d="M5 12h14"/>',
+    'plus':'<path d="M12 5v14M5 12h14"/>',
+    'check':'<path d="m20 6-11 11-5-5"/>',
+    'chevron-down':'<path d="m6 9 6 6 6-6"/>',
+    'chevron-up':'<path d="m18 15-6-6-6 6"/>',
+    'mouse-pointer-2':'<path d="m4 4 7.1 17 2.5-7.4L21 11.1Z"/><path d="m13.6 13.6 4.2 4.2"/>',
+    'scan-dashed':'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h.01M11 12h2M17 12h.01"/>',
+    'shapes':'<path d="M8.3 2H3a1 1 0 0 0-1 1v5.3a1 1 0 0 0 1.7.7L9 3.7A1 1 0 0 0 8.3 2ZM21 16.7V22h-5.3a1 1 0 0 1-.7-1.7l5.3-5.3a1 1 0 0 1 1.7.7ZM10 17.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM22 8.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z"/>',
+    'pencil':'<path d="M21.2 8.4 8.5 21.1 2 22l.9-6.5L15.6 2.8a2.8 2.8 0 0 1 4 0l1.6 1.6a2.8 2.8 0 0 1 0 4ZM14 4l6 6M3 15l6 6"/>',
+    'highlighter':'<path d="m9 11-6 6v3h9l3-3M22 12l-9-9-4 4 9 9Z"/><path d="m16 11 4-4M6 20h14"/>',
+    'arrow-up-right':'<path d="M7 17 17 7M7 7h10v10"/>',
+    'type':'<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
+    'badge-1':'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m10 10 2-1v6"/>',
+    'grid-2x2-x':'<path d="M12 3v18M3 12h18M5 3h14a2 2 0 0 1 2 2v8M13 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M17 17l4 4M21 17l-4 4"/>',
+    'eraser':'<path d="m7 21-4-4a2 2 0 0 1 0-2.8L14.2 3a2 2 0 0 1 2.8 0l4 4a2 2 0 0 1 0 2.8L9.8 21a2 2 0 0 1-2.8 0ZM5 12l7 7M22 21H7"/>',
+    'stamp':'<path d="M5 22h14M5 18h14v-2a2 2 0 0 0-2-2h-1l-1-7a3 3 0 0 0-6 0l-1 7H7a2 2 0 0 0-2 2Z"/>',
+    'line':'<path d="M5 19 19 5"/>',
+    'double-arrow':'<path d="M5 19 19 5M10 5h9v9M14 19H5v-9"/>',
+    'circle':'<circle cx="12" cy="12" r="8"/>',
+    'rectangle':'<rect width="16" height="14" x="4" y="5" rx="1"/>',
+    'lasso-select':'<path d="M7 22a5 5 0 0 1-2-9.6V6a4 4 0 0 1 4-4c2 0 3 1 4 2s2 2 4 2a4 4 0 0 1 4 4c0 4-4 7-9 7H7a2 2 0 0 0 0 4h1" stroke-dasharray="2.5 2.5"/>',
+    'clipboard':'<rect width="14" height="16" x="5" y="5" rx="2"/><path d="M9 5V3h6v2M9 12h6M9 16h4"/>',
+    'paint-bucket':'<path d="m19 11-8-8-8 8 8 8Z"/><path d="m5 9 8 8M19 15c0 2 2 3 2 5a2 2 0 0 1-4 0c0-2 2-3 2-5Z"/>',
+    'bring-to-front':'<rect width="8" height="8" x="8" y="8" rx="1"/><path d="M4 4h8v4M16 12h4v8h-8v-4"/>',
+    'bring-forward':'<path d="m12 3 5 5h-3v7h-4V8H7Z"/><path d="M5 19h14"/>',
+    'send-backward':'<path d="m12 21-5-5h3V9h4v7h3Z"/><path d="M5 5h14"/>',
+    'send-to-back':'<rect width="8" height="8" x="4" y="4" rx="1"/><path d="M12 8h4v4M8 12v4h4M12 16h8v4h-8Z"/>',
+    'copy':'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M16 8V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/>',
+    'arrow-up':'<path d="m18 15-6-6-6 6"/>',
+    'arrow-down':'<path d="m6 9 6 6 6-6"/>'
+  });
+
+  function icon(name, className=''){
+    const body = iconPack[name] || iconPack.info;
+    return `<svg class="iconpack-icon${className ? ` ${className}` : ''}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+  }
+  const svgIcon = name => icon(({select:'mouse-pointer-2',shape:'shapes',pen:'pencil',arrow:'arrow-up-right',text:'type',badge:'badge-1',marquee:'scan-dashed',mosaic:'grid-2x2-x',watermark:'stamp',doubleArrow:'double-arrow',rect:'rectangle',freeSelect:'lasso-select'})[name] || name);
+  function hydrateIcons(root=document){
+    root.querySelectorAll('[data-icon]').forEach(slot => { slot.innerHTML = icon(slot.dataset.icon); });
+  }
+  hydrateIcons();
 
   function snapVectorToAngle(dx, dy, stepDegrees=45){
     const length = Math.hypot(dx, dy);
@@ -597,7 +667,7 @@
   const vThumb = $('#vThumb');
   const hScroll = $('#hScroll');
   const hThumb = $('#hThumb');
-  const APP_VERSION = 'v1.47.0';
+  const APP_VERSION = 'v1.48.0';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -2064,27 +2134,6 @@
       if(selectAll) inlineTextEditor.select();
     }, 30);
   }
-
-
-
-  const svgIcon = name => ({
-    select:'<svg viewBox="0 0 24 24"><path d="M4 4l7 17 2-7 7-2z"/></svg>',
-    shape:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="10" height="10" rx="1"/><circle cx="17" cy="17" r="4"/></svg>',
-    pen:'<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M13 6l3 3"/></svg>',
-    arrow:'<svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><path d="M10 5h9v9"/></svg>',
-    text:'<svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M12 6v12"/><path d="M8 18h8"/></svg>',
-    badge:'<svg viewBox="0 0 24 24"><text x="12" y="16" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor" stroke="none">①</text></svg>',
-    marquee:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 3"/></svg>',
-    mosaic:'<svg class="mosaic-mask-icon" viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="12" rx="2"/><path d="M8 15h2M12 15h2M16 15h1M8 11h1M12 11h2M16 11h1"/><path d="M5 19L19 5"/></svg>',
-    eraser:'<svg viewBox="0 0 24 24"><path d="M4 16l8-8 6 6-6 6H8z"/><path d="M12 20h8"/></svg>',
-    watermark:'<svg viewBox="0 0 24 24"><path d="M4 16c3-8 13-8 16 0"/><path d="M7 16c2-4 8-4 10 0"/><path d="M9 9h6"/><path d="M12 6v6"/></svg>',
-    line:'<svg viewBox="0 0 24 24"><path d="M5 19L19 5"/></svg>',
-    doubleArrow:'<svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><path d="M10 5h9v9"/><path d="M14 19H5v-9"/></svg>',
-    circle:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>',
-    rect:'<svg viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="12" rx="1"/></svg>',
-    freeSelect:'<svg viewBox="0 0 24 24"><path d="M5 7c2-3 5-3 7-1 2 2 4 0 6 2 2 2 1 5-1 7-2 2-5 1-7 3-2 2-5 0-5-2-1-2 1-4 0-6z" stroke-dasharray="2.6 2.6"/></svg>'
-  }[name] || '•');
-
   function activeToolFromSettings(){
     const s = state.toolSettings;
     if(s.group === 'select') return 'select';
@@ -2396,7 +2445,7 @@
   function sizeButtons(key, value, min, max, ann=false){
     const attr = ann ? `data-ann-step="${key}"` : `data-tool-step="${key}"`;
     const inputAttr = ann ? `data-ann="${key}"` : `data-tool-setting="${key}"`;
-    return `<span class="size-control"><button class="pop-chip" ${attr} data-delta="-2" data-min="${min}" data-max="${max}" title="缩小">A−</button><input class="tiny-number" type="number" ${inputAttr} value="${Math.round(+value||min)}" min="${min}" max="${max}" step="1" title="数字设定"><button class="pop-chip" ${attr} data-delta="2" data-min="${min}" data-max="${max}" title="放大">A+</button></span>`;
+    return `<span class="size-control"><button class="pop-chip" ${attr} data-delta="-2" data-min="${min}" data-max="${max}" title="缩小">${icon('minus')}</button><input class="tiny-number" type="number" ${inputAttr} value="${Math.round(+value||min)}" min="${min}" max="${max}" step="1" title="数字设定"><button class="pop-chip" ${attr} data-delta="2" data-min="${min}" data-max="${max}" title="放大">${icon('plus')}</button></span>`;
   }
   function textInput(key, value, ann=false, title='文字'){
     const attr = ann ? `data-ann="${key}"` : `data-tool-setting="${key}"`;
@@ -2411,19 +2460,19 @@
       const shape = s.selectionShape || 'rect';
       const fillMode = s.selectionFillMode || 'transparent';
       return compactPanel(
-        compactRow(`<button class="pop-chip ${shape==='rect'?'active':''}" data-selection-shape="rect" title="矩形选区">${svgIcon('rect')}</button><button class="pop-chip ${shape==='ellipse'?'active':''}" data-selection-shape="ellipse" title="椭圆选区">${svgIcon('circle')}</button><button class="pop-chip ${shape==='free'?'active':''}" data-selection-shape="free" title="自由选区">${svgIcon('freeSelect')}</button><button class="mini-btn" data-selection-action="paste" ${state.pixelClipboard?'':'disabled'} title="粘贴">▣</button>`)+
-        compactRow(`<span class="pop-label">空白</span><button class="pop-chip ${fillMode==='transparent'?'active':''}" data-selection-fill-mode="transparent" title="透明">◫</button><button class="color-swatch ${fillMode==='white'?'active':''}" data-selection-fill-mode="white" title="白色" style="background:#fff"></button><button class="color-swatch ${fillMode==='black'?'active':''}" data-selection-fill-mode="black" title="黑色" style="background:#111827"></button><button class="pop-chip ${fillMode==='custom'?'active':''}" data-selection-fill-mode="custom" title="背景色">▣</button><input class="mini-color-input" type="color" data-selection-fill-color value="${s.selectionFillColor || '#ffffff'}" title="背景色">`)+
+        compactRow(`<button class="pop-chip ${shape==='rect'?'active':''}" data-selection-shape="rect" title="矩形选区">${svgIcon('rect')}</button><button class="pop-chip ${shape==='ellipse'?'active':''}" data-selection-shape="ellipse" title="椭圆选区">${svgIcon('circle')}</button><button class="pop-chip ${shape==='free'?'active':''}" data-selection-shape="free" title="自由选区">${svgIcon('freeSelect')}</button><button class="mini-btn" data-selection-action="paste" ${state.pixelClipboard?'':'disabled'} title="粘贴">${icon('clipboard-paste')}</button>`)+
+        compactRow(`<span class="pop-label">空白</span><button class="pop-chip ${fillMode==='transparent'?'active':''}" data-selection-fill-mode="transparent" title="透明">${icon('scan-dashed')}</button><button class="color-swatch ${fillMode==='white'?'active':''}" data-selection-fill-mode="white" title="白色" style="background:#fff"></button><button class="color-swatch ${fillMode==='black'?'active':''}" data-selection-fill-mode="black" title="黑色" style="background:#111827"></button><button class="pop-chip ${fillMode==='custom'?'active':''}" data-selection-fill-mode="custom" title="背景色">${icon('paint-bucket')}</button><input class="mini-color-input" type="color" data-selection-fill-color value="${s.selectionFillColor || '#ffffff'}" title="背景色">`)+
         `<div class="tool-hint-card">Shift：矩形变正方形、椭圆变正圆</div>`
       );
     }
     if(g === 'shape') return compactPanel(
-      compactRow(`${chip('shapeKind','box',s.shapeKind!=='circle',svgIcon('rect'),'矩形')}${chip('shapeKind','circle',s.shapeKind==='circle',svgIcon('circle'),'圆形')}${boolChip('shapeFill',!!s.shapeFill,'◩','填充 / 空心')}${colorPalette('color',s.color)}${widthControl('lineWidth',s.lineWidth||4,1,64)}${opacityControl('opacity',s.opacity||1)}`)
+      compactRow(`${chip('shapeKind','box',s.shapeKind!=='circle',svgIcon('rect'),'矩形')}${chip('shapeKind','circle',s.shapeKind==='circle',svgIcon('circle'),'圆形')}${boolChip('shapeFill',!!s.shapeFill,icon('paint-bucket'),'填充 / 空心')}${colorPalette('color',s.color)}${widthControl('lineWidth',s.lineWidth||4,1,64)}${opacityControl('opacity',s.opacity||1)}`)
     );
     if(g === 'pen'){
       const widthKey = s.penKind==='highlight' ? 'highlightWidth' : 'penWidth';
       const widthVal = s.penKind==='highlight' ? (s.highlightWidth||18) : (s.penWidth||4);
       return compactPanel(
-        compactRow(`${chip('penKind','pen',s.penKind!=='highlight','✎','自由笔')}${chip('penKind','highlight',s.penKind==='highlight','▰','荧光笔')}${colorPalette('penColor',s.penColor || (s.penKind==='highlight'?'#facc15':'#ef4444'))}${widthControl(widthKey,widthVal,1,96)}`)+
+        compactRow(`${chip('penKind','pen',s.penKind!=='highlight',icon('pencil'),'自由笔')}${chip('penKind','highlight',s.penKind==='highlight',icon('highlighter'),'荧光笔')}${colorPalette('penColor',s.penColor || (s.penKind==='highlight'?'#facc15':'#ef4444'))}${widthControl(widthKey,widthVal,1,96)}`)+
         `<div class="tool-hint-card">按住 Shift：从当前锚点画直线</div>`
       );
     }
@@ -2439,7 +2488,7 @@
       compactRow(`<input class="tiny-number" type="number" data-tool-setting="badgeNumber" value="${Math.round(+s.badgeNumber||1)}" min="1" max="9999" step="1" title="编号">${colorPalette('badgeColor',s.badgeColor||'#2f80ed')}${sizeButtons('badgeSize',s.badgeSize||34,14,120)}`)
     );
     if(g === 'mosaic') return compactPanel(
-      compactRow(`${chip('mosaicKind','mosaic',s.mosaicKind!=='free',svgIcon('mosaic'),'矩形马赛克')}${chip('mosaicKind','free',s.mosaicKind==='free','✎','自由马赛克')}${widthControl('mosaicGrid',s.mosaicGrid||14,4,80)}`)
+      compactRow(`${chip('mosaicKind','mosaic',s.mosaicKind!=='free',svgIcon('mosaic'),'矩形马赛克')}${chip('mosaicKind','free',s.mosaicKind==='free',icon('pencil'),'自由马赛克')}${widthControl('mosaicGrid',s.mosaicGrid||14,4,80)}`)
     );
     if(g === 'eraser') return compactPanel(compactRow(`${chip('eraserMode','local',s.eraserMode!=='object','局部','一点点擦除')}${chip('eraserMode','object',s.eraserMode==='object','对象','整对象删除')}${widthControl('eraserSize',s.eraserSize||24,4,120,false,[4,8,16,32])}`));
     if(g === 'watermark') return compactPanel(
@@ -2450,11 +2499,11 @@
   }
 
   function layerButtons(){
-    return `<span class="pop-label" title="图层">层</span><button class="pop-chip" data-layer-action="front" title="置顶（Ctrl/Cmd + Shift + ]）">⇈</button><button class="pop-chip" data-layer-action="forward" title="上移一层（Ctrl/Cmd + ]）">↑</button><button class="pop-chip" data-layer-action="backward" title="下移一层（Ctrl/Cmd + [）">↓</button><button class="pop-chip" data-layer-action="back" title="置底（Ctrl/Cmd + Shift + [）">⇊</button>`;
+    return `<span class="pop-label" title="图层">层</span><button class="pop-chip" data-layer-action="front" title="置顶（Ctrl/Cmd + Shift + ]）">${icon('bring-to-front')}</button><button class="pop-chip" data-layer-action="forward" title="上移一层（Ctrl/Cmd + ]）">${icon('bring-forward')}</button><button class="pop-chip" data-layer-action="backward" title="下移一层（Ctrl/Cmd + [）">${icon('send-backward')}</button><button class="pop-chip" data-layer-action="back" title="置底（Ctrl/Cmd + Shift + [）">${icon('send-to-back')}</button>`;
   }
 
   function objectControlRow(extra=''){
-    return compactRow(`${layerButtons()}<span class="pop-separator"></span>${extra}<span class="pop-actions"><button class="mini-btn" id="duplicateAnnotationBtnFloat" title="复制">⧉</button><button class="mini-btn warn" id="deleteAnnotationBtnFloat" title="删除">✕</button><button class="mini-btn" id="hideToolPopoverBtnFloat" title="收起">⌄</button></span>`, 'object-control-row');
+    return compactRow(`${layerButtons()}<span class="pop-separator"></span>${extra}<span class="pop-actions"><button class="mini-btn" id="duplicateAnnotationBtnFloat" title="复制">${icon('copy')}</button><button class="mini-btn warn" id="deleteAnnotationBtnFloat" title="删除">${icon('trash-2')}</button><button class="mini-btn" id="hideToolPopoverBtnFloat" title="收起">${icon('chevron-down')}</button></span>`, 'object-control-row');
   }
 
   function geometryInputs(a, shapeLike, rotateLike){
@@ -2479,10 +2528,10 @@
     if(['box','boxFill','circle','circleFill'].includes(a.type)){
       const isCircle = a.type.startsWith('circle');
       const isFill = a.type.endsWith('Fill');
-      html += compactRow(`${annChip('type',isFill?'boxFill':'box',!isCircle,svgIcon('rect'),'矩形')}${annChip('type',isFill?'circleFill':'circle',isCircle,svgIcon('circle'),'圆形')}${annChip('type',isCircle?(isFill?'circle':'circleFill'):(isFill?'box':'boxFill'),isFill,'◩','填充 / 空心')}${colorPalette('color',a.color||'#ef4444',true)}${widthControl('lineWidth',a.lineWidth||4,1,96,true)}`);
+      html += compactRow(`${annChip('type',isFill?'boxFill':'box',!isCircle,svgIcon('rect'),'矩形')}${annChip('type',isFill?'circleFill':'circle',isCircle,svgIcon('circle'),'圆形')}${annChip('type',isCircle?(isFill?'circle':'circleFill'):(isFill?'box':'boxFill'),isFill,icon('paint-bucket'),'填充 / 空心')}${colorPalette('color',a.color||'#ef4444',true)}${widthControl('lineWidth',a.lineWidth||4,1,96,true)}`);
     }
     if(['line','arrow','doubleArrow'].includes(a.type)) html += compactRow(`${annChip('type','line',a.type==='line',svgIcon('line'),'直线')}${annChip('type','arrow',a.type==='arrow',svgIcon('arrow'),'单箭头')}${annChip('type','doubleArrow',a.type==='doubleArrow',svgIcon('doubleArrow'),'双箭头')}${colorPalette('color',a.color||'#ef4444',true)}${widthControl('lineWidth',a.lineWidth||4,1,96,true)}`);
-    if(a.type === 'text') html += compactRow(`<button class="pop-chip" data-edit-text title="编辑文字">✎</button>${textInput('text',a.text||'',true,'文字')}${sizeButtons('fontSize',a.fontSize||14,8,180,true)}${annChip('vertical','toggle',!!a.vertical,'竖','竖排')}`);
+    if(a.type === 'text') html += compactRow(`<button class="pop-chip" data-edit-text title="编辑文字">${icon('pencil')}</button>${textInput('text',a.text||'',true,'文字')}${sizeButtons('fontSize',a.fontSize||14,8,180,true)}${annChip('vertical','toggle',!!a.vertical,'竖','竖排')}`);
     if(a.type === 'watermark') html += compactRow(`${textInput('text',a.text||'',true,'文字')}${sizeButtons('fontSize',a.fontSize||34,8,180,true)}${repeatControl('repeatCount',a.repeatCount||1,true)}`);
     if(textLike) html += compactRow(`${colorPalette('color',a.color||'#111827',true)}${annChip('outline','toggle',!!a.outline,'Å','描边')}${opacityLike?opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true):''}`);
     if(a.type === 'badge') html += compactRow(`<input class="tiny-number" type="number" data-ann="text" value="${Math.round(+a.text||1)}" min="1" max="9999" step="1" title="编号">${sizeButtons('fontSize',a.fontSize||34,14,120,true)}${colorPalette('color',a.color||'#2f80ed',true)}`);
@@ -4741,9 +4790,9 @@ if(a.type === 'cutout'){
         <img class="thumb" src="${thumbSrc(im)}" alt="">
         <div><div class="image-name">${escapeHtml(im.name)}</div><div class="image-meta">${im.width}×${im.height}px${proxyText(im)}</div></div>
         <div class="tiny-actions">
-          <button title="上移" data-move-up="${i}">↑</button>
-          <button title="下移" data-move-down="${i}">↓</button>
-          <button title="删除" data-remove-image="${i}">×</button>
+          <button title="上移" aria-label="上移" data-move-up="${i}">${icon('arrow-up')}</button>
+          <button title="下移" aria-label="下移" data-move-down="${i}">${icon('arrow-down')}</button>
+          <button title="删除" aria-label="删除" data-remove-image="${i}">${icon('trash-2')}</button>
         </div>
       </div>`).join('')}</div></div>`;
   }
@@ -4761,10 +4810,10 @@ if(a.type === 'cutout'){
 
   function stitchActionButtons(){
     return `<div class="stitch-action-row">
-      <button class="mini-btn" data-stitch-action="manualStitch">手动拼接</button>
-      <button class="mini-btn" data-stitch-action="autoStitch">自动拼接</button>
-      <button class="mini-btn" data-stitch-action="autoSubtitle">自动字幕</button>
-      <button class="mini-btn" data-stitch-action="manualSubtitle">手动字幕</button>
+      <button class="mini-btn" data-stitch-action="manualStitch">${icon('move')}手动拼接</button>
+      <button class="mini-btn" data-stitch-action="autoStitch">${icon('wand-sparkles')}自动拼接</button>
+      <button class="mini-btn" data-stitch-action="autoSubtitle">${icon('captions')}自动字幕</button>
+      <button class="mini-btn" data-stitch-action="manualSubtitle">${icon('scan-text')}手动字幕</button>
     </div>`;
   }
 
@@ -5134,7 +5183,8 @@ if(a.type === 'cutout'){
     $('#cropRatioSelect') && ($('#cropRatioSelect').value = state.cutCropRatio === 'free' ? '1:1' : (state.cutCropRatio || '1:1'));
     $('#customRatioInput') && ($('#customRatioInput').value = state.customCropRatio || '1:3');
     $('#customRatioInput') && ($('#customRatioInput').hidden = (state.cutCropRatio || '1:1') !== 'custom');
-    $('#cropRatioPickerBtn') && ($('#cropRatioPickerBtn').textContent = `${cropRatioLabel(state.cutCropRatio || '1:1')} ▾`);
+    const cropRatioPickerLabel = $('#cropRatioPickerLabel');
+    if(cropRatioPickerLabel) cropRatioPickerLabel.textContent = cropRatioLabel(state.cutCropRatio || '1:1');
     $('#cropRatioPopover')?.classList.toggle('show', !!state.mobileRatioOpen);
     $$('[data-mobile-ratio]').forEach(btn => btn.classList.toggle('active', btn.dataset.mobileRatio === (state.cutCropRatio || '1:1')));
     $$('.mobile-ratio-free').forEach(b => b.classList.toggle('active', (state.cutCropRatio || '1:1') === 'free'));
@@ -5205,7 +5255,7 @@ if(a.type === 'cutout'){
     const mobileDirectionBtn = $('#mobileDirectionBtn');
     if(mobileDirectionBtn){
       const nextHorizontal = state.orientation === 'vertical';
-      mobileDirectionBtn.textContent = nextHorizontal ? '↔' : '↕';
+      mobileDirectionBtn.innerHTML = icon(nextHorizontal ? 'columns-3' : 'rows-3');
       mobileDirectionBtn.title = nextHorizontal ? '切到横向' : '切到纵向';
       mobileDirectionBtn.setAttribute('aria-label', mobileDirectionBtn.title);
     }

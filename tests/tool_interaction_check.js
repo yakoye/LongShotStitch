@@ -30,7 +30,7 @@ const required = [
   "c.globalCompositeOperation = 'destination-out'",
   'flattenCanvasForJpeg',
   'data-selection-action="paste"',
-  '①',
+  'data-icon="badge-1"',
   "selectionShape:'rect'",
   'selectionPath',
   'drawSelectionPath',
