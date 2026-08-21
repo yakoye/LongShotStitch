@@ -2,7 +2,7 @@
 
 LongShotStitch 是一个网页版本的长截图拼接与裁剪工具。
 
-当前版本：v1.49.0
+当前版本：v1.50.0
 
 这个工具的想法参考了 Picsew。换到安卓手机之后，我发现安卓上很难找到一款能媲美 Picsew 的长截图拼接工具，于是仿照它的核心体验做了一个网页版本。它不依赖某个特定手机系统，只要设备有浏览器，就可以在手机、平板、电脑上使用。
 
@@ -18,6 +18,16 @@ LongShotStitch 是一个网页版本的长截图拼接与裁剪工具。
 - 将单张图片切成多页、横向/纵向多分或九宫格
 - 在不同设备之间保持一致的使用方式
 - 不想安装 App，只想打开网页直接处理图片
+
+## v1.50.0 更新
+
+- 拼接线改为横向中分框图标，分割线改为框中分线，马赛克改为像素块，手机和桌面使用同一套内嵌图标。
+- 像素选区改为先完成选取，再在浮动对象属性中选择原位透明、白色、黑色或自定义颜色；背景切换支持撤销和重做。
+- 整体裁剪在进入单图裁剪、切换横竖方向、追加图片、重排/删除图片和开启手机自动拼接前自动锁定并分摊到原图。
+- 手机裁切分类中的“裁剪”不再显示图片列表，只保留当前比例与裁剪操作。
+- 新增跨模式真实浏览器回归，覆盖拼接、分割线、整体/单图裁剪、字幕、裁切、标注、工程恢复、撤销重做及 PNG/JPEG/WebP/SVG 导出。
+
+完整范围见 `docs/v1.50.0修改记录.md` 与 `docs/测试规则.md`。
 
 ## v1.49.0 更新
 
@@ -144,6 +154,8 @@ node tests/tool_interaction_check.js
 python tests/browser_mobile_annotation_check.py
 python tests/browser_annotation_matrix_check.py
 python tests/browser_desktop_annotation_check.py
+python tests/browser_large_image_history_check.py
+python tests/browser_combination_workflows_check.py
 ```
 
 这些脚本用于确认：

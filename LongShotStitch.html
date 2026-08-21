@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v1.49.0 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v1.50.0 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -310,7 +310,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v1.49.0</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v1.50.0</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -675,7 +675,7 @@
   const vThumb = $('#vThumb');
   const hScroll = $('#hScroll');
   const hThumb = $('#hThumb');
-  const APP_VERSION = 'v1.49.0';
+  const APP_VERSION = 'v1.50.0';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -1212,6 +1212,7 @@
   async function addFiles(files){
     const list = Array.from(files).filter(f => f.type.startsWith('image/'));
     if(!list.length){ toast('没有找到图片文件'); return; }
+    if(state.mode === 'canvasCrop' && hasCanvasCrop()) await commitCanvasCrop();
     pushHistory();
     for(const file of list){
       const dataUrl = await fileToDataUrl(file);
@@ -5186,7 +5187,8 @@ if(a.type === 'cutout'){
   }
 
   function shouldShowImageList(mode){
-    return mode !== 'tools' && mode !== 'divider' && !(isMobileLayout() && (mode === 'subtitle' || mode === 'cut' || mode === 'extract'));
+    const compactMobileMode = mode === 'subtitle' || mode === 'cut' || mode === 'extract' || (mode === 'imageCrop' && state.mobileSection === 'cut');
+    return mode !== 'tools' && mode !== 'divider' && !(isMobileLayout() && compactMobileMode);
   }
 
   function imageListCard(){
@@ -5427,13 +5429,11 @@ if(a.type === 'cutout'){
   function bindPropEvents(){
     $$('[data-select-image]', props).forEach(el => el.addEventListener('click', e=>{
       if(e.target.closest('button')) return;
-      state.selected = {type:'image', index:+el.dataset.selectImage};
-      if(state.mode !== 'tools' && state.mode !== 'extract') state.mode = 'imageCrop';
-      updateModeButtons(); renderProps(); requestRender();
+      void selectImageFromList(+el.dataset.selectImage);
     }));
-    $$('[data-move-up]', props).forEach(btn => btn.addEventListener('click', e=>{ e.stopPropagation(); moveImage(+btn.dataset.moveUp, -1); }));
-    $$('[data-move-down]', props).forEach(btn => btn.addEventListener('click', e=>{ e.stopPropagation(); moveImage(+btn.dataset.moveDown, 1); }));
-    $$('[data-remove-image]', props).forEach(btn => btn.addEventListener('click', e=>{ e.stopPropagation(); removeImage(+btn.dataset.removeImage); }));
+    $$('[data-move-up]', props).forEach(btn => btn.addEventListener('click', e=>{ e.stopPropagation(); void moveImage(+btn.dataset.moveUp, -1); }));
+    $$('[data-move-down]', props).forEach(btn => btn.addEventListener('click', e=>{ e.stopPropagation(); void moveImage(+btn.dataset.moveDown, 1); }));
+    $$('[data-remove-image]', props).forEach(btn => btn.addEventListener('click', e=>{ e.stopPropagation(); void removeImage(+btn.dataset.removeImage); }));
     $('#extractLockWidth')?.addEventListener('change', e => { state.extractLockWidth=!!e.target.checked; updateModeButtons(); });
     $('#removeExtractRegion')?.addEventListener('click', removeSelectedExtractRegion);
     $('#clearExtractRegions')?.addEventListener('click', clearExtractRegions);
@@ -5555,6 +5555,20 @@ if(a.type === 'cutout'){
     }
     return clamp(0,0,state.images.length-1);
   }
+  async function selectImageFromList(index){
+    const targetId = state.images[index]?.id;
+    if(!targetId) return false;
+    if(state.mode === 'canvasCrop' && hasCanvasCrop()) await commitCanvasCrop();
+    const nextIndex = state.images.findIndex(image => image.id === targetId);
+    if(nextIndex < 0){
+      toast('该图片已被整体裁剪移除');
+      return false;
+    }
+    state.selected = {type:'image', index:nextIndex};
+    if(state.mode !== 'tools' && state.mode !== 'extract') setMode('imageCrop');
+    else { updateModeButtons(); renderProps(); requestRender(); }
+    return true;
+  }
   function selectedLayoutItem(layout){
     const idx = selectedImageIndex();
     return layout.items.find(v => v.index === idx) || layout.items[0] || null;
@@ -5578,7 +5592,12 @@ if(a.type === 'cutout'){
     renderProps(); requestRender();
   }
 
-  function moveImage(i, d){
+  async function moveImage(i, d){
+    const targetId = state.images[i]?.id;
+    if(!targetId) return;
+    if(state.mode === 'canvasCrop' && hasCanvasCrop()) await commitCanvasCrop();
+    i = state.images.findIndex(image => image.id === targetId);
+    if(i < 0) return;
     const j = i+d;
     if(j<0 || j>=state.images.length) return;
     pushHistory();
@@ -5588,7 +5607,12 @@ if(a.type === 'cutout'){
     renderProps(); fitToView(false); requestRender();
   }
 
-  function removeImage(i){
+  async function removeImage(i){
+    const targetId = state.images[i]?.id;
+    if(!targetId) return;
+    if(state.mode === 'canvasCrop' && hasCanvasCrop()) await commitCanvasCrop();
+    i = state.images.findIndex(image => image.id === targetId);
+    if(i < 0) return;
     pushHistory();
     const removedId = state.images[i]?.id;
     state.images.splice(i,1);
@@ -6019,7 +6043,7 @@ if(a.type === 'cutout'){
   }
 
   function toggleOrientation(){
-    setOrientation(state.orientation === 'vertical' ? 'horizontal' : 'vertical');
+    void setOrientation(state.orientation === 'vertical' ? 'horizontal' : 'vertical');
   }
 
   function setMode(m, opts={}){
@@ -6788,8 +6812,9 @@ if(a.type === 'cutout'){
     return {top:Math.round(top/scale), bottom:Math.round(bottom/scale), left:Math.round(left/scale), right:Math.round(right/scale)};
   }
 
-  function setOrientation(o){
+  async function setOrientation(o){
     if(state.orientation === o) return;
+    if(state.mode === 'canvasCrop' && hasCanvasCrop()) await commitCanvasCrop();
     pushHistory();
     state.orientation = o;
     state.canvasCrop = {top:0,right:0,bottom:0,left:0};
@@ -6797,10 +6822,11 @@ if(a.type === 'cutout'){
     updateToolbarButtons(); renderProps(); fitToView(false); requestRender();
   }
 
-  function toggleAutoStitch(){
+  async function toggleAutoStitch(){
+    if(state.mode === 'canvasCrop' && hasCanvasCrop()) await commitCanvasCrop();
+    pushHistory();
     state.autoStitchEnabled = !state.autoStitchEnabled;
     if(state.autoStitchEnabled && state.images.length > 1){
-      pushHistory();
       state.orientation = inferAutoOrientation(state.images);
       syncSeams(true);
       autoAllSeams();
@@ -7055,11 +7081,11 @@ if(a.type === 'cutout'){
   $('#mobileClearBtn')?.addEventListener('click', clearAll);
   $('#mobileFileBtn')?.addEventListener('click', e => { e.stopPropagation(); state.exportMenuOpen = false; state.mobileInfoOpen = false; state.mobileFileOpen = !state.mobileFileOpen; updateToolbarButtons(); });
   $('#mobileInfoBtn')?.addEventListener('click', e => { e.stopPropagation(); state.mobileFileOpen = false; state.exportMenuOpen = false; state.mobileInfoOpen = !state.mobileInfoOpen; updateToolbarButtons(); });
-  $('#mobileAutoBtn')?.addEventListener('click', toggleAutoStitch);
+  $('#mobileAutoBtn')?.addEventListener('click', () => void toggleAutoStitch());
   $('#mobileDirectionBtn')?.addEventListener('click', toggleOrientation);
   $('#mobileUndoBtn')?.addEventListener('click', undo);
   $('#mobileRedoBtn')?.addEventListener('click', redo);
-  $('#autoStitchBtn')?.addEventListener('click', toggleAutoStitch);
+  $('#autoStitchBtn')?.addEventListener('click', () => void toggleAutoStitch());
   mobileFileMenu?.querySelectorAll('[data-mobile-file]').forEach(btn => btn.addEventListener('click', e => {
     e.stopPropagation();
     const action = btn.dataset.mobileFile;

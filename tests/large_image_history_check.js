@@ -4,7 +4,7 @@ const path = require('path');
 const html = fs.readFileSync(path.resolve(__dirname, '..', 'LongShotStitch.html'), 'utf8');
 
 const required = [
-  "const APP_VERSION = 'v1.49.0'",
+  "const APP_VERSION = 'v1.50.0'",
   'const TILE_RENDER = {',
   'const tileCache = new Map()',
   'const tileQueue = []',
@@ -20,6 +20,7 @@ const required = [
   'createImageBitmap(im.img',
   'async function undo()',
   'async function redo()',
+  'async function toggleAutoStitch()',
   'let historyRestoreBusy = false',
   'function beginHistoryTransaction(',
   'function commitHistoryTransaction(',

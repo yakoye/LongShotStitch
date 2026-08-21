@@ -11,8 +11,8 @@ function blockBetween(startToken, endToken) {
   return html.slice(start, end);
 }
 
-if (!html.includes("const APP_VERSION = 'v1.49.0'")) {
-  throw new Error('version must be bumped to v1.49.0');
+if (!html.includes("const APP_VERSION = 'v1.50.0'")) {
+  throw new Error('version must be bumped to v1.50.0');
 }
 
 const overlay = blockBetween('function drawToolsOverlay', 'function measureTextAnnotation');
@@ -58,8 +58,8 @@ const directAnnotationSelections = html.match(/state\.selected\s*=\s*\{type:'ann
 if (directAnnotationSelections.length !== 1) {
   throw new Error('all annotation selections except the stable helper must route through setSelectedAnnotation');
 }
-if (!html.includes('长图拼裁工具 v1.49.0')) {
-  throw new Error('visible application version must be v1.49.0');
+if (!html.includes('长图拼裁工具 v1.50.0')) {
+  throw new Error('visible application version must be v1.50.0');
 }
 
 console.log('annotation_selection_export_check ok');

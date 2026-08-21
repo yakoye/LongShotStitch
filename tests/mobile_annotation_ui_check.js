@@ -3,6 +3,10 @@ const path = require('path');
 
 const html = fs.readFileSync(path.resolve(__dirname, '..', 'LongShotStitch.html'), 'utf8');
 
+if (!html.includes("mode === 'imageCrop' && state.mobileSection === 'cut'")) {
+  throw new Error('mobile crop submode must hide the image list');
+}
+
 function blockBetween(startToken, endToken) {
   const start = html.indexOf(startToken);
   const end = html.indexOf(endToken, start + startToken.length);
@@ -10,7 +14,7 @@ function blockBetween(startToken, endToken) {
   return html.slice(start, end);
 }
 
-if (!html.includes("const APP_VERSION = 'v1.49.0'")) throw new Error('version must be v1.49.0');
+if (!html.includes("const APP_VERSION = 'v1.50.0'")) throw new Error('version must be v1.50.0');
 if (!html.includes('SUPERPOWERS_REQUIREMENTS.md')) throw new Error('HTML must reference SUPERPOWERS_REQUIREMENTS.md');
 if (html.includes('POWERSTORM_REQUIREMENTS.md')) throw new Error('legacy POWERSTORM reference remains');
 
