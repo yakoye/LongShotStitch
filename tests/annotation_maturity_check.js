@@ -23,10 +23,13 @@ const required = [
   'data-layer-action="back"',
   "selectionFillMode:'transparent'",
   "selectionFillColor:'#ffffff'",
-  'data-selection-fill-mode="transparent"',
-  'data-selection-fill-mode="white"',
-  'data-selection-fill-mode="black"',
-  'data-selection-fill-mode="custom"',
+  'data-cutout-fill-mode="transparent"',
+  'data-cutout-fill-mode="white"',
+  'data-cutout-fill-mode="black"',
+  'data-cutout-fill-mode="custom"',
+  'data-cutout-fill-color',
+  'linkedCutoutForPatch',
+  'setLinkedCutoutFill',
   'fillMode:selectionFillMode()',
   'fillColor:selectionFillColor()',
   'pointInsideCutout',
@@ -35,6 +38,21 @@ const required = [
 ];
 for (const token of required) {
   if (!html.includes(token)) throw new Error(`missing mature annotation token: ${token}`);
+}
+
+const marqueeProperties = blockBetween("if(g === 'marquee')", "if(g === 'shape')");
+if (marqueeProperties.includes('data-selection-fill-mode') || marqueeProperties.includes('pop-label">空白')) {
+  throw new Error('selection background must be chosen after the selection is created');
+}
+
+const patchProperties = blockBetween("if(a.type === 'patch')", "const shapeLike =");
+for (const token of ['原位', 'data-cutout-fill-mode', 'data-cutout-fill-color']) {
+  if (!patchProperties.includes(token)) throw new Error(`selected patch properties missing ${token}`);
+}
+
+const popoverEvents = blockBetween('function bindToolPopoverEvents', 'function hideToolPopover');
+if (!popoverEvents.includes("beginHistoryTransaction('cutout-fill')") || !popoverEvents.includes('commitHistoryTransaction(transaction)')) {
+  throw new Error('linked selection background edits must create undoable history transactions');
 }
 
 if (html.includes("data-tool-setting=\"textBg\"") || html.includes("data-ann=\"bg\"")) {

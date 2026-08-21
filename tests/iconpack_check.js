@@ -13,6 +13,10 @@ const required = [
   'data-icon="upload"',
   'data-icon="mouse-pointer-2"',
   'data-icon="scan-dashed"',
+  "'merge':'<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 12h18\"/>'",
+  "'split':'<path d=\"M5 8V5c0-1 1-2 2-2h10c1 0 2 1 2 2v3\"/><path d=\"M19 16v3c0 1-1 2-2 2H7c-1 0-2-1-2-2v-3\"/><path d=\"M4 12h16\"/>'",
+  "'mosaic-pixels':'<rect x=\"3\" y=\"3\" width=\"5\" height=\"5\" rx=\".7\" fill=\"currentColor\" stroke=\"none\"/>",
+  "mosaic:'mosaic-pixels'",
   "icon('bring-to-front')",
   "icon('copy')",
   "icon('trash-2')"
@@ -31,7 +35,8 @@ const forbidden = [
   '<span class="mi">⌖</span>',
   '<span class="mi">✎</span>',
   '<span class="mi">↗</span>',
-  '<span class="mi">⌫</span>'
+  '<span class="mi">⌫</span>',
+  "mosaic:'grid-2x2-x'"
 ];
 
 for (const token of forbidden) {

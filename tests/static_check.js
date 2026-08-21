@@ -187,7 +187,7 @@ const required = [
   'textVertical',
   'syncBadgeSequence',
   'c.clip()',
-  'data-icon="grid-2x2-x"',
+  'data-icon="mosaic-pixels"',
   'aria-label="马赛克"',
   'svgIcon(\'mosaic\')'
 ];

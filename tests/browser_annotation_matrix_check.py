@@ -39,6 +39,19 @@ def digest_canvas(page: Page) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def canvas_rgba(page: Page, screen_x: float, screen_y: float) -> list[int]:
+    return page.evaluate(
+        """([screenX, screenY]) => {
+          const canvas = document.querySelector('#editorCanvas');
+          const rect = canvas.getBoundingClientRect();
+          const x = Math.max(0, Math.min(canvas.width - 1, Math.round((screenX - rect.left) * canvas.width / rect.width)));
+          const y = Math.max(0, Math.min(canvas.height - 1, Math.round((screenY - rect.top) * canvas.height / rect.height)));
+          return Array.from(canvas.getContext('2d').getImageData(x, y, 1, 1).data);
+        }""",
+        [screen_x, screen_y],
+    )
+
+
 def boot(page: Page) -> dict[str, float]:
     page.set_content(HTML, wait_until='load')
     page.locator('#fileInput').set_input_files(str(SAMPLE))
@@ -119,7 +132,24 @@ with sync_playwright() as p:
     # Marquee selection -> editable patch object.
     boot(page); before = digest_canvas(page); group(page, 'marquee'); drag(page, 75, 355, 220, 435); page.wait_for_timeout(500)
     check(digest_canvas(page) != before, 'marquee: selection did not create a transformable patch')
-    open_selected_properties(page, 145, 395, '[data-ann="opacity"]', 'marquee patch')
+    drag(page, 145, 395, 235, 500)
+    open_selected_properties(page, 235, 500, '[data-cutout-fill-mode="transparent"]', 'marquee patch')
+    transparent = canvas_rgba(page, 145, 395)
+    check(transparent[3] < 8, 'marquee: transparent source background is not transparent')
+    page.locator('[data-cutout-fill-mode="white"]').click()
+    page.wait_for_timeout(180)
+    white = canvas_rgba(page, 145, 395)
+    check(white[3] > 247 and min(white[:3]) > 247, 'marquee: linked source background did not change to white')
+    page.locator('#mobileUndoBtn').click()
+    page.wait_for_function("!document.querySelector('#mobileRedoBtn').disabled", timeout=3000)
+    page.wait_for_timeout(100)
+    check(canvas_rgba(page, 145, 395)[3] < 8, 'marquee: undo did not restore the transparent source background')
+    page.locator('#mobileRedoBtn').click()
+    page.wait_for_function("!document.querySelector('#mobileUndoBtn').disabled && document.querySelector('#mobileRedoBtn').disabled", timeout=3000)
+    page.wait_for_timeout(100)
+    check(page.locator('[data-cutout-fill-mode="white"]').evaluate("el => el.classList.contains('active')"), 'marquee: redo did not restore the white fill control')
+    redone = canvas_rgba(page, 145, 395)
+    check(redone[3] > 247 and min(redone[:3]) > 247, 'marquee: redo did not restore the white source background')
 
     # Local eraser changes an existing pen stroke instead of deleting the whole object on first contact.
     boot(page); group(page, 'pen'); drag(page, 70, 410, 270, 410); after_pen = digest_canvas(page)
