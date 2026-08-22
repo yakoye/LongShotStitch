@@ -2311,6 +2311,21 @@
       c.lineWidth = 1/metrics.z;
       c.beginPath(); c.moveTo(inner.x,inner.y+inner.h/2); c.lineTo(inner.x+inner.w,inner.y+inner.h/2); c.stroke();
     }
+    if(options.showPlacementGuide){
+      c.strokeStyle = 'rgba(47,128,237,.92)';
+      c.lineWidth = 1/metrics.z;
+      c.setLineDash([6/metrics.z,5/metrics.z]);
+      c.beginPath();
+      if(state.orientation === 'vertical'){
+        c.moveTo(inner.x,inner.y+inner.h/2);
+        c.lineTo(inner.x+inner.w,inner.y+inner.h/2);
+      } else {
+        c.moveTo(inner.x+inner.w/2,inner.y);
+        c.lineTo(inner.x+inner.w/2,inner.y+inner.h);
+      }
+      c.stroke();
+      c.setLineDash([]);
+    }
     c.restore();
     if(interactive){
       c.save();
@@ -2356,7 +2371,7 @@
     const focus = Number.isFinite(drag.loupeFocus) ? drag.loupeFocus : (track.start+track.end)/2;
     const ratio = clamp((focus-track.start)/Math.max(1,track.end-track.start),0,1);
     const sv = state.orientation === 'vertical' ? {index:-1,y:pos} : {index:-1,x:pos};
-    drawSeamLoupe(c,layout,sv,{track,ratio,line:pos,beforeEdge:track.beforeEdge,afterEdge:track.afterEdge,interactive:false});
+    drawSeamLoupe(c,layout,sv,{track,ratio,line:pos,beforeEdge:track.beforeEdge,afterEdge:track.afterEdge,interactive:false,showPlacementGuide:true});
   }
 
   function drawCanvasCropOverlay(c, layout){
@@ -2485,13 +2500,16 @@
     }
     const vertical = state.orientation === 'vertical';
     const pos = state.splitDraft.pos;
+    const draggingSplit = drag?.type === 'splitDraft';
     c.save();
-    c.strokeStyle = 'rgba(246,183,0,.92)';
-    c.lineWidth = 2.5 / state.zoom;
+    c.strokeStyle = draggingSplit ? 'rgba(47,128,237,.94)' : 'rgba(246,183,0,.92)';
+    c.lineWidth = (draggingSplit ? 1 : 2.5) / state.zoom;
+    if(draggingSplit) c.setLineDash([7/state.zoom,6/state.zoom]);
     c.beginPath();
     if(vertical){ c.moveTo(0,pos); c.lineTo(layout.fullWidth,pos); }
     else { c.moveTo(pos,0); c.lineTo(pos,layout.fullHeight); }
     c.stroke();
+    c.setLineDash([]);
     c.restore();
     const pad = splitDraftHitPad();
     if(vertical){

@@ -115,4 +115,8 @@ if (!html.includes('interactive:false') || !html.includes('loupeFocus:state.orie
   throw new Error('divider loupe must follow the grabbed line position without becoming a separate draggable object');
 }
 
+if (!html.includes('showPlacementGuide:true') || !html.includes("draggingSplit ? 1 : 2.5") || !html.includes('c.setLineDash([7/state.zoom,6/state.zoom])')) {
+  throw new Error('divider drag must show a thin dashed placement guide on the canvas and inside the loupe');
+}
+
 console.log('drag_math_check ok');
