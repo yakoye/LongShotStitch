@@ -820,7 +820,7 @@
   let annotationBaseSignature = '';
   let viewportInteractionRevision = 0;
   let seamLoupe = {index:-1, ratio:.5};
-  let floatingLoupeState = {open:false,left:0,top:0,initialized:false};
+  let floatingLoupeState = {open:false,left:0,top:0,focusX:0,focusY:0,initialized:false};
   let floatingLoupeDrag = null;
   let exportEstimateTimer = null;
   let exportEstimateSeq = 0;
@@ -1707,13 +1707,31 @@
     floatingLoupeState.top = clamp(floatingLoupeState.top, 8, Math.max(8, rect.height-height-8));
   }
 
+  function positionFloatingLoupeForFocus(focusX,focusY){
+    const rect = stageWrap.getBoundingClientRect();
+    const width = floatingLoupe?.offsetWidth || 100;
+    const height = floatingLoupe?.offsetHeight || 100;
+    const inset = 8;
+    const gap = 14;
+    let left = focusX-width/2;
+    let top = focusY-height/2;
+    if(left < inset) left = focusX+gap;
+    else if(left+width > rect.width-inset) left = focusX-width-gap;
+    if(top < inset) top = focusY+gap;
+    else if(top+height > rect.height-inset) top = focusY-height-gap;
+    floatingLoupeState.left = left;
+    floatingLoupeState.top = top;
+    clampFloatingLoupePosition();
+  }
+
   function setFloatingLoupeOpen(open){
     const wasOpen = floatingLoupeState.open;
     floatingLoupeState.open = !!open && !!state.images.length;
     if(floatingLoupeState.open && !floatingLoupeState.initialized){
       const rect = stageWrap.getBoundingClientRect();
-      floatingLoupeState.left = (rect.width-100)/2;
-      floatingLoupeState.top = (rect.height-100)/2;
+      floatingLoupeState.focusX = rect.width/2;
+      floatingLoupeState.focusY = rect.height/2;
+      positionFloatingLoupeForFocus(floatingLoupeState.focusX,floatingLoupeState.focusY);
       floatingLoupeState.initialized = true;
     }
     if(floatingLoupeState.open) clampFloatingLoupePosition();
@@ -1808,22 +1826,45 @@
     c.restore();
   }
 
+  function extendFloatingLoupeEdges(c,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification){
+    if(!layoutCache?.width || !layoutCache?.height) return;
+    const z = Math.max(.0001,state.zoom);
+    const point = screenToWorld(focusX,focusY);
+    const worldWidth = cssWidth/Math.max(1,magnification)/z;
+    const worldHeight = cssHeight/Math.max(1,magnification)/z;
+    const sourceLeft = point.x-worldWidth/2;
+    const sourceTop = point.y-worldHeight/2;
+    const validLeft = clamp((0-sourceLeft)/worldWidth*pixelWidth,0,pixelWidth);
+    const validRight = clamp((layoutCache.width-sourceLeft)/worldWidth*pixelWidth,0,pixelWidth);
+    const validTop = clamp((0-sourceTop)/worldHeight*pixelHeight,0,pixelHeight);
+    const validBottom = clamp((layoutCache.height-sourceTop)/worldHeight*pixelHeight,0,pixelHeight);
+    if(validRight-validLeft < 1 || validBottom-validTop < 1) return;
+    const canvasEl = c.canvas;
+    const x1 = clamp(Math.floor(validLeft),0,pixelWidth-1);
+    const x2 = clamp(Math.ceil(validRight)-1,0,pixelWidth-1);
+    const y1 = clamp(Math.floor(validTop),0,pixelHeight-1);
+    const y2 = clamp(Math.ceil(validBottom)-1,0,pixelHeight-1);
+    c.save();
+    c.imageSmoothingEnabled = false;
+    if(x1 > 0) c.drawImage(canvasEl,x1,y1,1,Math.max(1,y2-y1+1),0,y1,x1,Math.max(1,y2-y1+1));
+    if(x2 < pixelWidth-1) c.drawImage(canvasEl,x2,y1,1,Math.max(1,y2-y1+1),x2+1,y1,pixelWidth-x2-1,Math.max(1,y2-y1+1));
+    if(y1 > 0) c.drawImage(canvasEl,0,y1,pixelWidth,1,0,0,pixelWidth,y1);
+    if(y2 < pixelHeight-1) c.drawImage(canvasEl,0,y2,pixelWidth,1,0,y2+1,pixelWidth,pixelHeight-y2-1);
+    c.restore();
+  }
+
   function drawHighResolutionSeamLoupe(c,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification,drawContent=true){
     if(!layoutCache?.seams?.length) return null;
     const crop = layoutCache.crop || {left:0,top:0};
     const vertical = state.orientation === 'vertical';
-    const lensWidth = floatingLoupe.offsetWidth || 100;
-    const lensHeight = floatingLoupe.offsetHeight || 100;
-    const canvasScreenLeft = floatingLoupeState.left+(lensWidth-cssWidth)/2;
-    const canvasScreenTop = floatingLoupeState.top+(lensHeight-cssHeight)/2;
     let closest = null;
     let closestDistance = Infinity;
     for(const seam of layoutCache.seams){
       const fullLine = vertical ? seam.y : seam.x;
       const visibleLine = fullLine-(vertical ? (crop.top||0) : (crop.left||0));
       const screenLine = visibleLine*state.zoom+(vertical ? state.pan.y : state.pan.x);
-      const localLine = screenLine-(vertical ? canvasScreenTop : canvasScreenLeft);
       const span = vertical ? cssHeight : cssWidth;
+      const localLine = span/2+(screenLine-(vertical ? focusY : focusX))*Math.max(1,magnification);
       if(localLine < 0 || localLine > span) continue;
       const distance = Math.abs(screenLine-(vertical ? focusY : focusX));
       if(distance < closestDistance){ closest = {seam,screenLine,localLine}; closestDistance = distance; }
@@ -1886,8 +1927,8 @@
     const cssHeight = Math.max(1, floatingLoupeCanvas.clientHeight || 94);
     const lensWidth = floatingLoupe.offsetWidth || 100;
     const lensHeight = floatingLoupe.offsetHeight || 100;
-    let focusX = floatingLoupeState.left + lensWidth/2;
-    let focusY = floatingLoupeState.top + lensHeight/2;
+    const focusX = Number.isFinite(floatingLoupeState.focusX) ? floatingLoupeState.focusX : floatingLoupeState.left+lensWidth/2;
+    const focusY = Number.isFinite(floatingLoupeState.focusY) ? floatingLoupeState.focusY : floatingLoupeState.top+lensHeight/2;
     const magnification = floatingLoupeMagnification(focusX,focusY);
     const sampleWidth = cssWidth/magnification;
     const sampleHeight = cssHeight/magnification;
@@ -1911,7 +1952,9 @@
       const sourceCssLeft = focusX-sampleWidth/2;
       const sourceCssTop = focusY-sampleHeight/2;
       drawHighResolutionLoupe(lctx,pixelWidth,pixelHeight,sourceCssLeft,sourceCssTop,sampleWidth,sampleHeight);
-    } else {
+    }
+    extendFloatingLoupeEdges(lctx,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification);
+    if(seamSample){
       const guide = seamSample.localLine/(seamSample.vertical ? cssHeight : cssWidth)*(seamSample.vertical ? pixelHeight : pixelWidth);
       lctx.save();
       lctx.strokeStyle = '#2f80ed';
@@ -8296,21 +8339,21 @@ if(a.type === 'cutout'){
     e.preventDefault();
     e.stopPropagation();
     const rect = stageWrap.getBoundingClientRect();
-    floatingLoupeDrag = {
-      pointerId:e.pointerId,
-      offsetX:e.clientX-rect.left-floatingLoupeState.left,
-      offsetY:e.clientY-rect.top-floatingLoupeState.top
-    };
+    floatingLoupeState.focusX = e.clientX-rect.left;
+    floatingLoupeState.focusY = e.clientY-rect.top;
+    positionFloatingLoupeForFocus(floatingLoupeState.focusX,floatingLoupeState.focusY);
+    floatingLoupeDrag = {pointerId:e.pointerId};
     floatingLoupe.setPointerCapture?.(e.pointerId);
+    renderFloatingLoupe();
   });
   floatingLoupe?.addEventListener('pointermove', e => {
     if(!floatingLoupeDrag || floatingLoupeDrag.pointerId !== e.pointerId) return;
     e.preventDefault();
     e.stopPropagation();
     const rect = stageWrap.getBoundingClientRect();
-    floatingLoupeState.left = e.clientX-rect.left-floatingLoupeDrag.offsetX;
-    floatingLoupeState.top = e.clientY-rect.top-floatingLoupeDrag.offsetY;
-    clampFloatingLoupePosition();
+    floatingLoupeState.focusX = e.clientX-rect.left;
+    floatingLoupeState.focusY = e.clientY-rect.top;
+    positionFloatingLoupeForFocus(floatingLoupeState.focusX,floatingLoupeState.focusY);
     renderFloatingLoupe();
   });
   const finishFloatingLoupeDrag = e => {

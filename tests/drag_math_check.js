@@ -103,6 +103,16 @@ if (!html.includes('function drawHighResolutionLoupe') || !html.includes('drawIm
   throw new Error('the global loupe must read original image pixels at an adaptive high-resolution magnification');
 }
 
+for (const token of [
+  'focusX:0,focusY:0',
+  'function positionFloatingLoupeForFocus',
+  'function extendFloatingLoupeEdges',
+  'floatingLoupeState.focusX = e.clientX-rect.left',
+  'span/2+(screenLine-(vertical ? focusY : focusX))*Math.max(1,magnification)'
+]) {
+  if (!html.includes(token)) throw new Error(`loupe pointer-anchor behavior missing: ${token}`);
+}
+
 if (!html.includes("lctx.strokeStyle = '#2f80ed'") || !html.includes('lctx.setLineDash([5*dpr,4*dpr])')) {
   throw new Error('the loupe must mark a sampled stitch seam with a thin blue dashed line');
 }

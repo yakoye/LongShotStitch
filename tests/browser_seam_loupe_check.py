@@ -102,7 +102,7 @@ def assert_loupe_axis_alignment(page: Page, axis: str) -> None:
     check(metrics['difference'] <= 2.0, f'loupe seam is not aligned with the outside seam: {metrics}')
 
 
-def move_loupe_across_seam(page: Page, axis: str, center_offset: float = -8) -> None:
+def move_loupe_across_seam(page: Page, axis: str, center_offset: float = 0) -> None:
     seam_position = page.evaluate(
         """axis => {
           const canvas=document.querySelector('#editorCanvas');
