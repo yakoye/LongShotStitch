@@ -1293,6 +1293,27 @@
     return `clipboard${index ? `-${index+1}` : ''}.${ext}`;
   }
 
+  async function clipboardBlobToFile(blob, type, index=0){
+    if(type !== 'image/svg+xml') return new File([blob],clipboardFileName(type,index),{type});
+    try{
+      const source = await fileToDataUrl(blob);
+      const image = await loadImage(source);
+      const width = Math.max(1,image.naturalWidth || image.width || 300);
+      const height = Math.max(1,image.naturalHeight || image.height || 150);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const c = canvas.getContext('2d');
+      c.clearRect(0,0,width,height);
+      c.drawImage(image,0,0,width,height);
+      const png = await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('SVG rasterization failed')),'image/png'));
+      return new File([png],clipboardFileName('image/png',index),{type:'image/png'});
+    }catch(e){
+      console.warn('Clipboard SVG rasterization failed; importing SVG directly',e);
+      return new File([blob],clipboardFileName(type,index),{type});
+    }
+  }
+
   async function clipboardSourceToFile(source, index=0){
     if(typeof source !== 'string' || !source.trim()) return null;
     const value = source.trim();
@@ -1302,17 +1323,16 @@
       if(!response.ok && !value.startsWith('data:')) return null;
       const blob = await response.blob();
       if(!blob.type?.startsWith('image/')) return null;
-      return new File([blob], clipboardFileName(blob.type,index), {type:blob.type});
+      return clipboardBlobToFile(blob,blob.type,index);
     }catch(e){
       console.warn('Clipboard embedded image read failed', e);
       return null;
     }
   }
 
-  async function extractClipboardFallbackImages(item, seenSources){
+  async function extractClipboardTextImages(html, text, seenSources){
     const files = [];
-    if(item.types.includes('text/html')){
-      const html = await (await item.getType('text/html')).text();
+    if(html){
       const doc = new DOMParser().parseFromString(html,'text/html');
       for(const node of [...doc.querySelectorAll('img[src]')].slice(0,20)){
         const source = node.getAttribute('src') || '';
@@ -1322,8 +1342,7 @@
         if(file) files.push(file);
       }
     }
-    if(!files.length && item.types.includes('text/plain')){
-      const text = await (await item.getType('text/plain')).text();
+    if(!files.length && text){
       if(!seenSources.has(text)){
         seenSources.add(text);
         const file = await clipboardSourceToFile(text,0);
@@ -1331,6 +1350,12 @@
       }
     }
     return files;
+  }
+
+  async function extractClipboardFallbackImages(item, seenSources){
+    const html = item.types.includes('text/html') ? await (await item.getType('text/html')).text() : '';
+    const text = item.types.includes('text/plain') ? await (await item.getType('text/plain')).text() : '';
+    return extractClipboardTextImages(html,text,seenSources);
   }
 
   async function addClipboardImages(){
@@ -1347,7 +1372,7 @@
           formats.add(type);
           if(type.startsWith('image/')){
             const blob = await item.getType(type);
-            files.push(new File([blob], clipboardFileName(type,files.length), {type}));
+            files.push(await clipboardBlobToFile(blob,type,files.length));
           }
         }
         if(!files.length) files.push(...await extractClipboardFallbackImages(item,seenSources));
@@ -7573,7 +7598,15 @@ if(a.type === 'cutout'){
     for(const item of e.clipboardData?.items || []){
       if(item.type.startsWith('image/')) files.push(item.getAsFile());
     }
-    if(files.length) await routePastedImages(files);
+    if(!files.length){
+      const html = e.clipboardData?.getData('text/html') || '';
+      const text = e.clipboardData?.getData('text/plain') || '';
+      files.push(...await extractClipboardTextImages(html,text,new Set()));
+    }
+    if(files.length){
+      e.preventDefault();
+      await routePastedImages(files);
+    }
   });
   function handleDroppedFiles(files){
     const list = Array.from(files || []);

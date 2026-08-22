@@ -202,7 +202,10 @@ const emptyDropRequired = [
   'clipboardReadPending',
   'navigator.clipboard?.read',
   'extractClipboardFallbackImages',
+  'extractClipboardTextImages',
   'clipboardSourceToFile',
+  'clipboardBlobToFile',
+  "e.clipboardData?.getData('text/plain')",
   '浏览器只读到 ${exposed}',
   '.sidebar{grid-row:2;grid-column:1;min-width:0;min-height:0;overflow:hidden',
   'dropHint.focus({preventScroll:true})'

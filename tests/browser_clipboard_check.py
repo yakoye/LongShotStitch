@@ -12,6 +12,7 @@ from playwright.sync_api import sync_playwright
 from browser_runtime import launch_chromium
 
 ROOT = Path(__file__).resolve().parents[1]
+SVG_DATA = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNCIvPjxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNMjAuODY4IDI0aC05LjczM2ExLjMyNyAxLjMyNyAwIDAxLTEuMzI4LTEuMzI3di0zLjU0YzAtLjczMy41OTQtMS4zMjYgMS4zMjctMS4zMjZoOS43MzRjLjczMyAwIDEuMzI3LjU5MyAxLjMyNyAxLjMyN3YzLjU0YzAgLjczMy0uNTk0IDEuMzI2LTEuMzI3IDEuMzI2ek0xNiAxNS43ODZ2MS45NDctMy41NCAxLjU5M3oiIHN0cm9rZT0iIzFFMjAyNCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNMjAuODY3IDE0LjE5NGgtOS43MzNhMS4zMjcgMS4zMjcgMCAwMS0xLjMyNy0xLjMyN3YtMy41NGMwLS43MzMuNTk0LTEuMzI3IDEuMzI3LTEuMzI3aDkuNzMzYy43MzQgMCAxLjMyOC41OTQgMS4zMjggMS4zMjd2My41NGMwIC43MzMtLjU5NCAxLjMyNy0xLjMyOCAxLjMyN3oiIHN0cm9rZT0iIzg4OCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWRhc2hhcnJheT0iMiA0Ii8+PC9zdmc+'
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -90,7 +91,18 @@ try:
         page.locator('[data-mobile-file="paste"]').click()
         page.wait_for_function("document.querySelectorAll('[data-select-image]').length === 4", timeout=5000)
 
-        check('4 张图' in page.locator('#statusbar').inner_text(), 'clipboard routes did not import all four images')
+        page.evaluate("value => navigator.clipboard.writeText(value)", SVG_DATA)
+        page.locator('#fileMenuBtn').click()
+        page.locator('[data-mobile-file="paste"]').click()
+        page.wait_for_function("document.querySelectorAll('[data-select-image]').length === 5", timeout=5000)
+        check('32×32' in page.locator('.image-meta').last.inner_text(), 'SVG data URL was not rasterized at 32x32')
+
+        page.evaluate("value => navigator.clipboard.writeText(value)", SVG_DATA)
+        page.locator('#stage').click(position={'x': 700, 'y': 300})
+        page.keyboard.press('Control+V')
+        page.wait_for_function("document.querySelectorAll('[data-select-image]').length === 6", timeout=5000)
+
+        check('6 张图' in page.locator('#statusbar').inner_text(), 'clipboard routes did not import all six images')
         browser.close()
 finally:
     server.shutdown()
