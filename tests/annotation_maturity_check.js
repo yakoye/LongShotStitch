@@ -12,7 +12,7 @@ function blockBetween(startToken, endToken) {
 }
 
 const required = [
-  "const APP_VERSION = 'v2.0.2'",
+  "const APP_VERSION = 'v2.0.3'",
   'snapVectorToAngle',
   'constrainBoxFromStart',
   'applyShiftPenConstraint',
@@ -23,15 +23,14 @@ const required = [
   'data-layer-action="back"',
   "selectionFillMode:'transparent'",
   "selectionFillColor:'#ffffff'",
-  'data-cutout-fill-mode="transparent"',
-  'data-cutout-fill-mode="white"',
-  'data-cutout-fill-mode="black"',
-  'data-cutout-fill-mode="custom"',
-  'data-cutout-fill-color',
+  'selectionFillControls',
+  "['transparent','white','black','auto','custom']",
+  'selectionEdgeColor',
+  'sourceBackgroundColor',
   'linkedCutoutForPatch',
   'setLinkedCutoutFill',
   'fillMode:selectionFillMode()',
-  'fillColor:selectionFillColor()',
+  'fillColor:selectionFillColor(captured.edgeColor)',
   'pointInsideCutout',
   'e.shiftKey',
   'e.altKey'
@@ -41,12 +40,15 @@ for (const token of required) {
 }
 
 const marqueeProperties = blockBetween("if(g === 'marquee')", "if(g === 'shape')");
-if (marqueeProperties.includes('data-selection-fill-mode') || marqueeProperties.includes('pop-label">空白')) {
-  throw new Error('selection background must be chosen after the selection is created');
+for (const token of ['selectionFillControls', 'selectionFillMode()']) {
+  if (!marqueeProperties.includes(token)) throw new Error(`selection background must be available before drawing: ${token}`);
+}
+if (marqueeProperties.includes('mini-color-input')) {
+  throw new Error('selection custom color input must stay hidden until the custom swatch is clicked');
 }
 
 const patchProperties = blockBetween("if(a.type === 'patch')", "const shapeLike =");
-for (const token of ['原位', 'data-cutout-fill-mode', 'data-cutout-fill-color']) {
+for (const token of ['原位', 'data-cutout-fill-mode', 'data-cutout-fill-color', 'selectionFillControls']) {
   if (!patchProperties.includes(token)) throw new Error(`selected patch properties missing ${token}`);
 }
 

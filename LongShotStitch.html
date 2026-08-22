@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.2 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.3 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -198,6 +198,8 @@
     .color-swatch span{width:14px;height:14px;border-radius:4px;border:1px solid rgba(15,23,42,.12);display:block}
     .color-swatch.active{border-color:#111827;box-shadow:0 0 0 2px rgba(17,24,39,.12)}
     .selection-fill-transparent span{background-color:#fff;background-image:conic-gradient(#cbd5e1 25%,#fff 0 50%,#cbd5e1 0 75%,#fff 0);background-size:7px 7px}
+    .selection-fill-auto svg{width:15px;height:15px;color:#3370ff}
+    .selection-custom-color-input{position:fixed;left:-100px;top:-100px;width:1px!important;height:1px!important;min-width:0!important;padding:0!important;border:0!important;clip-path:inset(50%);opacity:0;pointer-events:none;appearance:none}
     .mini-color-input{width:24px!important;height:22px!important;border-radius:6px!important;padding:2px!important;flex:0 0 auto!important}
     .mini-number-input,.tiny-number,.width-number,.compact-text-input{height:var(--ui-control-height)!important;border:1px solid #d9dee7;border-radius:var(--ui-control-radius);background:#fff;padding:0 6px;font-size:12px;line-height:1;min-width:0;color:#111827}.tiny-number{width:48px!important;flex:0 0 auto!important;text-align:center;font-variant-numeric:tabular-nums}.width-number{width:42px!important;flex:0 0 auto!important;text-align:center;font-variant-numeric:tabular-nums}.compact-text-input{width:132px;min-width:88px;max-width:180px;flex:1 1 112px!important}.geometry-inputs{opacity:.9}.object-control-row{gap:4px}.object-control-row .pop-label{margin-right:1px;white-space:nowrap;flex:0 0 auto}.pop-separator{width:1px;height:18px;background:#e5e7eb;flex:0 0 auto;margin:0 1px}.tool-popover .mini-btn{height:var(--ui-control-height);min-width:var(--ui-control-height);padding:0 8px;border-radius:var(--ui-control-radius)}
     .line-chip{height:24px;min-width:28px;padding:0 4px;border:1px solid #d9dee7;border-radius:7px;background:#fff;display:inline-grid;place-items:center}
@@ -316,7 +318,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.2</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.3</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -684,7 +686,7 @@
   const vThumb = $('#vThumb');
   const hScroll = $('#hScroll');
   const hThumb = $('#hThumb');
-  const APP_VERSION = 'v2.0.2';
+  const APP_VERSION = 'v2.0.3';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -3185,11 +3187,13 @@
 
   function setLinkedCutoutFill(patch, mode, customColor){
     const cutout = linkedCutoutForPatch(patch);
-    const nextMode = ['transparent','white','black','custom'].includes(mode) ? mode : 'transparent';
+    const nextMode = ['transparent','white','black','auto','custom'].includes(mode) ? mode : 'transparent';
     if(!cutout) return false;
     cutout.fillMode = nextMode;
     state.toolSettings.selectionFillMode = nextMode;
-    if(nextMode === 'custom'){
+    if(nextMode === 'auto'){
+      cutout.fillColor = patch.sourceBackgroundColor || cutout.fillColor || '#ffffff';
+    } else if(nextMode === 'custom'){
       const nextColor = customColor || cutout.fillColor || state.toolSettings.selectionFillColor || '#ffffff';
       cutout.fillColor = nextColor;
       state.toolSettings.selectionFillColor = nextColor;
@@ -3197,12 +3201,19 @@
     return true;
   }
 
+  function selectionFillControls(mode, customColor, target='tool'){
+    const modeAttr = target === 'cutout' ? 'data-cutout-fill-mode' : 'data-selection-fill-mode';
+    const colorAttr = target === 'cutout' ? 'data-cutout-fill-color' : 'data-selection-fill-color';
+    const color = customColor || '#ffffff';
+    return `<button class="color-swatch selection-fill-transparent ${mode==='transparent'?'active':''}" ${modeAttr}="transparent" title="透明" aria-label="透明"><span></span></button><button class="color-swatch ${mode==='white'?'active':''}" ${modeAttr}="white" title="白色" aria-label="白色"><span style="background:#fff"></span></button><button class="color-swatch ${mode==='black'?'active':''}" ${modeAttr}="black" title="黑色" aria-label="黑色"><span style="background:#111827"></span></button><button class="color-swatch selection-fill-auto ${mode==='auto'?'active':''}" ${modeAttr}="auto" title="自动背景色" aria-label="自动背景色">${icon('palette')}</button><button class="color-swatch ${mode==='custom'?'active':''}" ${modeAttr}="custom" title="自定义颜色" aria-label="自定义颜色"><span style="background:${color}"></span></button><input class="selection-custom-color-input" type="color" ${colorAttr} value="${color}" tabindex="-1" aria-label="自定义颜色">`;
+  }
+
   function linkedCutoutFillControls(patch){
     const cutout = linkedCutoutForPatch(patch);
     if(!cutout) return '';
     const mode = cutout.fillMode || 'transparent';
     const customColor = mode === 'custom' ? (cutout.fillColor || '#ffffff') : (state.toolSettings.selectionFillColor || '#ffffff');
-    return compactRow(`<span class="pop-label">原位</span><button class="color-swatch selection-fill-transparent ${mode==='transparent'?'active':''}" data-cutout-fill-mode="transparent" title="透明" aria-label="透明"><span></span></button><button class="color-swatch ${mode==='white'?'active':''}" data-cutout-fill-mode="white" title="白色" aria-label="白色"><span style="background:#fff"></span></button><button class="color-swatch ${mode==='black'?'active':''}" data-cutout-fill-mode="black" title="黑色" aria-label="黑色"><span style="background:#111827"></span></button><button class="color-swatch ${mode==='custom'?'active':''}" data-cutout-fill-mode="custom" title="自定义颜色" aria-label="自定义颜色"><span style="background:${customColor}"></span></button><input class="mini-color-input" type="color" data-cutout-fill-color value="${customColor}" title="自定义颜色" aria-label="自定义颜色">`);
+    return propertySection('paint-bucket','原位背景',selectionFillControls(mode,customColor,'cutout'));
   }
 
   function groupPopover(){
@@ -3211,7 +3222,8 @@
     if(g === 'marquee'){
       const shape = s.selectionShape || 'rect';
       return compactPanel(
-        propertySection('shapes','选区形状',`<button class="pop-chip ${shape==='rect'?'active':''}" data-selection-shape="rect" title="矩形选区">${svgIcon('rect')}</button><button class="pop-chip ${shape==='ellipse'?'active':''}" data-selection-shape="ellipse" title="椭圆选区">${svgIcon('circle')}</button><button class="pop-chip ${shape==='free'?'active':''}" data-selection-shape="free" title="自由选区">${svgIcon('freeSelect')}</button><button class="mini-btn" data-selection-action="paste" ${state.pixelClipboard?'':'disabled'} title="粘贴">${icon('clipboard-paste')}</button>`)
+        propertySection('shapes','选区形状',`<button class="pop-chip ${shape==='rect'?'active':''}" data-selection-shape="rect" title="矩形选区">${svgIcon('rect')}</button><button class="pop-chip ${shape==='ellipse'?'active':''}" data-selection-shape="ellipse" title="椭圆选区">${svgIcon('circle')}</button><button class="pop-chip ${shape==='free'?'active':''}" data-selection-shape="free" title="自由选区">${svgIcon('freeSelect')}</button><button class="mini-btn" data-selection-action="paste" ${state.pixelClipboard?'':'disabled'} title="粘贴">${icon('clipboard-paste')}</button>`)+
+        propertySection('paint-bucket','原位背景',selectionFillControls(selectionFillMode(),s.selectionFillColor || '#ffffff'))
       );
     }
     if(g === 'shape') return compactPanel(
@@ -3351,6 +3363,24 @@
         requestRender();
       });
     });
+    toolPopover.querySelectorAll('[data-selection-fill-mode]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        e.preventDefault();
+        const mode = btn.dataset.selectionFillMode || 'transparent';
+        state.toolSettings.selectionFillMode = ['transparent','white','black','auto','custom'].includes(mode) ? mode : 'transparent';
+        applyActiveTool();
+        if(mode === 'custom'){
+          toolPopover.querySelector('[data-selection-fill-color]')?.click();
+        } else {
+          renderToolDock(); requestRender();
+        }
+      });
+    });
+    toolPopover.querySelector('[data-selection-fill-color]')?.addEventListener('change', e=>{
+      state.toolSettings.selectionFillMode = 'custom';
+      state.toolSettings.selectionFillColor = e.currentTarget.value || '#ffffff';
+      applyActiveTool(); renderToolDock(); requestRender();
+    });
     toolPopover.querySelectorAll('[data-tool-mosaic-preset]').forEach(btn=>btn.addEventListener('click',e=>{
       e.stopPropagation();
       state.toolSettings.mosaicGrid = clamp(Math.round(+btn.dataset.grid||6),4,48);
@@ -3376,9 +3406,14 @@
         e.preventDefault();
         const patch = selectedAnnotation();
         const transaction = beginHistoryTransaction('cutout-fill');
-        if(!setLinkedCutoutFill(patch, btn.dataset.cutoutFillMode || 'transparent')) return;
+        const mode = btn.dataset.cutoutFillMode || 'transparent';
+        if(!setLinkedCutoutFill(patch, mode)) return;
         commitHistoryTransaction(transaction);
-        renderToolDock(); requestRender();
+        if(mode === 'custom'){
+          toolPopover.querySelector('[data-cutout-fill-color]')?.click();
+        } else {
+          renderToolDock(); requestRender();
+        }
       });
     });
     const cutoutColorInput = toolPopover.querySelector('[data-cutout-fill-color]');
@@ -3646,22 +3681,23 @@
   }
 
   function selectionFillMode(){
-    return ['transparent','white','black','custom'].includes(state.toolSettings.selectionFillMode)
+    return ['transparent','white','black','auto','custom'].includes(state.toolSettings.selectionFillMode)
       ? state.toolSettings.selectionFillMode
       : 'transparent';
   }
 
-  function selectionFillColor(){
+  function selectionFillColor(autoColor){
     const mode = selectionFillMode();
     if(mode === 'white') return '#ffffff';
     if(mode === 'black') return '#111827';
+    if(mode === 'auto') return autoColor || '#ffffff';
     if(mode === 'custom') return state.toolSettings.selectionFillColor || '#ffffff';
     return '#000000';
   }
 
   function selectionFillLabel(){
     const mode = selectionFillMode();
-    return mode === 'transparent' ? '透明' : mode === 'white' ? '白色' : mode === 'black' ? '黑色' : '自定义颜色';
+    return mode === 'transparent' ? '透明' : mode === 'white' ? '白色' : mode === 'black' ? '黑色' : mode === 'auto' ? '自动背景色' : '自定义颜色';
   }
 
   function selectionPath(c, selection=state.selectionDraft, offsetX=0, offsetY=0){
@@ -3721,6 +3757,36 @@
     await Promise.all(state.annotations.filter(a=>a?.type === 'patch').map(ensurePatchImage));
   }
 
+  function selectionEdgeColor(canvas){
+    const c = canvas?.getContext?.('2d', {willReadFrequently:true});
+    if(!c || !canvas.width || !canvas.height) return '#ffffff';
+    const {width,height} = canvas;
+    const pixels = c.getImageData(0,0,width,height).data;
+    const ring = clamp(Math.round(Math.min(width,height) * .06), 2, 12);
+    const step = Math.max(1, Math.floor(Math.max(width,height) / 320));
+    let samples = [];
+    const collect = perimeterOnly => {
+      const next = [];
+      for(let y=0;y<height;y+=step){
+        for(let x=0;x<width;x+=step){
+          if(perimeterOnly && x>=ring && x<width-ring && y>=ring && y<height-ring) continue;
+          const i=(y*width+x)*4;
+          if(pixels[i+3] < 240) continue;
+          next.push([pixels[i],pixels[i+1],pixels[i+2]]);
+        }
+      }
+      return next;
+    };
+    samples = collect(true);
+    if(samples.length < 16) samples = collect(false);
+    if(!samples.length) return '#ffffff';
+    const median = channel => {
+      const values = samples.map(sample=>sample[channel]).sort((a,b)=>a-b);
+      return values[Math.floor(values.length/2)];
+    };
+    return `#${[median(0),median(1),median(2)].map(value=>value.toString(16).padStart(2,'0')).join('')}`;
+  }
+
   async function captureSelectionBitmap(selection=state.selectionDraft){
     const bounds = normalizedSelectionBounds(selection);
     if(!bounds || !selection?.ready) return null;
@@ -3745,7 +3811,7 @@
       drawComposition(oc, full, true, true);
       oc.restore();
       const points = (selection.points || []).map(point=>({x:Math.round(point.x-bounds.x), y:Math.round(point.y-bounds.y)}));
-      return {kind:'bitmap', dataUrl:out.toDataURL('image/png'), width:bounds.w, height:bounds.h, sourceX:bounds.x, sourceY:bounds.y, shape:selection.shape || 'rect', points, pasteCount:0};
+      return {kind:'bitmap', dataUrl:out.toDataURL('image/png'), width:bounds.w, height:bounds.h, sourceX:bounds.x, sourceY:bounds.y, shape:selection.shape || 'rect', points, edgeColor:selectionEdgeColor(out), pasteCount:0};
     }catch(e){
       toast('选区提取失败，请缩小选区后重试');
       return null;
@@ -3774,7 +3840,7 @@
       if(!captured) return false;
       pushHistory();
       state.pixelClipboard = captured;
-      state.annotations.push({id:uid('ann'), type:'cutout', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, shape:captured.shape || 'rect', points:(captured.points || []).map(point=>({...point})), fillMode:selectionFillMode(), fillColor:selectionFillColor(), opacity:1});
+      state.annotations.push({id:uid('ann'), type:'cutout', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, shape:captured.shape || 'rect', points:(captured.points || []).map(point=>({...point})), fillMode:selectionFillMode(), fillColor:selectionFillColor(captured.edgeColor), opacity:1});
       state.selected = null;
       state.selectionDraft = null;
       renderToolDock(); renderProps(); requestRender();
@@ -3835,8 +3901,8 @@
       const cutoutId = uid('ann');
       const id = uid('ann');
       const sourceSelection = {...selection, x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, ready:true, points:(selection.points || []).map(point=>({...point}))};
-      const cutout = {id:cutoutId, type:'cutout', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, shape:captured.shape || 'rect', points:(captured.points || []).map(point=>({...point})), fillMode:selectionFillMode(), fillColor:selectionFillColor(), opacity:1, sourcePatchId:id};
-      const patch = {id, dataRef:id, type:'patch', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, dataUrl:captured.dataUrl, opacity:1, rotation:0, sourceSelection, sourceCutoutId:cutoutId};
+      const cutout = {id:cutoutId, type:'cutout', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, shape:captured.shape || 'rect', points:(captured.points || []).map(point=>({...point})), fillMode:selectionFillMode(), fillColor:selectionFillColor(captured.edgeColor), opacity:1, sourcePatchId:id};
+      const patch = {id, dataRef:id, type:'patch', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, dataUrl:captured.dataUrl, opacity:1, rotation:0, sourceSelection, sourceBackgroundColor:captured.edgeColor, sourceCutoutId:cutoutId};
       patchDataStore.set(id,captured.dataUrl);
       state.annotations.push(cutout, patch);
       const index = state.annotations.length - 1;
