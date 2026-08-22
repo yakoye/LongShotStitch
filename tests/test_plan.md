@@ -1,4 +1,13 @@
-# LongShotStitch v2.0.13 Test Plan
+# LongShotStitch v2.0.14 Test Plan
+
+## v2.0.14 实体放大镜回归
+
+- 在镜框中心以外的位置按下鼠标或手指，镜框不得跳到触点中心。
+- 连续拖动时，触点相对镜框左上角的偏移必须保持不变；松手后不得回弹。
+- 取样中心始终等于镜框中心，而不是当前触点；抓住镜框不同位置不得改变同一镜框位置下的放大内容。
+- 蓝色十字线线宽为 `1 CSS px`，中心点为 `1×1 CSS px`。
+- 镜框中心落在图片边缘时，图外区域继续显示画布背景色，图内区域显示真实内容。
+- 自动检查：`python tests/browser_loupe_anchor_edge_check.py`、`python tests/browser_mobile_loupe_drag_check.py`，并回归拼接、裁剪与折叠分段放大镜。
 
 ## v2.0.13 手机放大镜边缘回归
 

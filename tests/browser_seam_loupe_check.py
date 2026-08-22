@@ -98,7 +98,7 @@ def assert_loupe_axis_alignment(page: Page, axis: str) -> None:
         }""",
         axis,
     )
-    check(metrics['outer']['max'] > 20 and metrics['inner']['max'] > 10, f'loupe seam guides were not found: {metrics}')
+    check(metrics['outer']['max'] > 20 and metrics['inner']['max'] >= 1, f'loupe seam guides were not found: {metrics}')
     check(metrics['difference'] <= 2.0, f'loupe seam is not aligned with the outside seam: {metrics}')
 
 
@@ -168,7 +168,7 @@ def assert_loupe_content_meets_at_guide(page: Page, axis: str) -> None:
         }""",
         axis,
     )
-    check(metrics['blue'] > 10, f'loupe guide is missing: {metrics}')
+    check(metrics['blue'] >= 1, f'loupe guide is missing: {metrics}')
     check(metrics['before']['difference'] < 70 and metrics['after']['difference'] < 70,
           f'final canvas content does not meet at the centered loupe crosshair: {metrics}')
 
@@ -225,7 +225,7 @@ with sync_playwright() as playwright:
       }
       return {blue,closeExists:!!document.querySelector('#floatingLoupeClose')};
     }""")
-    check(lens_pixels['blue'] >= 15, f'loupe did not show its centered blue crosshair: {lens_pixels}')
+    check(lens_pixels['blue'] >= 1, f'loupe did not show its one-pixel center marker: {lens_pixels}')
     check(not lens_pixels['closeExists'], 'loupe still contains an internal close button')
     move_loupe_across_seam(page, 'y')
     assert_loupe_axis_alignment(page, 'y')

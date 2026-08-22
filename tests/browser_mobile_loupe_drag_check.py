@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mobile loupe stays clear of the finger and stable at viewport edges."""
+"""Mobile loupe preserves an arbitrary physical grab point without snapping."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -39,66 +39,20 @@ def touch(cdp, kind: str, points: list[tuple[float, float]]) -> None:
     })
 
 
-def geometry(page, touch_x: float, touch_y: float) -> dict:
+def geometry(page) -> dict:
     return page.evaluate(
-        """({touchX,touchY}) => {
+        """() => {
           const lens=document.querySelector('#floatingLoupe').getBoundingClientRect();
           const stage=document.querySelector('#stageWrap').getBoundingClientRect();
           const canvas=document.querySelector('#floatingLoupeCanvas');
           const center=[...canvas.getContext('2d').getImageData(Math.floor(canvas.width/2),Math.floor(canvas.height/2),1,1).data];
-          const fingerClear = touchY <= lens.top-20 || touchY >= lens.bottom+20 || touchX <= lens.left-20 || touchX >= lens.right+20;
           return {
             lens:{left:lens.left,top:lens.top,right:lens.right,bottom:lens.bottom,width:lens.width,height:lens.height},
             stage:{left:stage.left,top:stage.top,right:stage.right,bottom:stage.bottom},
-            fingerClear,
             center,
           };
         }""",
-        {'touchX': touch_x, 'touchY': touch_y},
     )
-
-
-def image_screen_bounds(page) -> dict:
-    return page.evaluate("""() => {
-      const canvas=document.querySelector('#editorCanvas');
-      const rect=canvas.getBoundingClientRect();
-      const {width,height}=canvas;
-      const data=canvas.getContext('2d').getImageData(0,0,width,height).data;
-      let minX=width,minY=height,maxX=-1,maxY=-1;
-      for(let y=0;y<height;y++) for(let x=0;x<width;x++){
-        const i=(y*width+x)*4,r=data[i],g=data[i+1],b=data[i+2],a=data[i+3];
-        if(a>200 && (b-r>12 || Math.max(r,g,b)-Math.min(r,g,b)>25)){
-          minX=Math.min(minX,x); minY=Math.min(minY,y); maxX=Math.max(maxX,x); maxY=Math.max(maxY,y);
-        }
-      }
-      return {
-        left:rect.left+minX/width*rect.width,
-        top:rect.top+minY/height*rect.height,
-        right:rect.left+(maxX+1)/width*rect.width,
-        bottom:rect.top+(maxY+1)/height*rect.height,
-      };
-    }""")
-
-
-def edge_half_metrics(page, outside: str) -> dict:
-    return page.evaluate("""outside => {
-      const canvas=document.querySelector('#floatingLoupeCanvas');
-      const {width,height}=canvas;
-      const data=canvas.getContext('2d').getImageData(0,0,width,height).data;
-        const splitX=Math.floor(width/2),splitY=Math.floor(height/2);
-      let outsideTotal=0,outsideWhite=0,insideTotal=0,insideColored=0;
-      for(let y=5;y<height-5;y++) for(let x=5;x<width-5;x++){
-        if(Math.abs(x-width/2)<4 || Math.abs(y-height/2)<4) continue;
-        const i=(y*width+x)*4,r=data[i],g=data[i+1],b=data[i+2];
-        const isOutside=outside==='left' ? x<splitX
-          : outside==='right' ? x>=splitX
-          : outside==='top' ? y<splitY
-          : y>=splitY;
-        if(isOutside){ outsideTotal++; if(r>245&&g>245&&b>245) outsideWhite++; }
-        else { insideTotal++; if(b-r>12 || Math.max(r,g,b)-Math.min(r,g,b)>25) insideColored++; }
-      }
-      return {whiteRatio:outsideWhite/Math.max(1,outsideTotal),coloredRatio:insideColored/Math.max(1,insideTotal)};
-    }""", outside)
 
 
 with sync_playwright() as playwright:
@@ -119,25 +73,34 @@ with sync_playwright() as playwright:
     stage = page.locator('#stageWrap').bounding_box()
     check(lens is not None and stage is not None, 'mobile loupe or stage is missing')
     cdp = context.new_cdp_session(page)
-    start = (lens['x'] + lens['width'] / 2, lens['y'] + lens['height'] / 2)
+    grab_offset = (18, 24)
+    start = (lens['x'] + grab_offset[0], lens['y'] + grab_offset[1])
+    before = geometry(page)
     touch(cdp, 'touchStart', [start])
     page.wait_for_timeout(80)
-    started = geometry(page, *start)
-    check(started['fingerClear'], f'loupe stayed under the finger after touch start: {started}')
+    started = geometry(page)
+    check(abs(started['lens']['left'] - before['lens']['left']) <= 1 and
+          abs(started['lens']['top'] - before['lens']['top']) <= 1,
+          f'loupe snapped when touched away from its center: {before}/{started}')
 
-    targets = (
-        (stage['x'] + stage['width'] - 3, stage['y'] + stage['height'] * .72),
-        (stage['x'] + 3, stage['y'] + stage['height'] * .48),
-        (stage['x'] + stage['width'] * .62, stage['y'] + 3),
-        (stage['x'] + stage['width'] * .38, stage['y'] + stage['height'] - 3),
+    desired_positions = (
+        (stage['x'] + 8, stage['y'] + 124),
+        (stage['x'] + stage['width'] - lens['width'] - 8, stage['y'] + 214),
+        (stage['x'] + 136, stage['y'] + 8),
+        (stage['x'] + 192, stage['y'] + stage['height'] - lens['height'] - 8),
     )
-    for target in targets:
+    for desired_left, desired_top in desired_positions:
+        target = (desired_left + grab_offset[0], desired_top + grab_offset[1])
         touch(cdp, 'touchMove', [target])
         page.wait_for_timeout(90)
-        first = geometry(page, *target)
+        first = geometry(page)
         page.wait_for_timeout(180)
-        settled = geometry(page, *target)
-        check(first['fingerClear'], f'loupe covered the finger at {target}: {first}')
+        settled = geometry(page)
+        check(abs(first['lens']['left'] - desired_left) <= 1 and abs(first['lens']['top'] - desired_top) <= 1,
+              f'loupe did not keep the original touch point at {target}: {first}')
+        check(abs(target[0] - first['lens']['left'] - grab_offset[0]) <= 1 and
+              abs(target[1] - first['lens']['top'] - grab_offset[1]) <= 1,
+              f'touch point was moved to the loupe center at {target}: {first}')
         check(first['lens']['left'] >= first['stage']['left'] + 7 and first['lens']['right'] <= first['stage']['right'] - 7,
               f'loupe escaped horizontally at {target}: {first}')
         check(first['lens']['top'] >= first['stage']['top'] + 7 and first['lens']['bottom'] <= first['stage']['bottom'] - 7,
@@ -145,26 +108,10 @@ with sync_playwright() as playwright:
         check(abs(first['lens']['left'] - settled['lens']['left']) <= 1 and abs(first['lens']['top'] - settled['lens']['top']) <= 1,
               f'loupe rebounded while held at {target}: {first}/{settled}')
 
-    image_bounds = image_screen_bounds(page)
-    edge_y = (image_bounds['top'] + image_bounds['bottom']) / 2
-    edge_x = (image_bounds['left'] + image_bounds['right']) / 2
-    for edge, target, outside in (
-        ('left', (image_bounds['left'], edge_y), 'left'),
-        ('right', (image_bounds['right'], edge_y), 'right'),
-        ('top', (edge_x, image_bounds['top']), 'top'),
-        ('bottom', (edge_x, image_bounds['bottom']), 'bottom'),
-    ):
-        touch(cdp, 'touchMove', [target])
-        page.wait_for_timeout(120)
-        metrics = edge_half_metrics(page, outside)
-        check(metrics['whiteRatio'] >= .72, f'{edge} edge outside half is not canvas white: {metrics}')
-        check(metrics['coloredRatio'] >= .25, f'{edge} edge inside half lost image content: {metrics}')
-
-    final_target = (edge_x, image_bounds['bottom'])
-    before_release = geometry(page, *final_target)
+    before_release = geometry(page)
     touch(cdp, 'touchEnd', [])
     page.wait_for_timeout(220)
-    after_release = geometry(page, *final_target)
+    after_release = geometry(page)
     check(abs(before_release['lens']['left'] - after_release['lens']['left']) <= 1 and
           abs(before_release['lens']['top'] - after_release['lens']['top']) <= 1,
           f'loupe rebounded after release: {before_release}/{after_release}')

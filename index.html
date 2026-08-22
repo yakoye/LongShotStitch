@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.13 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.14 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -323,7 +323,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.13</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.14</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -704,7 +704,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.0.13';
+  const APP_VERSION = 'v2.0.14';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -739,8 +739,7 @@
     mobileHeight: 100,
     magnification: 3,
     edgeGap: 54,
-    viewportInset: 12,
-    touchGap: 32
+    viewportInset: 12
   };
 
   let state = {
@@ -1718,52 +1717,21 @@
     floatingLoupeState.top = clamp(floatingLoupeState.top, 8, Math.max(8, rect.height-height-8));
   }
 
-  function mobileFloatingLoupeOffset(focusX,focusY,width,height,preferred=null){
-    const rect = stageWrap.getBoundingClientRect();
-    const inset = 8;
-    const gap = SEAM_LOUPE.touchGap;
-    const candidates = [
-      {side:'above',x:-width/2,y:-height-gap},
-      {side:'below',x:-width/2,y:gap},
-      {side:'left',x:-width-gap,y:-height/2},
-      {side:'right',x:gap,y:-height/2},
-    ];
-    const fits = offset => {
-      const left = focusX+offset.x;
-      const top = focusY+offset.y;
-      return left >= inset && top >= inset
-        && left+width <= rect.width-inset
-        && top+height <= rect.height-inset;
-    };
-    if(preferred && fits(preferred)) return preferred;
-    return candidates.find(fits) || candidates[0];
-  }
-
-  function positionFloatingLoupeForFocus(focusX,focusY,displayOffset=null){
+  function positionFloatingLoupeForFocus(focusX,focusY){
     const rect = stageWrap.getBoundingClientRect();
     const width = floatingLoupe?.offsetWidth || 100;
     const height = floatingLoupe?.offsetHeight || 100;
     const inset = 8;
     const gap = 14;
-    let left;
-    let top;
-    if(isMobileLayout()){
-      const offset = mobileFloatingLoupeOffset(focusX,focusY,width,height,displayOffset);
-      left = focusX+offset.x;
-      top = focusY+offset.y;
-      displayOffset = offset;
-    } else {
-      left = focusX-width/2;
-      top = focusY-height/2;
-      if(left < inset) left = focusX+gap;
-      else if(left+width > rect.width-inset) left = focusX-width-gap;
-      if(top < inset) top = focusY+gap;
-      else if(top+height > rect.height-inset) top = focusY-height-gap;
-    }
+    let left = focusX-width/2;
+    let top = focusY-height/2;
+    if(left < inset) left = focusX+gap;
+    else if(left+width > rect.width-inset) left = focusX-width-gap;
+    if(top < inset) top = focusY+gap;
+    else if(top+height > rect.height-inset) top = focusY-height-gap;
     floatingLoupeState.left = left;
     floatingLoupeState.top = top;
     clampFloatingLoupePosition();
-    return displayOffset;
   }
 
   function setFloatingLoupeOpen(open){
@@ -2055,19 +2023,16 @@
     const centerY = pixelHeight/2;
     c.save();
     c.strokeStyle = 'rgba(47,128,237,.92)';
-    c.lineWidth = Math.max(2,dpr*2);
+    c.lineWidth = Math.max(1,dpr);
     c.setLineDash([4*dpr,3*dpr]);
     c.beginPath();
     c.moveTo(centerX,0); c.lineTo(centerX,pixelHeight);
     c.moveTo(0,centerY); c.lineTo(pixelWidth,centerY);
     c.stroke();
     c.setLineDash([]);
-    c.fillStyle = '#ffffff';
-    c.strokeStyle = '#1d4ed8';
-    c.lineWidth = Math.max(1,dpr);
-    const marker = 5*dpr;
-    c.fillRect(centerX-marker/2,centerY-marker/2,marker,marker);
-    c.strokeRect(centerX-marker/2,centerY-marker/2,marker,marker);
+    c.fillStyle = '#1d4ed8';
+    const marker = Math.max(1,dpr);
+    c.fillRect(Math.round(centerX-marker/2),Math.round(centerY-marker/2),marker,marker);
     c.restore();
   }
 
@@ -2085,11 +2050,13 @@
 
     clampFloatingLoupePosition();
     const cssWidth = Math.max(1, floatingLoupeCanvas.clientWidth || 94);
-    const cssHeight = Math.max(1, floatingLoupeCanvas.clientHeight || 94);
-    const lensWidth = floatingLoupe.offsetWidth || 100;
-    const lensHeight = floatingLoupe.offsetHeight || 100;
-    const focusX = Number.isFinite(floatingLoupeState.focusX) ? floatingLoupeState.focusX : floatingLoupeState.left+lensWidth/2;
-    const focusY = Number.isFinite(floatingLoupeState.focusY) ? floatingLoupeState.focusY : floatingLoupeState.top+lensHeight/2;
+      const cssHeight = Math.max(1, floatingLoupeCanvas.clientHeight || 94);
+      const lensWidth = floatingLoupe.offsetWidth || 100;
+      const lensHeight = floatingLoupe.offsetHeight || 100;
+      const focusX = floatingLoupeState.left+lensWidth/2;
+      const focusY = floatingLoupeState.top+lensHeight/2;
+      floatingLoupeState.focusX = focusX;
+      floatingLoupeState.focusY = focusY;
     const magnification = SEAM_LOUPE.magnification;
     floatingLoupe.style.left = `${floatingLoupeState.left}px`;
     floatingLoupe.style.top = `${floatingLoupeState.top}px`;
@@ -8672,27 +8639,22 @@ if(a.type === 'cutout'){
   floatingLoupe?.addEventListener('pointerdown', e => {
     e.preventDefault();
     e.stopPropagation();
-    const rect = stageWrap.getBoundingClientRect();
-    floatingLoupeState.focusX = e.clientX-rect.left;
-    floatingLoupeState.focusY = e.clientY-rect.top;
-    const width = floatingLoupe.offsetWidth || 100;
-    const height = floatingLoupe.offsetHeight || 100;
-    const offset = isMobileLayout()
-      ? mobileFloatingLoupeOffset(floatingLoupeState.focusX,floatingLoupeState.focusY,width,height)
-      : null;
-    floatingLoupeDrag = {pointerId:e.pointerId,displayOffset:offset};
-    floatingLoupeDrag.displayOffset = positionFloatingLoupeForFocus(floatingLoupeState.focusX,floatingLoupeState.focusY,offset);
+    const lensRect = floatingLoupe.getBoundingClientRect();
+    floatingLoupeDrag = {
+      pointerId:e.pointerId,
+      grabX:e.clientX-lensRect.left,
+      grabY:e.clientY-lensRect.top,
+    };
     floatingLoupe.setPointerCapture?.(e.pointerId);
-    renderFloatingLoupe();
   });
   floatingLoupe?.addEventListener('pointermove', e => {
     if(!floatingLoupeDrag || floatingLoupeDrag.pointerId !== e.pointerId) return;
     e.preventDefault();
     e.stopPropagation();
     const rect = stageWrap.getBoundingClientRect();
-    floatingLoupeState.focusX = e.clientX-rect.left;
-    floatingLoupeState.focusY = e.clientY-rect.top;
-    floatingLoupeDrag.displayOffset = positionFloatingLoupeForFocus(floatingLoupeState.focusX,floatingLoupeState.focusY,floatingLoupeDrag.displayOffset);
+    floatingLoupeState.left = e.clientX-rect.left-floatingLoupeDrag.grabX;
+    floatingLoupeState.top = e.clientY-rect.top-floatingLoupeDrag.grabY;
+    clampFloatingLoupePosition();
     renderFloatingLoupe();
   });
   const finishFloatingLoupeDrag = e => {

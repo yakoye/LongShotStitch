@@ -100,24 +100,27 @@ if (!html.includes('.floating-loupe{') || !html.includes('width:100px;height:100
 }
 
 if (!html.includes('function drawDirectScreenLoupe') || !html.includes('c.drawImage(canvas,x1,y1,x2-x1,y2-y1,dx,dy,dw,dh)')) {
-  throw new Error('the global loupe must directly enlarge the final editor canvas around the pointer');
+  throw new Error('the global loupe must directly enlarge the final editor canvas under its center');
 }
 
 for (const token of [
   'focusX:0,focusY:0',
   'function positionFloatingLoupeForFocus',
-  'floatingLoupeState.focusX = e.clientX-rect.left',
+  'grabX:e.clientX-lensRect.left',
+  'grabY:e.clientY-lensRect.top',
+  'floatingLoupeState.left = e.clientX-rect.left-floatingLoupeDrag.grabX',
+  'const focusX = floatingLoupeState.left+lensWidth/2',
   'drawDirectScreenLoupe(lctx,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification)'
 ]) {
-  if (!html.includes(token)) throw new Error(`loupe pointer-anchor behavior missing: ${token}`);
+  if (!html.includes(token)) throw new Error(`loupe physical-drag behavior missing: ${token}`);
 }
 
 if (!html.includes('function drawFloatingLoupeCrosshair') || !html.includes('const centerX = pixelWidth/2') || !html.includes('drawFloatingLoupeCrosshair(lctx,pixelWidth,pixelHeight,dpr)')) {
-  throw new Error('the loupe must mark the exact pointer sample with a centered crosshair and point');
+  throw new Error('the loupe must mark its exact center sample with a crosshair and point');
 }
 
 if (!html.includes('focusX-sourceCssWidth/2') || !html.includes('focusY-sourceCssHeight/2')) {
-  throw new Error('loupe sampling must remain centered exactly on the pointer without clamping its source');
+  throw new Error('loupe sampling must remain centered exactly under the lens without clamping its source');
 }
 
 if (!html.includes("floatingLoupe?.addEventListener('pointermove'") || !html.includes('clampFloatingLoupePosition()')) {

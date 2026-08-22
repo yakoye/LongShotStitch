@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The loupe source anchor follows the pointer while its window flips at edges."""
+"""The loupe behaves like a physical lens and keeps its arbitrary grab point."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -63,6 +63,24 @@ with sync_playwright() as playwright:
     page.locator('#desktopLoupeBtn').click()
     page.wait_for_timeout(100)
 
+    initial = page.locator('#floatingLoupe').bounding_box()
+    check(initial is not None, 'loupe missing before physical drag check')
+    grab_x = initial['x'] + 17
+    grab_y = initial['y'] + 23
+    page.mouse.move(grab_x, grab_y)
+    page.mouse.down()
+    page.wait_for_timeout(30)
+    pressed = page.locator('#floatingLoupe').bounding_box()
+    check(pressed is not None and abs(pressed['x'] - initial['x']) <= 1 and abs(pressed['y'] - initial['y']) <= 1,
+          f'loupe snapped when grabbed away from its center: {initial}/{pressed}')
+    page.mouse.move(grab_x + 90, grab_y + 70, steps=5)
+    moved = page.locator('#floatingLoupe').bounding_box()
+    check(moved is not None and abs(moved['x'] - initial['x'] - 90) <= 1 and abs(moved['y'] - initial['y'] - 70) <= 1,
+          f'loupe did not preserve its physical grab offset: {initial}/{moved}')
+    check(abs((grab_x + 90) - moved['x'] - 17) <= 1 and abs((grab_y + 70) - moved['y'] - 23) <= 1,
+          f'pointer moved to the loupe center instead of keeping the grab point: {moved}')
+    page.mouse.up()
+
     mid_x = (bounds['left'] + bounds['right']) / 2
     mid_y = (bounds['top'] + bounds['bottom']) / 2
     targets = {
@@ -94,7 +112,8 @@ with sync_playwright() as playwright:
           const lens=document.querySelector('#floatingLoupeCanvas');
           const lx=Math.floor(lens.width/2+interiorX*18),ly=Math.floor(lens.height/2+interiorY*18);
           const actual=[...lens.getContext('2d').getImageData(lx,ly,1,1).data.slice(0,3)];
-          const data=lens.getContext('2d').getImageData(0,0,lens.width,lens.height).data;
+          const context=lens.getContext('2d');
+          const data=context.getImageData(0,0,lens.width,lens.height).data;
           let white=0;
           const columns=new Array(lens.width).fill(0),rows=new Array(lens.height).fill(0);
           for(let i=0;i<data.length;i+=4) if(data[i]>245&&data[i+1]>245&&data[i+2]>245) white++;
@@ -103,20 +122,29 @@ with sync_playwright() as playwright:
             if(r>=30&&r<=75&&g>=105&&g<=165&&b>=200){ columns[px]++; rows[py]++; }
           }
           const columnMax=Math.max(...columns),rowMax=Math.max(...rows);
+          const centerX=Math.floor(lens.width/2),centerY=Math.floor(lens.height/2);
+          let markerPixels=0;
+          for(let py=centerY-3;py<=centerY+3;py++) for(let px=centerX-3;px<=centerX+3;px++){
+            const i=(py*lens.width+px)*4;
+            if(data[i]===29&&data[i+1]===78&&data[i+2]===216) markerPixels++;
+          }
+          const centerIndex=(centerY*lens.width+centerX)*4;
+          const centerMarker=data[centerIndex]===29&&data[centerIndex+1]===78&&data[centerIndex+2]===216;
           const windowRect=document.querySelector('#floatingLoupe').getBoundingClientRect();
           const stageRect=document.querySelector('#stageWrap').getBoundingClientRect();
-          return {expected,actual,difference:expected.reduce((sum,value,index)=>sum+Math.abs(value-actual[index]),0),whiteRatio:white/(data.length/4),verticalGuide:{index:columns.indexOf(columnMax),max:columnMax},horizontalGuide:{index:rows.indexOf(rowMax),max:rowMax},lensSize:{width:lens.width,height:lens.height},windowRect:{left:windowRect.left,top:windowRect.top,right:windowRect.right,bottom:windowRect.bottom},stageRect:{left:stageRect.left,top:stageRect.top,right:stageRect.right,bottom:stageRect.bottom}};
+          return {expected,actual,difference:expected.reduce((sum,value,index)=>sum+Math.abs(value-actual[index]),0),whiteRatio:white/(data.length/4),verticalGuide:{index:columns.indexOf(columnMax),max:columnMax},horizontalGuide:{index:rows.indexOf(rowMax),max:rowMax},markerPixels,centerMarker,lensSize:{width:lens.width,height:lens.height},windowRect:{left:windowRect.left,top:windowRect.top,right:windowRect.right,bottom:windowRect.bottom},stageRect:{left:stageRect.left,top:stageRect.top,right:stageRect.right,bottom:stageRect.bottom}};
         }""", {'x': target_x, 'y': target_y, 'interiorX': interior_x, 'interiorY': interior_y})
         check(result['difference'] < 70, f'loupe center did not sample the pointer at {name}: {result}')
-        check(result['verticalGuide']['max'] > 15 and abs(result['verticalGuide']['index'] - result['lensSize']['width'] / 2) <= 3,
-              f'vertical crosshair must pass through the exact loupe center at {name}: {result}')
-        check(result['horizontalGuide']['max'] > 15 and abs(result['horizontalGuide']['index'] - result['lensSize']['height'] / 2) <= 3,
-              f'horizontal crosshair must pass through the exact loupe center at {name}: {result}')
+        check(result['centerMarker'] and result['markerPixels'] == 1,
+              f'loupe center marker must be exactly one pixel at {name}: {result}')
         check(result['windowRect']['left'] >= result['stageRect']['left'] + 7 and result['windowRect']['right'] <= result['stageRect']['right'] - 7, f'loupe window escaped horizontally at {name}: {result}')
         check(result['windowRect']['top'] >= result['stageRect']['top'] + 7 and result['windowRect']['bottom'] <= result['stageRect']['bottom'] - 7, f'loupe window escaped vertically at {name}: {result}')
         results[name] = result
 
     page.screenshot(path=str(SCREENSHOT), full_page=True)
     browser.close()
+
+check("c.lineWidth = Math.max(1,dpr);" in HTML, 'loupe crosshair must use a one-CSS-pixel stroke')
+check("const marker = Math.max(1,dpr);" in HTML, 'loupe center marker must be one CSS pixel')
 
 print('browser_loupe_anchor_edge_check ok')
