@@ -107,6 +107,10 @@ if (!html.includes("lctx.strokeStyle = 'rgba(47,128,237,.96)'") || !html.include
   throw new Error('the loupe must mark a sampled stitch seam with a thin blue dashed line');
 }
 
+if (!html.includes('function drawHighResolutionSeamLoupe') || !html.includes('drawLoupeImageSample(c,track.before') || !html.includes('drawLoupeImageSample(c,track.after') || !html.includes('},true)')) {
+  throw new Error('a seam crossing the lens must join both original-resolution image edges at the screen-anchored seam');
+}
+
 if (!html.includes('const sourceCssLeft = focusX-sampleWidth/2') || !html.includes('const sourceCssTop = focusY-sampleHeight/2') || html.includes('intersectsContent')) {
   throw new Error('loupe sampling must remain centered exactly under the freely positioned lens');
 }

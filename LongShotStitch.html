@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.6 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.7 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -176,23 +176,19 @@
     .pop-actions{display:flex;align-items:center;gap:4px;margin:0;padding:0;border:0}.pop-actions .mini-btn{flex:0 0 auto;width:var(--ui-control-height);min-width:var(--ui-control-height);height:var(--ui-control-height);padding:0}
     .tool-hint-card{font-size:12px;line-height:1.7;color:var(--muted)}
     .desktop-tools-slot{display:block}
-    .tool-panel-card{padding:10px}
-    .tool-panel-card .floating-toolkit{position:static;left:auto;right:auto;bottom:auto;transform:none;display:grid;grid-template-columns:repeat(5,34px);justify-content:start;max-width:100%;overflow:visible;box-shadow:none;border:0;background:transparent;backdrop-filter:none;padding:0;margin:0 0 10px;gap:6px}
+    .tool-panel-card{padding:8px}
+    .tool-panel-card .floating-toolkit{position:static;left:auto;right:auto;bottom:auto;transform:none;display:grid;grid-template-columns:repeat(5,34px);justify-content:start;max-width:100%;overflow:visible;box-shadow:none;border:0;background:transparent;backdrop-filter:none;padding:0;margin:0 0 4px;gap:6px}
     .tool-panel-card .floating-toolkit:not(.show){display:none}
     .tool-panel-card .tool-dock-btn{width:34px;height:34px;background:#fff;border-color:#e5e7eb;box-shadow:0 1px 2px rgba(15,23,42,.04)}
-    .tool-panel-card .tool-popover{position:static;display:block;min-width:0;width:100%;max-width:100%;max-height:none;overflow-x:hidden;overflow-y:visible;box-sizing:border-box;box-shadow:none;border-color:#e5e7eb;background:#fff;padding:10px;margin-top:8px;backdrop-filter:none}
+    .tool-panel-card .tool-popover{position:static;display:block;min-width:0;width:100%;max-width:100%;max-height:none;overflow-x:hidden;overflow-y:visible;box-sizing:border-box;box-shadow:none;border-color:#e5e7eb;background:#fff;padding:5px 6px;margin-top:3px;backdrop-filter:none}
     .tool-panel-card .tool-popover:not(.show){display:none}
-    .pop-section{border:1px solid #eef2f7;border-radius:10px;margin:8px 0;background:#fff;overflow:hidden}
-    .pop-section summary{cursor:pointer;list-style:none;padding:8px 10px;font-size:12px;font-weight:800;color:#334155;background:#f8fafc;display:flex;align-items:center;justify-content:space-between}
-    .pop-section summary::-webkit-details-marker{display:none}
-    .pop-section-body{padding:8px 10px}
-    .pop-compact{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .pop-compact{display:flex;flex-direction:column;gap:0;min-width:0}
     .pop-inline{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-height:var(--ui-control-height);max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.pop-inline::-webkit-scrollbar{display:none}
-    .pop-section{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:4px;min-width:0;padding:3px 0;border-bottom:1px solid #eef2f6}
+    .pop-section{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:3px;min-width:0;min-height:30px;margin:0;padding:1px 0;border:0;border-bottom:1px solid #eef2f6;background:#fff;overflow:hidden}
     .pop-section:last-child{border-bottom:0}
-    .pop-section-icon{width:24px;height:28px;display:grid;place-items:center;color:#64748b;flex:0 0 auto}
+    .pop-section-icon{width:22px;height:26px;display:grid;place-items:center;color:#64748b;flex:0 0 auto}
     .pop-section-icon svg{width:16px;height:16px;stroke-width:1.8}
-    .pop-section-body{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+    .pop-section-body{display:flex;align-items:center;gap:4px;min-width:0;min-height:28px;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
     .pop-section-body::-webkit-scrollbar{display:none}
     .pop-compact .pop-chip{height:var(--ui-control-height);min-width:var(--ui-control-height);padding:0 5px;border-radius:var(--ui-control-radius)}
     .pop-compact .pop-chip svg{width:16px;height:16px}
@@ -211,7 +207,7 @@
     .line-chip.active .line-preview{background:#fff}
     .line-preview{display:block;background:#111827;border-radius:999px;max-height:18px}
     .compact-actions{margin-top:3px;padding-top:5px}
-    .tool-panel-card .tool-popover{padding:8px;margin-top:6px}
+    .tool-panel-card .tool-popover{padding:5px 6px;margin-top:3px}
 
 
     .mini-map{position:absolute;right:18px;top:14px;width:96px;display:none;z-index:11;padding:5px;border:1px solid rgba(203,213,225,.86);border-radius:12px;background:rgba(255,255,255,.9);box-shadow:0 12px 28px rgba(15,23,42,.16);backdrop-filter:blur(16px);pointer-events:auto;user-select:none}
@@ -323,7 +319,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.6</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.7</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -701,7 +697,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.0.6';
+  const APP_VERSION = 'v2.0.7';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -1776,6 +1772,66 @@
     c.restore();
   }
 
+  function drawHighResolutionSeamLoupe(c,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification){
+    if(!layoutCache?.seams?.length) return null;
+    const crop = layoutCache.crop || {left:0,top:0};
+    const vertical = state.orientation === 'vertical';
+    const lensWidth = floatingLoupe.offsetWidth || 100;
+    const lensHeight = floatingLoupe.offsetHeight || 100;
+    const canvasScreenLeft = floatingLoupeState.left+(lensWidth-cssWidth)/2;
+    const canvasScreenTop = floatingLoupeState.top+(lensHeight-cssHeight)/2;
+    let closest = null;
+    let closestDistance = Infinity;
+    for(const seam of layoutCache.seams){
+      const fullLine = vertical ? seam.y : seam.x;
+      const visibleLine = fullLine-(vertical ? (crop.top||0) : (crop.left||0));
+      const screenLine = visibleLine*state.zoom+(vertical ? state.pan.y : state.pan.x);
+      const localLine = screenLine-(vertical ? canvasScreenTop : canvasScreenLeft);
+      const span = vertical ? cssHeight : cssWidth;
+      if(localLine < 0 || localLine > span) continue;
+      const distance = Math.abs(screenLine-(vertical ? focusY : focusX));
+      if(distance < closestDistance){ closest = {seam,screenLine,localLine}; closestDistance = distance; }
+    }
+    if(!closest) return null;
+    const track = seamLoupeTrack(layoutCache,closest.seam);
+    if(!track) return null;
+
+    const z = Math.max(.0001,state.zoom);
+    const point = screenToWorld(focusX,focusY);
+    const fullFocusX = point.x+(crop.left||0);
+    const fullFocusY = point.y+(crop.top||0);
+    const mag = Math.max(1,magnification);
+    c.save();
+    c.beginPath();
+    c.rect(0,0,pixelWidth,pixelHeight);
+    c.clip();
+    if(vertical){
+      const linePixel = closest.localLine/cssHeight*pixelHeight;
+      const sampleWidth = cssWidth/(mag*z);
+      const beforeHeight = closest.localLine/(mag*z);
+      const afterHeight = (cssHeight-closest.localLine)/(mag*z);
+      if(linePixel > 0 && beforeHeight > 0){
+        drawLoupeImageSample(c,track.before,{x:fullFocusX-sampleWidth/2,y:track.before.dy+track.before.dh-beforeHeight,w:sampleWidth,h:beforeHeight},{x:0,y:0,w:pixelWidth,h:linePixel},true);
+      }
+      if(linePixel < pixelHeight && afterHeight > 0){
+        drawLoupeImageSample(c,track.after,{x:fullFocusX-sampleWidth/2,y:track.after.dy,w:sampleWidth,h:afterHeight},{x:0,y:linePixel,w:pixelWidth,h:pixelHeight-linePixel},true);
+      }
+    } else {
+      const linePixel = closest.localLine/cssWidth*pixelWidth;
+      const sampleHeight = cssHeight/(mag*z);
+      const beforeWidth = closest.localLine/(mag*z);
+      const afterWidth = (cssWidth-closest.localLine)/(mag*z);
+      if(linePixel > 0 && beforeWidth > 0){
+        drawLoupeImageSample(c,track.before,{x:track.before.dx+track.before.dw-beforeWidth,y:fullFocusY-sampleHeight/2,w:beforeWidth,h:sampleHeight},{x:0,y:0,w:linePixel,h:pixelHeight},true);
+      }
+      if(linePixel < pixelWidth && afterWidth > 0){
+        drawLoupeImageSample(c,track.after,{x:track.after.dx,y:fullFocusY-sampleHeight/2,w:afterWidth,h:sampleHeight},{x:linePixel,y:0,w:pixelWidth-linePixel,h:pixelHeight},true);
+      }
+    }
+    c.restore();
+    return {...closest,vertical};
+  }
+
   function renderFloatingLoupe(){
     if(!floatingLoupe || !floatingLoupeCanvas || !loupeToggleButtons.length) return;
     const visible = floatingLoupeState.open && state.images.length > 0;
@@ -1811,37 +1867,24 @@
     lctx.clearRect(0,0,pixelWidth,pixelHeight);
     lctx.fillStyle = state.canvasBackground || '#fff';
     lctx.fillRect(0,0,pixelWidth,pixelHeight);
-    const sourceCssLeft = focusX-sampleWidth/2;
-    const sourceCssTop = focusY-sampleHeight/2;
     lctx.imageSmoothingEnabled = true;
     lctx.imageSmoothingQuality = 'high';
-    drawHighResolutionLoupe(lctx,pixelWidth,pixelHeight,sourceCssLeft,sourceCssTop,sampleWidth,sampleHeight);
-    if(layoutCache?.seams?.length){
-      const vertical = state.orientation === 'vertical';
-      let closest = null;
-      let distance = Infinity;
-      for(const seam of layoutCache.seams){
-        const screenLine = vertical ? seam.y*state.zoom+state.pan.y : seam.x*state.zoom+state.pan.x;
-        const delta = Math.abs(screenLine-(vertical ? focusY : focusX));
-        if(delta < distance){ closest = screenLine; distance = delta; }
-      }
-      const sampleSpan = vertical ? sampleHeight : sampleWidth;
-      if(closest != null && distance <= sampleSpan/2){
-        lctx.save();
-        lctx.strokeStyle = 'rgba(47,128,237,.96)';
-        lctx.lineWidth = Math.max(1,dpr);
-        lctx.setLineDash([5*dpr,4*dpr]);
-        lctx.beginPath();
-        if(vertical){
-          const guideY = (closest-sourceCssTop)/sampleHeight*pixelHeight;
-          lctx.moveTo(0,guideY); lctx.lineTo(pixelWidth,guideY);
-        } else {
-          const guideX = (closest-sourceCssLeft)/sampleWidth*pixelWidth;
-          lctx.moveTo(guideX,0); lctx.lineTo(guideX,pixelHeight);
-        }
-        lctx.stroke();
-        lctx.restore();
-      }
+    const seamSample = drawHighResolutionSeamLoupe(lctx,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification);
+    if(!seamSample){
+      const sourceCssLeft = focusX-sampleWidth/2;
+      const sourceCssTop = focusY-sampleHeight/2;
+      drawHighResolutionLoupe(lctx,pixelWidth,pixelHeight,sourceCssLeft,sourceCssTop,sampleWidth,sampleHeight);
+    } else {
+      const guide = seamSample.localLine/(seamSample.vertical ? cssHeight : cssWidth)*(seamSample.vertical ? pixelHeight : pixelWidth);
+      lctx.save();
+      lctx.strokeStyle = 'rgba(47,128,237,.96)';
+      lctx.lineWidth = Math.max(1,dpr);
+      lctx.setLineDash([5*dpr,4*dpr]);
+      lctx.beginPath();
+      if(seamSample.vertical){ lctx.moveTo(0,guide); lctx.lineTo(pixelWidth,guide); }
+      else { lctx.moveTo(guide,0); lctx.lineTo(guide,pixelHeight); }
+      lctx.stroke();
+      lctx.restore();
     }
   }
 
@@ -2641,7 +2684,7 @@
     return {z, width:widthPx/z, height:heightPx/z, inset:SEAM_LOUPE.viewportInset/z, gap:SEAM_LOUPE.edgeGap/z};
   }
 
-  function drawLoupeImageSample(c, item, sample, destination){
+  function drawLoupeImageSample(c, item, sample, destination, highResolution=false){
     const x1 = Math.max(item.dx, sample.x);
     const y1 = Math.max(item.dy, sample.y);
     const x2 = Math.min(item.dx + item.dw, sample.x + sample.w);
@@ -2661,7 +2704,7 @@
       sh:(y2 - y1) / Math.max(.0001, scaleY),
       dx, dy, dw, dh,
       scale:Math.max(scaleX, scaleY)
-    }, false);
+    }, highResolution);
   }
 
   function drawSeamLoupe(c, layout, sv, options={}){
@@ -5497,10 +5540,24 @@ if(a.type === 'cutout'){
       lockMobilePanAxis(layout);
     } else {
       const inset = desktopPanInset();
-      const z = Math.min((rect.width - inset * 2)/layout.fullWidth, (rect.height - inset * 2)/layout.fullHeight);
+      const fitW = Math.max(1,rect.width-inset*2);
+      const fitH = Math.max(1,rect.height-inset*2);
+      const verticalLong = layout.fullHeight/Math.max(1,layout.fullWidth) >= 2.2;
+      const horizontalLong = layout.fullWidth/Math.max(1,layout.fullHeight) >= 2.2;
+      let z;
+      if(verticalLong){
+        const targetWidth = clamp(fitW*.62,Math.min(360,fitW),Math.min(760,fitW));
+        z = targetWidth/Math.max(1,layout.fullWidth);
+      } else if(horizontalLong){
+        const targetHeight = clamp(fitH*.62,Math.min(280,fitH),Math.min(620,fitH));
+        z = targetHeight/Math.max(1,layout.fullHeight);
+      } else {
+        z = Math.min(fitW/layout.fullWidth,fitH/layout.fullHeight);
+      }
       state.zoom = clamp(isFinite(z) ? z : 1, 0.03, 3);
-      state.pan.x = inset + (rect.width - inset * 2 - layout.fullWidth*state.zoom)/2;
-      state.pan.y = inset + (rect.height - inset * 2 - layout.fullHeight*state.zoom)/2;
+      state.pan.x = verticalLong ? inset+(fitW-layout.fullWidth*state.zoom)/2 : inset;
+      state.pan.y = horizontalLong ? inset+(fitH-layout.fullHeight*state.zoom)/2 : inset;
+      clampPanToLayout(layout);
     }
     requestRender();
   }

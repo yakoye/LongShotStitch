@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import re
 
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
@@ -128,6 +129,12 @@ with sync_playwright() as playwright:
     with Image.open(exported) as result:
         check(result.width > 10 and result.height > 10, 'extract export is empty')
 
+    # Comfortable long-image fitting starts at the top. Recenter through the navigator
+    # before forcing detail zoom so the tile assertion samples actual image content.
+    map_box = page.locator('#miniMapCanvas').bounding_box()
+    check(map_box is not None, 'minimap canvas disappeared before tile test')
+    page.mouse.click(map_box['x'] + map_box['width'] / 2, map_box['y'] + map_box['height'] / 2)
+    page.wait_for_timeout(140)
     page.evaluate("""() => {
       window.__tileCreateCount = 0;
       const original = window.createImageBitmap.bind(window);
@@ -141,7 +148,10 @@ with sync_playwright() as playwright:
       }));
     }""")
     page.wait_for_function('window.__tileCreateCount > 0', timeout=15000)
-    check('缩放 4' in page.locator('#statusbar').inner_text(), 'zoom did not reach the detailed tile range')
+    status = page.locator('#statusbar').inner_text()
+    zoom_match = re.search(r'缩放\s+(\d+)%', status)
+    check(zoom_match is not None and int(zoom_match.group(1)) >= 100,
+          f'zoom did not reach the detailed tile range: {status}')
 
     page.once('dialog', lambda dialog: dialog.accept())
     page.locator('#clearBtn').click()

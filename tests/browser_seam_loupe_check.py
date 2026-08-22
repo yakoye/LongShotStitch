@@ -102,11 +102,86 @@ def assert_loupe_axis_alignment(page: Page, axis: str) -> None:
     check(metrics['difference'] <= 2.0, f'loupe seam is not aligned with the outside seam: {metrics}')
 
 
+def move_loupe_across_seam(page: Page, axis: str, center_offset: float = -8) -> None:
+    seam_position = page.evaluate(
+        """axis => {
+          const canvas=document.querySelector('#editorCanvas');
+          const rect=canvas.getBoundingClientRect();
+          const {width,height}=canvas;
+          const data=canvas.getContext('2d').getImageData(0,0,width,height).data;
+          const counts=new Array(axis==='y'?height:width).fill(0);
+          for(let y=0;y<height;y++) for(let x=0;x<width;x++){
+            const i=(y*width+x)*4,r=data[i],g=data[i+1],b=data[i+2];
+            if(r>210&&g>120&&g<215&&b<110) counts[axis==='y'?y:x]++;
+          }
+          const index=counts.indexOf(Math.max(...counts));
+          return (axis==='y'?rect.top:rect.left)+index/(axis==='y'?height:width)*(axis==='y'?rect.height:rect.width);
+        }""",
+        axis,
+    )
+    box = page.locator('#floatingLoupe').bounding_box()
+    check(box is not None, 'loupe is missing before seam placement')
+    start_x = box['x'] + box['width'] / 2
+    start_y = box['y'] + box['height'] / 2
+    target_x = seam_position + center_offset if axis == 'x' else start_x
+    target_y = seam_position + center_offset if axis == 'y' else start_y
+    page.mouse.move(start_x, start_y)
+    page.mouse.down()
+    page.mouse.move(target_x, target_y, steps=8)
+    page.mouse.up()
+    page.wait_for_timeout(100)
+
+
+def assert_loupe_content_meets_at_guide(page: Page, axis: str) -> None:
+    metrics = page.evaluate(
+        """axis => {
+          const canvas=document.querySelector('#floatingLoupeCanvas');
+          const {width,height}=canvas;
+          const data=canvas.getContext('2d').getImageData(0,0,width,height).data;
+          const lineScores=[];
+          const span=axis==='y'?height:width;
+          const cross=axis==='y'?width:height;
+          for(let line=0;line<span;line++){
+            let blue=0;
+            for(let p=0;p<cross;p++){
+              const x=axis==='y'?p:line,y=axis==='y'?line:p;
+              const i=(y*width+x)*4,r=data[i],g=data[i+1],b=data[i+2];
+              if(b>r+80&&b>g+40) blue++;
+            }
+            lineScores.push(blue);
+          }
+          const guide=lineScores.indexOf(Math.max(...lineScores));
+          const colorScore=offset=>{
+            const line=Math.max(0,Math.min(span-1,guide+offset));
+            let total=0,count=0;
+            for(let p=Math.floor(cross*.25);p<Math.ceil(cross*.75);p++){
+              const x=axis==='y'?p:line,y=axis==='y'?line:p;
+              const i=(y*width+x)*4;
+              total+=data[i]-data[i+2];
+              count++;
+            }
+            return total/Math.max(1,count);
+          };
+          return {guide,blue:lineScores[guide],before:colorScore(-5),after:colorScore(5)};
+        }""",
+        axis,
+    )
+    check(metrics['blue'] > 10, f'loupe guide is missing: {metrics}')
+    check(metrics['before'] > 8 and metrics['after'] < -8,
+          f'high-resolution images do not meet at the screen-aligned guide: {metrics}')
+
+
 def assert_true_high_resolution_loupe(page: Page) -> None:
     page.set_content(HTML, wait_until='load')
     page.locator('#fileInput').set_input_files(str(FINE_SAMPLE))
     page.wait_for_function("document.querySelectorAll('[data-select-image]').length === 1", timeout=10000)
     page.wait_for_timeout(260)
+    mini_map = page.locator('#miniMapCanvas')
+    check(mini_map.is_visible(), 'long-image navigator is not visible')
+    mini_box = mini_map.bounding_box()
+    check(mini_box is not None, 'long-image navigator has no bounds')
+    page.mouse.click(mini_box['x'] + mini_box['width'] / 2, mini_box['y'] + mini_box['height'] / 2)
+    page.wait_for_timeout(120)
     page.locator('#desktopLoupeBtn').click()
     page.wait_for_timeout(140)
     detail = page.evaluate("""() => {
@@ -146,7 +221,9 @@ with sync_playwright() as playwright:
     }""")
     check(lens_pixels['blue'] > 20, f'loupe did not mark the sampled seam with a blue dashed line: {lens_pixels}')
     check(not lens_pixels['closeExists'], 'loupe still contains an internal close button')
+    move_loupe_across_seam(page, 'y')
     assert_loupe_axis_alignment(page, 'y')
+    assert_loupe_content_meets_at_guide(page, 'y')
     before_project = save_project(page, 'loupe-before.json')
     page.screenshot(path=str(ARTIFACT_DIR / 'global-loupe-vertical.png'), full_page=True)
 
@@ -162,13 +239,10 @@ with sync_playwright() as playwright:
 
     page.locator('#horizontalBtn').click()
     page.wait_for_timeout(220)
-    horizontal_box = assert_compact_loupe(page)
-    page.mouse.move(horizontal_box['x'] + horizontal_box['width'] / 2, horizontal_box['y'] + horizontal_box['height'] / 2)
-    page.mouse.down()
-    page.mouse.move(stage['x'] + stage['width'] / 2, stage['y'] + stage['height'] / 2, steps=8)
-    page.mouse.up()
-    page.wait_for_timeout(120)
+    assert_compact_loupe(page)
+    move_loupe_across_seam(page, 'x')
     assert_loupe_axis_alignment(page, 'x')
+    assert_loupe_content_meets_at_guide(page, 'x')
     page.screenshot(path=str(ARTIFACT_DIR / 'global-loupe-horizontal.png'), full_page=True)
     page.locator('#desktopLoupeBtn').click()
     check(not page.locator('#floatingLoupe').is_visible(), 'outside loupe toggle did not hide it')
