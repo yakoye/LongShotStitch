@@ -4,7 +4,7 @@ const path = require('path');
 const indexPath = path.resolve(__dirname, '..', 'index.html');
 const html = fs.readFileSync(indexPath, 'utf8');
 
-if (!html.includes('LongShotStitch v2.0.0')) {
+if (!html.includes('LongShotStitch v2.0.1')) {
   throw new Error('index.html must render the LongShotStitch tool directly');
 }
 

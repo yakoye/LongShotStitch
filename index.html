@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.0 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.1 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -310,7 +310,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.0</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.1</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -675,7 +675,7 @@
   const vThumb = $('#vThumb');
   const hScroll = $('#hScroll');
   const hThumb = $('#hThumb');
-  const APP_VERSION = 'v2.0.0';
+  const APP_VERSION = 'v2.0.1';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -726,7 +726,7 @@
     pixelClipboard: null,
     activeHandle: null,
     toolArmed: null,
-    toolSettings: { group:'select', selectionShape:'rect', selectionFillMode:'transparent', selectionFillColor:'#ffffff', shapeKind:'box', shapeFill:false, color:'#ef4444', fillColor:'#fee2e2', lineWidth:4, opacity:1, penKind:'pen', penColor:'#ef4444', penWidth:4, highlightWidth:18, arrowKind:'arrow', textValue:'', textColor:'#111827', textSize:14, textOutline:false, badgeNumber:1, badgeColor:'#2f80ed', badgeSize:34, mosaicKind:'mosaic', mosaicGrid:14, eraserSize:24, eraserMode:'local', watermarkText:'水印', watermarkSize:34, watermarkColor:'#111827', watermarkOpacity:.22, watermarkRepeat:1 },
+    toolSettings: { group:'select', selectionShape:'rect', selectionFillMode:'transparent', selectionFillColor:'#ffffff', shapeKind:'box', shapeFill:false, color:'#ef4444', fillColor:'#fee2e2', lineWidth:4, opacity:1, penKind:'pen', penColor:'#ef4444', penWidth:4, highlightWidth:18, arrowKind:'arrow', textValue:'', textColor:'#111827', textSize:14, textOutline:false, badgeNumber:1, badgeColor:'#2f80ed', badgeSize:34, mosaicKind:'mosaic', mosaicGrid:6, mosaicBlur:8, eraserSize:24, eraserMode:'local', watermarkText:'水印', watermarkSize:34, watermarkColor:'#111827', watermarkOpacity:.22, watermarkRepeat:1 },
     selectionBusy: false,
     mobileToolPopoverOpen: false,
     mobileFileOpen: false,
@@ -3142,6 +3142,19 @@
     const current = Math.round(+value || 1);
     return `<span class="density-strip">${[1,4,9,16,25].map(v=>`<button class="pop-chip ${current===v?'active':''}" ${attr} data-value="${v}" title="${v}">${'·'.repeat(Math.min(5,Math.ceil(Math.sqrt(v))))}</button>`).join('')}<input class="tiny-number" type="number" ${attr} value="${current}" min="1" max="80" step="1" title="次数"></span>`;
   }
+  const MOSAIC_PRESETS = [
+    {id:'fine',label:'细',grid:6,blur:8,title:'细颗粒，适合文字'},
+    {id:'balanced',label:'中',grid:9,blur:9,title:'均衡遮挡'},
+    {id:'strong',label:'强',grid:12,blur:11,title:'强力遮挡'}
+  ];
+  function mosaicPresetButtons(grid, blur, ann=false){
+    const active = MOSAIC_PRESETS.reduce((best,preset)=>{
+      const distance = Math.abs((+grid||6)-preset.grid) + Math.abs((+blur||8)-preset.blur);
+      return !best || distance < best.distance ? {id:preset.id,distance} : best;
+    },null)?.id;
+    const attr = ann ? 'data-ann-mosaic-preset' : 'data-tool-mosaic-preset';
+    return `<span class="mosaic-presets">${MOSAIC_PRESETS.map(preset=>`<button class="pop-chip ${active===preset.id?'active':''}" ${attr} data-grid="${preset.grid}" data-blur="${preset.blur}" title="${preset.title}">${preset.label}</button>`).join('')}</span>`;
+  }
   function sizeButtons(key, value, min, max, ann=false){
     const attr = ann ? `data-ann-step="${key}"` : `data-tool-step="${key}"`;
     const inputAttr = ann ? `data-ann="${key}"` : `data-tool-setting="${key}"`;
@@ -3213,7 +3226,8 @@
       compactRow(`<input class="tiny-number" type="number" data-tool-setting="badgeNumber" value="${Math.round(+s.badgeNumber||1)}" min="1" max="9999" step="1" title="编号">${colorPalette('badgeColor',s.badgeColor||'#2f80ed')}${sizeButtons('badgeSize',s.badgeSize||34,14,120)}`)
     );
     if(g === 'mosaic') return compactPanel(
-      compactRow(`${chip('mosaicKind','mosaic',s.mosaicKind!=='free',svgIcon('mosaic'),'矩形马赛克')}${chip('mosaicKind','free',s.mosaicKind==='free',icon('pencil'),'自由马赛克')}${widthControl('mosaicGrid',s.mosaicGrid||14,4,80)}`)
+      compactRow(`${chip('mosaicKind','mosaic',s.mosaicKind!=='free',svgIcon('mosaic'),'矩形马赛克')}${chip('mosaicKind','free',s.mosaicKind==='free',icon('pencil'),'自由马赛克')}`)+
+      compactRow(`${mosaicPresetButtons(s.mosaicGrid||6,s.mosaicBlur||8)}`)
     );
     if(g === 'eraser') return compactPanel(compactRow(`${chip('eraserMode','local',s.eraserMode!=='object','局部','一点点擦除')}${chip('eraserMode','object',s.eraserMode==='object','对象','整对象删除')}${widthControl('eraserSize',s.eraserSize||24,4,120,false,[4,8,16,32])}`));
     if(g === 'watermark') return compactPanel(
@@ -3248,7 +3262,7 @@
     const shapeLike = ['box','boxFill','circle','circleFill','mosaic','redact','line','arrow','doubleArrow'].includes(a.type);
     const lineLike = ['box','boxFill','circle','circleFill','line','arrow','doubleArrow','pen','highlight'].includes(a.type);
     const textLike = ['text','watermark'].includes(a.type);
-    const opacityLike = ['watermark','highlight','boxFill','circleFill','mosaic','mosaicPen'].includes(a.type);
+    const opacityLike = ['watermark','highlight','boxFill','circleFill'].includes(a.type);
     const rotateLike = !['badge','line','arrow','doubleArrow'].includes(a.type);
     let html = geometryInputs(a,shapeLike,rotateLike);
     if(['box','boxFill','circle','circleFill'].includes(a.type)){
@@ -3262,14 +3276,14 @@
     if(textLike) html += compactRow(`${colorPalette('color',a.color||'#111827',true)}${annChip('outline','toggle',!!a.outline,'Å','描边')}${opacityLike?opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true):''}`);
     if(a.type === 'badge') html += compactRow(`<input class="tiny-number" type="number" data-ann="text" value="${Math.round(+a.text||1)}" min="1" max="9999" step="1" title="编号">${sizeButtons('fontSize',a.fontSize||34,14,120,true)}${colorPalette('color',a.color||'#2f80ed',true)}`);
     if(['pen','highlight'].includes(a.type)) html += compactRow(`${colorPalette('color',a.color||'#ef4444',true)}${widthControl('lineWidth',a.lineWidth || (a.type==='highlight'?18:4),1,96,true)}${a.type==='highlight'?opacityControl('opacity',a.opacity == null ? .45 : a.opacity,true):''}`);
-    if(a.type==='mosaic' || a.type==='mosaicPen') html += compactRow(`${widthControl('gridSize',a.gridSize||14,4,80,true)}${opacityLike?opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true):''}`);
+    if(a.type==='mosaic' || a.type==='mosaicPen') html += compactRow(`${mosaicPresetButtons(a.gridSize||6,a.blurRadius||8,true)}`);
     if(['boxFill','circleFill'].includes(a.type)) html += compactRow(`${colorPalette('fillColor',a.fillColor||'#fee2e2',true,['#fee2e2','#ffedd5','#fef9c3','#dcfce7','#dbeafe','#ffffff'])}${opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true)}`);
     html += objectControlRow();
     return compactPanel(html);
   }
   function bindToolPopoverEvents(){
     if(!toolPopover) return;
-    const numericToolKeys = ['lineWidth','penWidth','highlightWidth','textSize','badgeNumber','badgeSize','mosaicGrid','eraserSize','watermarkSize','watermarkRepeat'];
+    const numericToolKeys = ['lineWidth','penWidth','highlightWidth','textSize','badgeNumber','badgeSize','mosaicGrid','mosaicBlur','eraserSize','watermarkSize','watermarkRepeat'];
     const numericAnnKeys = ['x','y','w','h','fontSize','lineWidth','gridSize','repeatCount','rotation'];
 
     toolPopover.querySelectorAll('[data-tool-setting]').forEach(el=>{
@@ -3298,6 +3312,25 @@
         requestRender();
       });
     });
+    toolPopover.querySelectorAll('[data-tool-mosaic-preset]').forEach(btn=>btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      state.toolSettings.mosaicGrid = clamp(Math.round(+btn.dataset.grid||6),4,48);
+      state.toolSettings.mosaicBlur = clamp(Math.round(+btn.dataset.blur||8),0,24);
+      applyActiveTool();
+      renderToolDock();
+      requestRender();
+    }));
+    toolPopover.querySelectorAll('[data-ann-mosaic-preset]').forEach(btn=>btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const a = selectedAnnotation();
+      if(!a || !['mosaic','mosaicPen'].includes(a.type)) return;
+      pushHistory();
+      a.gridSize = clamp(Math.round(+btn.dataset.grid||6),4,48);
+      a.blurRadius = clamp(Math.round(+btn.dataset.blur||8),0,24);
+      a.opacity = 1;
+      renderProps();
+      requestRender();
+    }));
 
     toolPopover.querySelectorAll('[data-cutout-fill-mode]').forEach(btn=>{
       btn.addEventListener('click', e=>{
@@ -4258,6 +4291,118 @@
     return localX >= x0 && localX <= x0+ww && localY >= y0 && localY <= y0+hh;
   }
 
+  function canvasDevicePoint(matrix, point){
+    return {
+      x:matrix.a*point.x + matrix.c*point.y + matrix.e,
+      y:matrix.b*point.x + matrix.d*point.y + matrix.f
+    };
+  }
+
+  function mosaicPathPoints(a){
+    const frame = annotationFrame(a);
+    return (a.points || []).map(point=>rotatePointAround({
+      x:(a.x||0)+point.x,
+      y:(a.y||0)+point.y
+    },frame.center,a.rotation||0));
+  }
+
+  function captureMosaicErasures(c, a, matrix, scale){
+    const source = c.canvas;
+    return (a.erasures || []).map(mark=>{
+      const center = canvasDevicePoint(matrix,{x:mark.x||0,y:mark.y||0});
+      const radius = Math.max(1,(mark.r||1)*scale);
+      const sx = Math.max(0,Math.floor(center.x-radius-2));
+      const sy = Math.max(0,Math.floor(center.y-radius-2));
+      const ex = Math.min(source.width,Math.ceil(center.x+radius+2));
+      const ey = Math.min(source.height,Math.ceil(center.y+radius+2));
+      if(ex<=sx || ey<=sy) return null;
+      const patch = document.createElement('canvas');
+      patch.width = ex-sx;
+      patch.height = ey-sy;
+      patch.getContext('2d').drawImage(source,sx,sy,patch.width,patch.height,0,0,patch.width,patch.height);
+      return {patch,sx,sy,center,radius};
+    }).filter(Boolean);
+  }
+
+  function drawPixelatedMosaic(c, a){
+    try{
+      const matrix = c.getTransform();
+      const scaleX = Math.hypot(matrix.a,matrix.b);
+      const scaleY = Math.hypot(matrix.c,matrix.d);
+      const scale = Math.max(.0001,(scaleX+scaleY)/2);
+      const bounds = annotationBounds(a);
+      const corners = [
+        {x:bounds.x,y:bounds.y},{x:bounds.x+bounds.w,y:bounds.y},
+        {x:bounds.x+bounds.w,y:bounds.y+bounds.h},{x:bounds.x,y:bounds.y+bounds.h}
+      ].map(point=>canvasDevicePoint(matrix,point));
+      const sx = Math.max(0,Math.floor(Math.min(...corners.map(point=>point.x))));
+      const sy = Math.max(0,Math.floor(Math.min(...corners.map(point=>point.y))));
+      const ex = Math.min(c.canvas.width,Math.ceil(Math.max(...corners.map(point=>point.x))));
+      const ey = Math.min(c.canvas.height,Math.ceil(Math.max(...corners.map(point=>point.y))));
+      const width = ex-sx, height = ey-sy;
+      if(width<1 || height<1) return true;
+
+      const requestedCell = Math.max(4,a.gridSize||6)*scale;
+      const cell = Math.max(2,requestedCell,width/2048,height/2048);
+      const lowWidth = Math.max(1,Math.ceil(width/cell));
+      const lowHeight = Math.max(1,Math.ceil(height/cell));
+      const low = document.createElement('canvas');
+      low.width = lowWidth;
+      low.height = lowHeight;
+      const lc = low.getContext('2d');
+      lc.imageSmoothingEnabled = true;
+      lc.imageSmoothingQuality = 'high';
+      const blur = Math.max(0,a.blurRadius==null?8:a.blurRadius)*scale/cell;
+      if(blur>.05) lc.filter = `blur(${Math.min(3,Math.max(.35,blur))}px)`;
+      lc.drawImage(c.canvas,sx,sy,width,height,0,0,lowWidth,lowHeight);
+      lc.filter = 'none';
+
+      const erasures = captureMosaicErasures(c,a,matrix,scale);
+      c.save();
+      c.setTransform(1,0,0,1,0,0);
+      c.beginPath();
+      if(a.type === 'mosaicPen'){
+        const points = mosaicPathPoints(a).map(point=>canvasDevicePoint(matrix,point));
+        const radius = Math.max(2,(a.lineWidth||24)*scale/2);
+        if(points.length===1){
+          c.moveTo(points[0].x+radius,points[0].y);
+          c.arc(points[0].x,points[0].y,radius,0,Math.PI*2);
+        }
+        for(let index=1;index<points.length;index++){
+          const from=points[index-1], to=points[index];
+          const steps=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/Math.max(2,radius*.45)));
+          for(let step=0;step<=steps;step++){
+            const t=step/steps, x=from.x+(to.x-from.x)*t, y=from.y+(to.y-from.y)*t;
+            c.moveTo(x+radius,y); c.arc(x,y,radius,0,Math.PI*2);
+          }
+        }
+      } else {
+        const points = annotationFrame(a).points.map(point=>canvasDevicePoint(matrix,point));
+        c.moveTo(points[0].x,points[0].y);
+        points.slice(1).forEach(point=>c.lineTo(point.x,point.y));
+        c.closePath();
+      }
+      c.clip();
+      c.globalAlpha = 1;
+      c.imageSmoothingEnabled = false;
+      c.drawImage(low,0,0,lowWidth,lowHeight,sx,sy,width,height);
+      c.restore();
+
+      for(const erased of erasures){
+        c.save();
+        c.setTransform(1,0,0,1,0,0);
+        c.beginPath();
+        c.arc(erased.center.x,erased.center.y,erased.radius,0,Math.PI*2);
+        c.clip();
+        c.drawImage(erased.patch,erased.sx,erased.sy);
+        c.restore();
+      }
+      return true;
+    }catch(error){
+      return false;
+    }
+  }
+
   function drawAnnotationContent(c, a, layout, exportMode=false){
     const drawArrowHead = (x1,y1,x2,y2,color,lineWidth=4) => {
       const ang = Math.atan2(y2-y1, x2-x1);
@@ -4337,12 +4482,12 @@ if(a.type === 'cutout'){
   const x0 = Math.min(0,w), y0 = Math.min(0,h), ww = Math.abs(w), hh = Math.abs(h);
   c.save();
   c.beginPath(); c.rect(x0,y0,ww,hh); c.clip();
-  c.fillStyle = 'rgba(229,231,235,.88)';
+  c.fillStyle = '#9ca3af';
   c.fillRect(x0,y0,ww,hh);
   for(let yy=y0; yy<y0+hh; yy+=cell){
     for(let xx=x0; xx<x0+ww; xx+=cell){
       const k = (Math.floor(xx/cell) + Math.floor(yy/cell)) % 4;
-      c.fillStyle = ['rgba(31,41,55,.42)','rgba(107,114,128,.42)','rgba(209,213,219,.72)','rgba(17,24,39,.30)'][k];
+      c.fillStyle = ['#334155','#64748b','#cbd5e1','#1f2937'][k];
       c.fillRect(xx, yy, cell+0.5, cell+0.5);
     }
   }
@@ -4440,6 +4585,7 @@ if(a.type === 'cutout'){
   }
 
   function drawAnnotationWithErasures(c, a, layout, exportMode=false){
+    if((a.type === 'mosaic' || a.type === 'mosaicPen') && drawPixelatedMosaic(c,a)) return;
     if(!Array.isArray(a.erasures) || !a.erasures.length || a.type === 'cutout'){
       drawAnnotationObject(c, a, layout, exportMode);
       return;
@@ -4647,8 +4793,8 @@ if(a.type === 'cutout'){
     const mobileStroke = isMobileLayout() ? 7 : 4;
     const base = { id: uid('ann'), type, x: Math.round(pt.x), y: Math.round(pt.y), w: 180, h: 90, color: s.color || '#ef4444', fillColor:s.fillColor || '#fee2e2', bg: 'transparent', opacity: s.opacity == null ? 1 : s.opacity, lineWidth: s.lineWidth || mobileStroke, fontSize: 14, text: '' };
     if(type === 'redact') Object.assign(base, {color:'#111827', fillColor:'#111827', w:220, h:72});
-    if(type === 'mosaic') Object.assign(base, {w:220, h:90, gridSize:s.mosaicGrid || 14, opacity:1});
-    if(type === 'mosaicPen') Object.assign(base, {points:[{x:0,y:0}], w:0, h:0, gridSize:s.mosaicGrid || 14, lineWidth:Math.max(18,(s.mosaicGrid||14)*2), opacity:1});
+    if(type === 'mosaic') Object.assign(base, {w:220, h:90, gridSize:s.mosaicGrid || 6, blurRadius:s.mosaicBlur == null ? 8 : s.mosaicBlur, opacity:1});
+    if(type === 'mosaicPen') Object.assign(base, {points:[{x:0,y:0}], w:0, h:0, gridSize:s.mosaicGrid || 6, blurRadius:s.mosaicBlur == null ? 8 : s.mosaicBlur, lineWidth:Math.max(20,(s.mosaicGrid||6)*3), opacity:1});
     if(type === 'box') Object.assign(base, {color:s.color || '#ef4444', w:220, h:110, lineWidth:s.lineWidth || mobileStroke});
     if(type === 'boxFill') Object.assign(base, {color:s.color || '#ef4444', fillColor:s.fillColor || '#fee2e2', opacity:s.opacity == null ? .72 : s.opacity, w:220, h:110, lineWidth:s.lineWidth || mobileStroke});
     if(type === 'circle') Object.assign(base, {color:s.color || '#ef4444', w:180, h:120, lineWidth:s.lineWidth || mobileStroke});

@@ -99,7 +99,7 @@ if (!html.includes("hitAreas.push({type:'seamLoupe'") || !html.includes("drag?.t
   throw new Error('seam loupe must expose an independent drag interaction');
 }
 
-if (!html.includes("state.orientation === 'vertical'\n          ? (p.x - drag.startScreen.x)") || !html.includes(": (p.y - drag.startScreen.y)")) {
+if (!/state\.orientation === 'vertical'\s*\? \(p\.x - drag\.startScreen\.x\)[\s\S]*?: \(p\.y - drag\.startScreen\.y\)/.test(html)) {
   throw new Error('seam loupe must move along the seam axis for both orientations');
 }
 

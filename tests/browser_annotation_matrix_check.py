@@ -122,7 +122,7 @@ with sync_playwright() as p:
     # Mosaic
     boot(page); before = digest_canvas(page); group(page, 'mosaic'); drag(page, 95, 365, 245, 455)
     check(digest_canvas(page) != before, 'mosaic: drawing did not change Canvas')
-    open_selected_properties(page, 170, 410, '[data-ann="gridSize"]', 'mosaic')
+    open_selected_properties(page, 170, 410, '[data-ann-mosaic-preset]', 'mosaic')
 
     # Watermark
     boot(page); before = digest_canvas(page); group(page, 'watermark'); page.mouse.click(165, 420); page.wait_for_timeout(180)

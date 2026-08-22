@@ -1,4 +1,14 @@
-# LongShotStitch v2.0.0 Test Plan
+# LongShotStitch v2.0.1 Test Plan
+
+## v2.0.1 真实马赛克回归
+
+- `browser_mosaic_quality_check.py` 使用彩色正文测试图验证马赛克读取真实底图像素，而不是灰色覆盖层。
+- 比较处理前后的横纵高频差异，处理后细节强度必须显著下降。
+- 检查马赛克区域仍保留来源颜色饱和度，避免退化为固定灰块。
+- 检查“细 / 中 / 强”预设创建和再次编辑均可用。
+- 导出 PNG 后再次执行细节与色彩统计，确保编辑预览和高清导出一致。
+- `browser_annotation_matrix_check.py` 继续验证矩形马赛克创建、选择和对象属性。
+
 
 ## v2.0.0 精细边界放大镜与长图预览回归
 
