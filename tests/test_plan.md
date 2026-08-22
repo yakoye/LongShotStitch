@@ -1,4 +1,13 @@
-# LongShotStitch v2.0.14 Test Plan
+# LongShotStitch v2.0.15 Test Plan
+
+## v2.0.15 手机放大镜越界回归
+
+- 手机端镜框中心必须能够到达编辑区域的上、下、左、右边线和四个角。
+- 单边最多允许半个镜框越界；角落最多横向、纵向各越界一半，镜框不得完全消失。
+- 到达边缘后继续拖动不得使中心越过编辑区域，也不得在松手后回弹。
+- 非中心抓取、中心取样和 `1px` 十字线规则继续生效。
+- 桌面端镜框仍须完整限制在编辑区域内。
+- 自动检查：`python tests/browser_mobile_loupe_drag_check.py`、`python tests/browser_seam_loupe_check.py`、`python tests/browser_loupe_anchor_edge_check.py`。
 
 ## v2.0.14 实体放大镜回归
 

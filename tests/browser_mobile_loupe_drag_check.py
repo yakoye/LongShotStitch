@@ -108,6 +108,39 @@ with sync_playwright() as playwright:
         check(abs(first['lens']['left'] - settled['lens']['left']) <= 1 and abs(first['lens']['top'] - settled['lens']['top']) <= 1,
               f'loupe rebounded while held at {target}: {first}/{settled}')
 
+    touch(cdp, 'touchEnd', [])
+    page.wait_for_timeout(80)
+
+    lens = page.locator('#floatingLoupe').bounding_box()
+    check(lens is not None, 'mobile loupe disappeared before edge drag')
+    center_start = (lens['x'] + lens['width'] / 2, lens['y'] + lens['height'] / 2)
+    touch(cdp, 'touchStart', [center_start])
+    page.wait_for_timeout(60)
+    edge_targets = (
+        (stage['x'] + 1, stage['y'] + stage['height'] * .50),
+        (stage['x'] + stage['width'] - 1, stage['y'] + stage['height'] * .50),
+        (stage['x'] + stage['width'] * .50, stage['y'] + 1),
+        (stage['x'] + stage['width'] * .50, stage['y'] + stage['height'] - 1),
+        (stage['x'] + 1, stage['y'] + 1),
+        (stage['x'] + stage['width'] - 1, stage['y'] + 1),
+        (stage['x'] + 1, stage['y'] + stage['height'] - 1),
+        (stage['x'] + stage['width'] - 1, stage['y'] + stage['height'] - 1),
+    )
+    for target in edge_targets:
+        touch(cdp, 'touchMove', [target])
+        page.wait_for_timeout(90)
+        first = geometry(page)
+        center_x = (first['lens']['left'] + first['lens']['right']) / 2
+        center_y = (first['lens']['top'] + first['lens']['bottom']) / 2
+        check(abs(center_x - target[0]) <= 1 and abs(center_y - target[1]) <= 1,
+              f'loupe center could not reach the mobile edge at {target}: {first}')
+        check(first['lens']['left'] >= first['stage']['left'] - first['lens']['width'] / 2 - 1 and
+              first['lens']['right'] <= first['stage']['right'] + first['lens']['width'] / 2 + 1,
+              f'loupe moved too far beyond the horizontal edge at {target}: {first}')
+        check(first['lens']['top'] >= first['stage']['top'] - first['lens']['height'] / 2 - 1 and
+              first['lens']['bottom'] <= first['stage']['bottom'] + first['lens']['height'] / 2 + 1,
+              f'loupe moved too far beyond the vertical edge at {target}: {first}')
+
     before_release = geometry(page)
     touch(cdp, 'touchEnd', [])
     page.wait_for_timeout(220)

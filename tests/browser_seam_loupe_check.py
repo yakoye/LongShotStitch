@@ -269,8 +269,16 @@ with sync_playwright() as playwright:
         'pointerId': 7, 'pointerType': 'touch', 'clientX': stage['x'] + stage['width'] + 200, 'clientY': stage['y'] + stage['height'] + 200
     })
     box = assert_compact_loupe(mobile_page)
-    check(box['x'] + box['width'] <= stage['x'] + stage['width'] - 7, f'mobile loupe escaped right edge: {box}/{stage}')
-    check(box['y'] + box['height'] <= stage['y'] + stage['height'] - 7, f'mobile loupe escaped bottom edge: {box}/{stage}')
+    check(abs(box['x'] + box['width'] / 2 - (stage['x'] + stage['width'])) <= 1,
+          f'mobile loupe center did not reach the right edge: {box}/{stage}')
+    check(abs(box['y'] + box['height'] / 2 - (stage['y'] + stage['height'])) <= 1,
+          f'mobile loupe center did not reach the bottom edge: {box}/{stage}')
+    check(box['x'] >= stage['x'] - box['width'] / 2 - 1 and
+          box['x'] + box['width'] <= stage['x'] + stage['width'] + box['width'] / 2 + 1,
+          f'mobile loupe moved more than half outside horizontally: {box}/{stage}')
+    check(box['y'] >= stage['y'] - box['height'] / 2 - 1 and
+          box['y'] + box['height'] <= stage['y'] + stage['height'] + box['height'] / 2 + 1,
+          f'mobile loupe moved more than half outside vertically: {box}/{stage}')
     metrics = mobile_page.evaluate("""() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,

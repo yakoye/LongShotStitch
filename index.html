@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.14 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.15 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -323,7 +323,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.14</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.15</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -704,7 +704,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.0.14';
+  const APP_VERSION = 'v2.0.15';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -1713,6 +1713,11 @@
     const rect = stageWrap.getBoundingClientRect();
     const width = floatingLoupe?.offsetWidth || 100;
     const height = floatingLoupe?.offsetHeight || 100;
+    if(isMobileLayout()){
+      floatingLoupeState.left = clamp(floatingLoupeState.left, -width/2, Math.max(-width/2, rect.width-width/2));
+      floatingLoupeState.top = clamp(floatingLoupeState.top, -height/2, Math.max(-height/2, rect.height-height/2));
+      return;
+    }
     floatingLoupeState.left = clamp(floatingLoupeState.left, 8, Math.max(8, rect.width-width-8));
     floatingLoupeState.top = clamp(floatingLoupeState.top, 8, Math.max(8, rect.height-height-8));
   }
