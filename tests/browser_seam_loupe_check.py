@@ -136,6 +136,8 @@ def assert_loupe_content_meets_at_guide(page: Page, axis: str) -> None:
     metrics = page.evaluate(
         """axis => {
           const canvas=document.querySelector('#floatingLoupeCanvas');
+          const editor=document.querySelector('#editorCanvas');
+          const lensRect=canvas.getBoundingClientRect(),editorRect=editor.getBoundingClientRect();
           const {width,height}=canvas;
           const data=canvas.getContext('2d').getImageData(0,0,width,height).data;
           const lineScores=[];
@@ -151,27 +153,27 @@ def assert_loupe_content_meets_at_guide(page: Page, axis: str) -> None:
             lineScores.push(blue);
           }
           const guide=lineScores.indexOf(Math.max(...lineScores));
-          const colorScore=offset=>{
-            const line=Math.max(0,Math.min(span-1,guide+offset));
-            let total=0,count=0;
-            for(let p=Math.floor(cross*.25);p<Math.ceil(cross*.75);p++){
-              const x=axis==='y'?p:line,y=axis==='y'?line:p;
-              const i=(y*width+x)*4;
-              total+=data[i]-data[i+2];
-              count++;
-            }
-            return total/Math.max(1,count);
+          const pixel=(source,x,y)=>[...source.getContext('2d').getImageData(Math.max(0,Math.min(source.width-1,Math.round(x))),Math.max(0,Math.min(source.height-1,Math.round(y))),1,1).data.slice(0,3)];
+          const compare=offset=>{
+            const lensX=width/2+(axis==='y'?18:offset);
+            const lensY=height/2+(axis==='y'?offset:18);
+            const screenX=lensRect.left+lensRect.width/2+(lensX-width/2)/3/width*lensRect.width;
+            const screenY=lensRect.top+lensRect.height/2+(lensY-height/2)/3/height*lensRect.height;
+            const editorX=(screenX-editorRect.left)/editorRect.width*editor.width;
+            const editorY=(screenY-editorRect.top)/editorRect.height*editor.height;
+            const actual=pixel(canvas,lensX,lensY),expected=pixel(editor,editorX,editorY);
+            return {actual,expected,difference:actual.reduce((sum,value,index)=>sum+Math.abs(value-expected[index]),0)};
           };
-          return {guide,blue:lineScores[guide],before:colorScore(-5),after:colorScore(5)};
+          return {guide,blue:lineScores[guide],before:compare(-18),after:compare(18)};
         }""",
         axis,
     )
     check(metrics['blue'] > 10, f'loupe guide is missing: {metrics}')
-    check(metrics['before'] > 8 and metrics['after'] < -8,
-          f'high-resolution images do not meet at the screen-aligned guide: {metrics}')
+    check(metrics['before']['difference'] < 70 and metrics['after']['difference'] < 70,
+          f'final canvas content does not meet at the centered loupe crosshair: {metrics}')
 
 
-def assert_true_high_resolution_loupe(page: Page) -> None:
+def assert_direct_canvas_loupe(page: Page) -> None:
     page.set_content(HTML, wait_until='load')
     page.locator('#fileInput').set_input_files(str(FINE_SAMPLE))
     page.wait_for_function("document.querySelectorAll('[data-select-image]').length === 1", timeout=10000)
@@ -185,20 +187,24 @@ def assert_true_high_resolution_loupe(page: Page) -> None:
     page.locator('#desktopLoupeBtn').click()
     page.wait_for_timeout(140)
     detail = page.evaluate("""() => {
-      const canvas=document.querySelector('#floatingLoupeCanvas');
-      const {width,height}=canvas;
-      const data=canvas.getContext('2d').getImageData(0,0,width,height).data;
-      let transitions=0;
-      const luma=i=>data[i]*.299+data[i+1]*.587+data[i+2]*.114;
-      for(let y=1;y<height-1;y++) for(let x=1;x<width-1;x++){
-        const i=(y*width+x)*4;
-        if(Math.abs(luma(i)-luma(i-4))>90) transitions++;
-        if(Math.abs(luma(i)-luma(i-width*4))>90) transitions++;
+      const lens=document.querySelector('#floatingLoupeCanvas');
+      const editor=document.querySelector('#editorCanvas');
+      const lr=lens.getBoundingClientRect(),er=editor.getBoundingClientRect();
+      const pixel=(source,x,y)=>[...source.getContext('2d').getImageData(Math.max(0,Math.min(source.width-1,Math.round(x))),Math.max(0,Math.min(source.height-1,Math.round(y))),1,1).data.slice(0,3)];
+      const differences=[];
+      for(const oy of [-27,-15,15,27]) for(const ox of [-27,-15,15,27]){
+        const lx=lens.width/2+ox,ly=lens.height/2+oy;
+        const sx=lr.left+lr.width/2+ox/3/lens.width*lr.width;
+        const sy=lr.top+lr.height/2+oy/3/lens.height*lr.height;
+        const expected=pixel(editor,(sx-er.left)/er.width*editor.width,(sy-er.top)/er.height*editor.height);
+        const actual=pixel(lens,lx,ly);
+        differences.push(actual.reduce((sum,value,index)=>sum+Math.abs(value-expected[index]),0));
       }
-      return {width,height,transitions};
+      return {width:lens.width,height:lens.height,maxDifference:Math.max(...differences),averageDifference:differences.reduce((a,b)=>a+b,0)/differences.length};
     }""")
-    check(detail['transitions'] > 1000, f'loupe enlarged the low-resolution preview instead of reading original detail: {detail}')
-    page.screenshot(path=str(ARTIFACT_DIR / 'global-loupe-high-resolution.png'), full_page=True)
+    check(detail['maxDifference'] < 100 and detail['averageDifference'] < 30,
+          f'loupe is not a direct 3x sample of the final editor canvas: {detail}')
+    page.screenshot(path=str(ARTIFACT_DIR / 'global-loupe-direct-screen.png'), full_page=True)
 
 
 with sync_playwright() as playwright:
@@ -219,7 +225,7 @@ with sync_playwright() as playwright:
       }
       return {blue,closeExists:!!document.querySelector('#floatingLoupeClose')};
     }""")
-    check(lens_pixels['blue'] > 20, f'loupe did not mark the sampled seam with a blue dashed line: {lens_pixels}')
+    check(lens_pixels['blue'] >= 15, f'loupe did not show its centered blue crosshair: {lens_pixels}')
     check(not lens_pixels['closeExists'], 'loupe still contains an internal close button')
     move_loupe_across_seam(page, 'y')
     assert_loupe_axis_alignment(page, 'y')
@@ -275,7 +281,7 @@ with sync_playwright() as playwright:
           f'mobile loupe caused page overflow: {metrics}')
     mobile_page.screenshot(path=str(ARTIFACT_DIR / 'global-loupe-mobile.png'), full_page=True)
     mobile.close()
-    assert_true_high_resolution_loupe(page)
+    assert_direct_canvas_loupe(page)
     browser.close()
 
 print('browser_seam_loupe_check ok')

@@ -35,6 +35,8 @@ const requiredBehavior = [
   'deleteSelectedAnnotation',
   'duplicateSelectedAnnotation',
   'moveSelectedAnnotationLayer',
+  'reverseSelectedArrow',
+  'data-reverse-arrow',
   'copyPixelSelection',
   'cutPixelSelection',
   'pastePixelClipboard'

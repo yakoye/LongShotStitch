@@ -11,7 +11,9 @@ const required = [
   'c.arc(hp.x,hp.y,handleRadius,0,Math.PI*2);',
   "c.fillStyle = '#ffffff';",
   'drawLineSelectionHandles(c, a, i, hs);',
-  'drawFreePathSelectionHandles(c, a);',
+  'drawFreePathSelectionHandles(c,a,i,hs);',
+  "type:'annotationPathStart'",
+  "type:'annotationPathEnd'",
 ];
 
 for (const token of required) {
@@ -27,6 +29,11 @@ if (/setLineDash\(\[[^\]]*[1-9][^\]]*\]\)/.test(overlay)) {
 }
 if (overlay.includes('fillRect(hp.x-hs/2')) {
   throw new Error('selected annotation resize handles must be round, not square');
+}
+const freeBranchStart = overlay.indexOf('if(isFreePathAnnotation(a)){');
+const freeBranchEnd = overlay.indexOf('} else if(!isLineAnnotation(a)){', freeBranchStart);
+if (freeBranchStart < 0 || freeBranchEnd < 0 || !overlay.slice(freeBranchStart, freeBranchEnd).includes('drawFreePathSelectionHandles')) {
+  throw new Error('free paths must use their dedicated endpoint-only selection branch');
 }
 
 console.log('annotation_selection_frame_check ok');

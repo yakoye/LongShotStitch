@@ -99,30 +99,25 @@ if (!html.includes('.floating-loupe{') || !html.includes('width:100px;height:100
   throw new Error('the global loupe must use the compact 100px rounded-square design');
 }
 
-if (!html.includes('function drawHighResolutionLoupe') || !html.includes('drawImageItem(c,item,true)') || !html.includes('function floatingLoupeMagnification')) {
-  throw new Error('the global loupe must read original image pixels at an adaptive high-resolution magnification');
+if (!html.includes('function drawDirectScreenLoupe') || !html.includes('c.drawImage(canvas,x1,y1,x2-x1,y2-y1,dx,dy,dw,dh)')) {
+  throw new Error('the global loupe must directly enlarge the final editor canvas around the pointer');
 }
 
 for (const token of [
   'focusX:0,focusY:0',
   'function positionFloatingLoupeForFocus',
-  'function extendFloatingLoupeEdges',
   'floatingLoupeState.focusX = e.clientX-rect.left',
-  'span/2+(screenLine-(vertical ? focusY : focusX))*Math.max(1,magnification)'
+  'drawDirectScreenLoupe(lctx,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification)'
 ]) {
   if (!html.includes(token)) throw new Error(`loupe pointer-anchor behavior missing: ${token}`);
 }
 
-if (!html.includes("lctx.strokeStyle = '#2f80ed'") || !html.includes('lctx.setLineDash([5*dpr,4*dpr])')) {
-  throw new Error('the loupe must mark a sampled stitch seam with a thin blue dashed line');
+if (!html.includes('function drawFloatingLoupeCrosshair') || !html.includes('const centerX = pixelWidth/2') || !html.includes('drawFloatingLoupeCrosshair(lctx,pixelWidth,pixelHeight,dpr)')) {
+  throw new Error('the loupe must mark the exact pointer sample with a centered crosshair and point');
 }
 
-if (!html.includes('function drawHighResolutionSeamLoupe') || !html.includes('function drawHighResolutionCompositionSample') || !html.includes('drawHighResolutionCompositionSample(c,')) {
-  throw new Error('a seam crossing the lens must sample both sides from the current high-resolution composition');
-}
-
-if (!html.includes('const sourceCssLeft = focusX-sampleWidth/2') || !html.includes('const sourceCssTop = focusY-sampleHeight/2') || html.includes('intersectsContent')) {
-  throw new Error('loupe sampling must remain centered exactly under the freely positioned lens');
+if (!html.includes('focusX-sourceCssWidth/2') || !html.includes('focusY-sourceCssHeight/2')) {
+  throw new Error('loupe sampling must remain centered exactly on the pointer without clamping its source');
 }
 
 if (!html.includes("floatingLoupe?.addEventListener('pointermove'") || !html.includes('clampFloatingLoupePosition()')) {

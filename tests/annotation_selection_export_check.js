@@ -19,7 +19,7 @@ const overlay = blockBetween('function drawToolsOverlay', 'function measureTextA
 if (!overlay.includes("drag?.type === 'toolCreate'")) {
   throw new Error('active drawing drafts must suppress the selection overlay');
 }
-if (!overlay.includes('drawFreePathSelectionHandles(c, a')) {
+if (!overlay.includes('drawFreePathSelectionHandles(c,a')) {
   throw new Error('committed free paths must expose endpoint markers');
 }
 

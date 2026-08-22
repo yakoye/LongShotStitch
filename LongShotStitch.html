@@ -606,6 +606,7 @@
     'hand':'<path d="M18 11V6a2 2 0 0 0-4 0v5-7a2 2 0 0 0-4 0v7-5a2 2 0 0 0-4 0v8l-1.6-1.6a2 2 0 0 0-2.8 2.8l5.8 5.8A7 7 0 0 0 12.3 23H16a6 6 0 0 0 6-6v-6a2 2 0 0 0-4 0Z"/>',
     'highlighter':'<path d="m9 11-6 6v3h9l3-3M22 12l-9-9-4 4 9 9Z"/><path d="m16 11 4-4M6 20h14"/>',
     'arrow-up-right':'<path d="M7 17 17 7M7 7h10v10"/>',
+    'arrow-left-right':'<path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/>',
     'type':'<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
     'badge-1':'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m10 10 2-1v6"/>',
     'mosaic-pixels':'<rect x="3" y="3" width="5" height="5" rx=".7" fill="currentColor" stroke="none"/><rect x="9.5" y="3" width="5" height="5" rx=".7" fill="currentColor" stroke="none" opacity=".35"/><rect x="16" y="3" width="5" height="5" rx=".7" fill="currentColor" stroke="none"/><rect x="3" y="9.5" width="5" height="5" rx=".7" fill="currentColor" stroke="none" opacity=".35"/><rect x="9.5" y="9.5" width="5" height="5" rx=".7" fill="currentColor" stroke="none"/><rect x="16" y="9.5" width="5" height="5" rx=".7" fill="currentColor" stroke="none" opacity=".35"/><rect x="3" y="16" width="5" height="5" rx=".7" fill="currentColor" stroke="none"/><rect x="9.5" y="16" width="5" height="5" rx=".7" fill="currentColor" stroke="none" opacity=".35"/><rect x="16" y="16" width="5" height="5" rx=".7" fill="currentColor" stroke="none"/>',
@@ -1826,18 +1827,12 @@
     c.restore();
   }
 
-  function extendFloatingLoupeEdges(c,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification){
-    if(!layoutCache?.width || !layoutCache?.height) return;
-    const z = Math.max(.0001,state.zoom);
-    const point = screenToWorld(focusX,focusY);
-    const worldWidth = cssWidth/Math.max(1,magnification)/z;
-    const worldHeight = cssHeight/Math.max(1,magnification)/z;
-    const sourceLeft = point.x-worldWidth/2;
-    const sourceTop = point.y-worldHeight/2;
-    const validLeft = clamp((0-sourceLeft)/worldWidth*pixelWidth,0,pixelWidth);
-    const validRight = clamp((layoutCache.width-sourceLeft)/worldWidth*pixelWidth,0,pixelWidth);
-    const validTop = clamp((0-sourceTop)/worldHeight*pixelHeight,0,pixelHeight);
-    const validBottom = clamp((layoutCache.height-sourceTop)/worldHeight*pixelHeight,0,pixelHeight);
+  function extendLoupeSampleEdges(c,pixelWidth,pixelHeight,sample,bounds){
+    if(!sample || !bounds || sample.w <= 0 || sample.h <= 0) return;
+    const validLeft = clamp((bounds.x-sample.x)/sample.w*pixelWidth,0,pixelWidth);
+    const validRight = clamp((bounds.x+bounds.w-sample.x)/sample.w*pixelWidth,0,pixelWidth);
+    const validTop = clamp((bounds.y-sample.y)/sample.h*pixelHeight,0,pixelHeight);
+    const validBottom = clamp((bounds.y+bounds.h-sample.y)/sample.h*pixelHeight,0,pixelHeight);
     if(validRight-validLeft < 1 || validBottom-validTop < 1) return;
     const canvasEl = c.canvas;
     const x1 = clamp(Math.floor(validLeft),0,pixelWidth-1);
@@ -1851,6 +1846,83 @@
     if(y1 > 0) c.drawImage(canvasEl,0,y1,pixelWidth,1,0,0,pixelWidth,y1);
     if(y2 < pixelHeight-1) c.drawImage(canvasEl,0,y2,pixelWidth,1,0,y2+1,pixelWidth,pixelHeight-y2-1);
     c.restore();
+  }
+
+  function floatingLoupeBoundaryContext(focusX,focusY,cssWidth,cssHeight,magnification){
+    if(!layoutCache?.items?.length) return null;
+    const crop = layoutCache.crop || {left:0,top:0};
+    const point = screenToWorld(focusX,focusY);
+    const fullFocus = {x:point.x+(crop.left||0),y:point.y+(crop.top||0)};
+    const z = Math.max(.0001,state.zoom);
+    const threshold = 8/z;
+    let best = null;
+    let bestScore = Infinity;
+    for(const item of layoutCache.items){
+      const insideX = fullFocus.x >= item.dx-threshold && fullFocus.x <= item.dx+item.dw+threshold;
+      const insideY = fullFocus.y >= item.dy-threshold && fullFocus.y <= item.dy+item.dh+threshold;
+      if(!insideX || !insideY) continue;
+      const leftDistance = Math.abs(fullFocus.x-item.dx);
+      const rightDistance = Math.abs(fullFocus.x-(item.dx+item.dw));
+      const topDistance = Math.abs(fullFocus.y-item.dy);
+      const bottomDistance = Math.abs(fullFocus.y-(item.dy+item.dh));
+      const xDistance = Math.min(leftDistance,rightDistance);
+      const yDistance = Math.min(topDistance,bottomDistance);
+      const guideX = xDistance <= threshold ? (leftDistance <= rightDistance ? item.dx : item.dx+item.dw) : null;
+      const guideY = yDistance <= threshold ? (topDistance <= bottomDistance ? item.dy : item.dy+item.dh) : null;
+      if(guideX == null && guideY == null) continue;
+      const score = Math.min(xDistance,yDistance);
+      if(score < bestScore){ best = {item,fullFocus,guideX,guideY}; bestScore = score; }
+    }
+    if(!best) return null;
+    const worldWidth = cssWidth/Math.max(1,magnification)/z;
+    const worldHeight = cssHeight/Math.max(1,magnification)/z;
+    best.sample = {x:best.fullFocus.x-worldWidth/2,y:best.fullFocus.y-worldHeight/2,w:worldWidth,h:worldHeight};
+    return best;
+  }
+
+  function drawFloatingLoupeBoundaryGuides(c,pixelWidth,pixelHeight,context,dpr){
+    if(!context) return;
+    const {sample,guideX,guideY} = context;
+    c.save();
+    c.strokeStyle = '#2f80ed';
+    c.lineWidth = Math.max(1.5,dpr*1.5);
+    c.setLineDash([5*dpr,4*dpr]);
+    c.beginPath();
+    if(guideX != null){
+      const x = (guideX-sample.x)/sample.w*pixelWidth;
+      c.moveTo(x,0); c.lineTo(x,pixelHeight);
+    }
+    if(guideY != null){
+      const y = (guideY-sample.y)/sample.h*pixelHeight;
+      c.moveTo(0,y); c.lineTo(pixelWidth,y);
+    }
+    c.stroke();
+    c.restore();
+  }
+
+  function drawHighResolutionBoundaryLoupe(c,pixelWidth,pixelHeight,context){
+    if(!context) return false;
+    const destination = {x:0,y:0,w:pixelWidth,h:pixelHeight};
+    const uncropped = syntheticUncroppedImageItem(context.item);
+    drawLoupeImageSample(c,uncropped,context.sample,destination,true);
+    drawHighResolutionCompositionSample(c,context.sample,destination);
+    const atOuterX = context.guideX != null && (Math.abs(context.guideX) < .01 || Math.abs(context.guideX-layoutCache.fullWidth) < .01);
+    const atOuterY = context.guideY != null && (Math.abs(context.guideY) < .01 || Math.abs(context.guideY-layoutCache.fullHeight) < .01);
+    if(atOuterX || atOuterY){
+      extendLoupeSampleEdges(c,pixelWidth,pixelHeight,context.sample,{x:uncropped.dx,y:uncropped.dy,w:uncropped.dw,h:uncropped.dh});
+    }
+    return true;
+  }
+
+  function extendFloatingLoupeEdges(c,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification){
+    if(!layoutCache?.width || !layoutCache?.height) return;
+    const z = Math.max(.0001,state.zoom);
+    const point = screenToWorld(focusX,focusY);
+    const worldWidth = cssWidth/Math.max(1,magnification)/z;
+    const worldHeight = cssHeight/Math.max(1,magnification)/z;
+    const sourceLeft = point.x-worldWidth/2;
+    const sourceTop = point.y-worldHeight/2;
+    extendLoupeSampleEdges(c,pixelWidth,pixelHeight,{x:sourceLeft,y:sourceTop,w:worldWidth,h:worldHeight},{x:0,y:0,w:layoutCache.width,h:layoutCache.height});
   }
 
   function drawHighResolutionSeamLoupe(c,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification,drawContent=true){
@@ -1910,6 +1982,54 @@
     return {...closest,vertical};
   }
 
+  function drawDirectScreenLoupe(c,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification){
+    const rect = canvas.getBoundingClientRect();
+    const sourceScaleX = canvas.width/Math.max(1,rect.width);
+    const sourceScaleY = canvas.height/Math.max(1,rect.height);
+    const sourceCssWidth = cssWidth/Math.max(1,magnification);
+    const sourceCssHeight = cssHeight/Math.max(1,magnification);
+    const source = {
+      x:(focusX-sourceCssWidth/2)*sourceScaleX,
+      y:(focusY-sourceCssHeight/2)*sourceScaleY,
+      w:sourceCssWidth*sourceScaleX,
+      h:sourceCssHeight*sourceScaleY
+    };
+    const x1 = clamp(source.x,0,canvas.width);
+    const y1 = clamp(source.y,0,canvas.height);
+    const x2 = clamp(source.x+source.w,0,canvas.width);
+    const y2 = clamp(source.y+source.h,0,canvas.height);
+    if(x2 <= x1 || y2 <= y1) return;
+    const dx = (x1-source.x)/source.w*pixelWidth;
+    const dy = (y1-source.y)/source.h*pixelHeight;
+    const dw = (x2-x1)/source.w*pixelWidth;
+    const dh = (y2-y1)/source.h*pixelHeight;
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.drawImage(canvas,x1,y1,x2-x1,y2-y1,dx,dy,dw,dh);
+    c.restore();
+  }
+
+  function drawFloatingLoupeCrosshair(c,pixelWidth,pixelHeight,dpr){
+    const centerX = pixelWidth/2;
+    const centerY = pixelHeight/2;
+    c.save();
+    c.strokeStyle = 'rgba(47,128,237,.92)';
+    c.lineWidth = Math.max(2,dpr*2);
+    c.setLineDash([4*dpr,3*dpr]);
+    c.beginPath();
+    c.moveTo(centerX,0); c.lineTo(centerX,pixelHeight);
+    c.moveTo(0,centerY); c.lineTo(pixelWidth,centerY);
+    c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = '#ffffff';
+    c.strokeStyle = '#1d4ed8';
+    c.lineWidth = Math.max(1,dpr);
+    const marker = 5*dpr;
+    c.fillRect(centerX-marker/2,centerY-marker/2,marker,marker);
+    c.strokeRect(centerX-marker/2,centerY-marker/2,marker,marker);
+    c.restore();
+  }
+
   function renderFloatingLoupe(){
     if(!floatingLoupe || !floatingLoupeCanvas || !loupeToggleButtons.length) return;
     const visible = floatingLoupeState.open && state.images.length > 0;
@@ -1929,9 +2049,7 @@
     const lensHeight = floatingLoupe.offsetHeight || 100;
     const focusX = Number.isFinite(floatingLoupeState.focusX) ? floatingLoupeState.focusX : floatingLoupeState.left+lensWidth/2;
     const focusY = Number.isFinite(floatingLoupeState.focusY) ? floatingLoupeState.focusY : floatingLoupeState.top+lensHeight/2;
-    const magnification = floatingLoupeMagnification(focusX,focusY);
-    const sampleWidth = cssWidth/magnification;
-    const sampleHeight = cssHeight/magnification;
+    const magnification = SEAM_LOUPE.magnification;
     floatingLoupe.style.left = `${floatingLoupeState.left}px`;
     floatingLoupe.style.top = `${floatingLoupeState.top}px`;
     const dpr = window.devicePixelRatio || 1;
@@ -1943,29 +2061,10 @@
     }
     const lctx = floatingLoupeCanvas.getContext('2d');
     lctx.clearRect(0,0,pixelWidth,pixelHeight);
-    lctx.fillStyle = state.canvasBackground || '#fff';
+    lctx.fillStyle = '#f5f7fb';
     lctx.fillRect(0,0,pixelWidth,pixelHeight);
-    lctx.imageSmoothingEnabled = true;
-    lctx.imageSmoothingQuality = 'high';
-    const seamSample = drawHighResolutionSeamLoupe(lctx,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification);
-    if(!seamSample){
-      const sourceCssLeft = focusX-sampleWidth/2;
-      const sourceCssTop = focusY-sampleHeight/2;
-      drawHighResolutionLoupe(lctx,pixelWidth,pixelHeight,sourceCssLeft,sourceCssTop,sampleWidth,sampleHeight);
-    }
-    extendFloatingLoupeEdges(lctx,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification);
-    if(seamSample){
-      const guide = seamSample.localLine/(seamSample.vertical ? cssHeight : cssWidth)*(seamSample.vertical ? pixelHeight : pixelWidth);
-      lctx.save();
-      lctx.strokeStyle = '#2f80ed';
-      lctx.lineWidth = Math.max(1.5,dpr*1.5);
-      lctx.setLineDash([5*dpr,4*dpr]);
-      lctx.beginPath();
-      if(seamSample.vertical){ lctx.moveTo(0,guide); lctx.lineTo(pixelWidth,guide); }
-      else { lctx.moveTo(guide,0); lctx.lineTo(guide,pixelHeight); }
-      lctx.stroke();
-      lctx.restore();
-    }
+    drawDirectScreenLoupe(lctx,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification);
+    drawFloatingLoupeCrosshair(lctx,pixelWidth,pixelHeight,dpr);
   }
 
   function annotationBaseFrameSignature(layout, rect){
@@ -3788,6 +3887,20 @@
     return propertySection('layers','图层与对象操作',`${layerButtons()}<span class="pop-separator"></span>${extra}<span class="pop-actions"><button class="mini-btn" id="duplicateAnnotationBtnFloat" title="复制">${icon('copy')}</button><button class="mini-btn warn" id="deleteAnnotationBtnFloat" title="删除">${icon('trash-2')}</button><button class="mini-btn" id="hideToolPopoverBtnFloat" title="收起">${icon('chevron-down')}</button></span>`,'object-control-row');
   }
 
+  function reverseSelectedArrow(){
+    const index = selectedAnnotationIndex();
+    const a = index >= 0 ? state.annotations[index] : null;
+    if(!a || a.type !== 'arrow') return false;
+    pushHistory();
+    a.x = Math.round((a.x||0)+(a.w||0));
+    a.y = Math.round((a.y||0)+(a.h||0));
+    a.w = -Math.round(a.w||0);
+    a.h = -Math.round(a.h||0);
+    renderProps();
+    requestRender();
+    return true;
+  }
+
   function geometryInputs(a, shapeLike, rotateLike){
     return propertySection('move','位置、尺寸与旋转',`<input class="tiny-number" type="number" data-ann="x" value="${Math.round(a.x||0)}" title="X"><input class="tiny-number" type="number" data-ann="y" value="${Math.round(a.y||0)}" title="Y">${shapeLike ? `<input class="tiny-number" type="number" data-ann="w" value="${Math.round(a.w||1)}" title="宽"><input class="tiny-number" type="number" data-ann="h" value="${Math.round(a.h||1)}" title="高">` : ''}${rotateLike ? `<input class="tiny-number" type="number" data-ann="rotation" value="${Math.round(a.rotation||0)}" min="-360" max="360" step="1" title="旋转">` : ''}`,'geometry-inputs');
   }
@@ -3850,7 +3963,8 @@
     }
     if(a.type==='mosaic' || a.type==='mosaicPen') html += propertySection('sliders-horizontal','隐私强度',mosaicPresetButtons(a.gridSize||6,a.blurRadius||8,true));
     if(['boxFill','circleFill'].includes(a.type)) html += propertySection('paint-bucket','填充颜色与透明度',`${colorPalette('fillColor',a.fillColor||'#fee2e2',true,['#fee2e2','#ffedd5','#fef9c3','#dcfce7','#dbeafe','#ffffff'])}${opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true)}`);
-    html += objectControlRow();
+    const objectExtra = a.type === 'arrow' ? `<button class="mini-btn" data-reverse-arrow title="交换首尾" aria-label="交换首尾">${icon('arrow-left-right')}</button>` : '';
+    html += objectControlRow(objectExtra);
     return compactPanel(html);
   }
   function bindToolPopoverEvents(){
@@ -4033,6 +4147,7 @@
     });
 
     toolPopover.querySelector('[data-edit-text]')?.addEventListener('click', e=>{ e.preventDefault(); const idx=selectedAnnotationIndex(); if(idx<0) return; state.mobileToolPopoverOpen=false; renderToolDock(); if(isMobileLayout()) openMobileTextEditor(idx,true); else openInlineTextEditor(idx,true); });
+    toolPopover.querySelector('[data-reverse-arrow]')?.addEventListener('click', e=>{ e.preventDefault(); reverseSelectedArrow(); });
     $('#deleteAnnotationBtnFloat')?.addEventListener('click', deleteSelectedAnnotation);
     $('#duplicateAnnotationBtnFloat')?.addEventListener('click', duplicateSelectedAnnotation);
     $('#hideToolPopoverBtnFloat')?.addEventListener('click', hideToolPopover);
@@ -4742,15 +4857,27 @@
     hitAreas.push({type:'annotationLineEnd', index, x:p2.x-hs, y:p2.y-hs, w:hs*2, h:hs*2, cursor:'crosshair'});
   }
 
-  function drawFreePathSelectionHandles(c, a){
+  function freePathEndpoint(a, point){
+    const raw = annotationRawBounds(a);
+    const center = {x:raw.x+raw.w/2,y:raw.y+raw.h/2};
+    const world = {x:(a.x||0)+point.x,y:(a.y||0)+point.y};
+    return a.rotation ? rotatePointAround(world,center,a.rotation||0) : world;
+  }
+
+  function drawFreePathSelectionHandles(c, a, index, hs){
     const pts = a.points || [];
     if(!pts.length) return;
-    const endpoints = pts.length > 1 ? [pts[0], pts[pts.length-1]] : [pts[0]];
+    const endpoints = pts.length > 1
+      ? [{type:'annotationPathStart',point:freePathEndpoint(a,pts[0])},{type:'annotationPathEnd',point:freePathEndpoint(a,pts[pts.length-1])}]
+      : [{type:'annotationPathStart',point:freePathEndpoint(a,pts[0])}];
     c.setLineDash([]);
     c.fillStyle = '#ffffff';
     c.strokeStyle = '#3370ff';
     c.lineWidth = 1.5/state.zoom;
-    endpoints.forEach(p=>{ c.beginPath(); c.arc((a.x||0)+p.x,(a.y||0)+p.y,4/state.zoom,0,Math.PI*2); c.fill(); c.stroke(); });
+    endpoints.forEach(({type,point})=>{
+      c.beginPath(); c.arc(point.x,point.y,(isMobileLayout()?5.5:4.5)/state.zoom,0,Math.PI*2); c.fill(); c.stroke();
+      hitAreas.push({type,index,x:point.x-hs,y:point.y-hs,w:hs*2,h:hs*2,cursor:'crosshair'});
+    });
   }
 
   function drawToolsOverlay(c, layout){
@@ -4771,7 +4898,9 @@
         const hs = (isMobileLayout() ? 18 : 12) / state.zoom;
         const handleRadius = (isMobileLayout() ? 5.5 : 4.5) / state.zoom;
 
-        if(!isLineAnnotation(a)){
+        if(isFreePathAnnotation(a)){
+          drawFreePathSelectionHandles(c,a,i,hs);
+        } else if(!isLineAnnotation(a)){
           c.setLineDash([]);
           const fr = annotationFrame(a);
           const [tl,tr,br,bl] = fr.points;
@@ -4789,8 +4918,6 @@
             c.fill(); c.stroke();
             hitAreas.push({type:'annotationResize', index:i, handle:handle.name, x:hp.x-hs, y:hp.y-hs, w:hs*2, h:hs*2, cursor:handle.cursor});
           }
-          if(isFreePathAnnotation(a)) drawFreePathSelectionHandles(c, a);
-
           if(a.type !== 'badge'){
             const rx = fr.rotateHandle.x, ry = fr.rotateHandle.y;
             c.beginPath();
@@ -5982,6 +6109,21 @@ if(a.type === 'cutout'){
       if(isMobileLayout()) state.mobileToolPopoverOpen = false;
       const a = state.annotations[h.index]; drag = {type:h.type, index:h.index, start:w, ann:cloneAnnotationForDrag(a), historySnapshot:snapshot(true)}; return;
     }
+    if(h.type === 'annotationPathStart' || h.type === 'annotationPathEnd'){
+      selectAnnotationForEdit(h.index, isDesktopLayout());
+      if(isMobileLayout()) state.mobileToolPopoverOpen = false;
+      const a = state.annotations[h.index];
+      const original = cloneAnnotationForDrag(a);
+      const historySnapshot = snapshot(true);
+      if(a.rotation){
+        const raw = annotationRawBounds(a);
+        const center = {x:raw.x+raw.w/2,y:raw.y+raw.h/2};
+        a.points = (a.points||[]).map(point=>rotatePointAround({x:(a.x||0)+point.x,y:(a.y||0)+point.y},center,a.rotation||0));
+        a.x = 0; a.y = 0; a.rotation = 0;
+      }
+      drag = {type:h.type,index:h.index,start:w,ann:original,historySnapshot};
+      return;
+    }
     if(h.type === 'annotationRotate'){
       selectAnnotationForEdit(h.index, isDesktopLayout());
       if(isMobileLayout()) state.mobileToolPopoverOpen = false;
@@ -6312,6 +6454,14 @@ if(a.type === 'cutout'){
       a.h = Math.round(delta.dy);
       requestRender(); return;
     }
+    if(drag.type === 'annotationPathStart' || drag.type === 'annotationPathEnd'){
+      const a = state.annotations[drag.index];
+      const points = a?.points || [];
+      if(!points.length) return;
+      const index = drag.type === 'annotationPathStart' ? 0 : points.length-1;
+      points[index] = {x:Math.round(w.x-(a.x||0)),y:Math.round(w.y-(a.y||0))};
+      requestRender(); return;
+    }
     // Rotate around the same visual frame center used by the blue dashed selection box.
     if(drag.type === 'annotationRotate'){
       const a = state.annotations[drag.index];
@@ -6351,7 +6501,7 @@ if(a.type === 'cutout'){
 
   function annotationTransformChanged(finished){
     if(finished?.createdByAlt) return true;
-    if(!finished?.ann || !['annotationMove','annotationResize','annotationLineStart','annotationLineEnd','annotationRotate'].includes(finished.type)) return false;
+    if(!finished?.ann || !['annotationMove','annotationResize','annotationLineStart','annotationLineEnd','annotationPathStart','annotationPathEnd','annotationRotate'].includes(finished.type)) return false;
     const current = state.annotations[finished.index];
     if(!current || current.id !== finished.ann.id) return false;
     const keys = ['x','y','w','h','fontSize','rotation'];
@@ -6373,7 +6523,7 @@ if(a.type === 'cutout'){
       if(current?.id === finished.ann?.id) state.annotations.splice(finished.index,1);
       return true;
     }
-    if(!finished?.ann || !['annotationMove','annotationResize','annotationLineStart','annotationLineEnd','annotationRotate'].includes(finished.type)) return false;
+    if(!finished?.ann || !['annotationMove','annotationResize','annotationLineStart','annotationLineEnd','annotationPathStart','annotationPathEnd','annotationRotate'].includes(finished.type)) return false;
     const current = state.annotations[finished.index];
     if(!current || current.id !== finished.ann.id) return false;
     state.annotations[finished.index] = cloneAnnotationForDrag(finished.ann);
