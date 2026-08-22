@@ -5,7 +5,7 @@ const html = fs.readFileSync(file, 'utf8');
 const versionArchives = fs.readdirSync(path.resolve(__dirname, '..')).filter(name => /^LongShotStitch_v.*\.html$/.test(name));
 if (versionArchives.length) throw new Error(`version archive html files should not remain: ${versionArchives.join(', ')}`);
 const required = [
-  'LongShotStitch v2.0.4',
+  'LongShotStitch v2.0.5',
   'rel="icon"',
   'data-icon="scissors"',
   'autoStitchEnabled',
@@ -84,7 +84,6 @@ const required = [
   "mobileInfoMenu.classList.toggle('show', !!state.mobileInfoOpen);",
   'LongShotStitch ${APP_VERSION}',
   'info-row',
-  '预览',
   'state.mobileInfoOpen',
   '.statusbar{display:none',
   'id="fileMenuBtn"',
@@ -95,7 +94,7 @@ const required = [
   'data-mobile-file="paste"',
   'toggleOrientation',
   'showAbout',
-  'LongShotStitch v2.0.4',
+  'LongShotStitch v2.0.5',
   '<span class="mode-label">标注',
   "['select','select','选择 / 变换']",
   "['marquee','marquee','选区']",
@@ -218,6 +217,9 @@ for (const token of required) {
 }
 for (const token of ['<span class="mode-label">工具', "e.key === '1'", "e.key === '2'", "e.key === '3'", "e.key === '4'", "e.key === '5'", "导出 PNG", "<div class=\"mobile-title\">裁剪</div>", "data-mobile-action=\"vertical\"", "data-mobile-action=\"horizontal\"", "id=\"previewBtn\"", "id=\"mobileMoreBtn\"", "id=\"mobileVerticalBtn\"", "id=\"mobileHorizontalBtn\"", "data-mobile-action=\"paste\"", "mobile-more-menu", "exportCutPanel", "exportCutSize", "exportCutModeSelect", "applyExportCutSettings", "cutExportSizeText", "切割", "mobile-cut-mode-tabs", "<button class=\"mode-btn\" data-mode=\"subtitle\"", "id=\"autoStitchBtn\"", "<span class=\"mi\">▦</span>", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", "'▦','矩形马赛克'"]) {
   if (html.includes(token)) throw new Error(`forbidden token remains: ${token}`);
+}
+for (const token of ['优化预览中', "return ' · 排队'", "return ' · 优化中'", "['预览', state.images.length"]){
+  if (html.includes(token)) throw new Error(`visible preprocessing token remains: ${token}`);
 }
 if (html.includes('整体裁剪已分摊锁定')) throw new Error('internal canvas crop lock toast should not be shown');
 if (html.includes("else $('#fileInput').click();")) throw new Error('empty drop area background must not open the file picker');

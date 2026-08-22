@@ -4,7 +4,17 @@ const path = require('path');
 const html = fs.readFileSync(path.resolve(__dirname, '..', 'LongShotStitch.html'), 'utf8');
 
 const required = [
-  "const APP_VERSION = 'v2.0.4'",
+  "const APP_VERSION = 'v2.0.5'",
+  'const IMPORT_PIPELINE = {',
+  'desktopConcurrency: 2',
+  'mobileConcurrency: 1',
+  'async function decodeImageFile(',
+  'async function readImageFileRecord(',
+  'let previewProxyWorkers = 0',
+  'function releaseImageRenderResources(',
+  "item.dataset.proxyStatus = im.proxyStatus || 'none'",
+  'paintSignature !== miniMapPaintSignature',
+  'screenScale <= previewScale * 1.08',
   'const TILE_RENDER = {',
   'const tileCache = new Map()',
   'const tileQueue = []',

@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.4 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.5 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -319,7 +319,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.4</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.5</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -687,7 +687,7 @@
   const vThumb = $('#vThumb');
   const hScroll = $('#hScroll');
   const hThumb = $('#hThumb');
-  const APP_VERSION = 'v2.0.4';
+  const APP_VERSION = 'v2.0.5';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -697,6 +697,11 @@
     mobilePixels: 5_000_000,
     maxSide: 2400,
     mobileMaxSide: 1800
+  };
+  const IMPORT_PIPELINE = {
+    desktopConcurrency: 2,
+    mobileConcurrency: 1,
+    thumbnailMaxSide: 180
   };
   const TILE_RENDER = {
     mobileTileSize: 512,
@@ -787,13 +792,16 @@
   let redrawPending = false;
   let resizeObserver = null;
   let previewProxyQueue = [];
-  let previewProxyBusy = false;
+  let previewProxyWorkers = 0;
   const tileCache = new Map();
   const tileQueue = [];
   const tilePending = new Set();
   let tileWorkers = 0;
   let tileClock = 0;
   let tileGeneration = 0;
+  let miniMapPaintSignature = '';
+  let miniMapPaintAt = 0;
+  let viewportInteractionRevision = 0;
   let seamLoupe = {index:-1, ratio:.5};
   let exportEstimateTimer = null;
   let exportEstimateSeq = 0;
@@ -1048,25 +1056,36 @@
     });
   }
 
+  async function decodeImageFile(file, dataUrlPromise){
+    if(typeof createImageBitmap === 'function'){
+      try{ return await createImageBitmap(file); }catch(error){}
+    }
+    return loadImage(await dataUrlPromise);
+  }
+
   function shouldUseProxy(file, img){
-    const pixels = (img.naturalWidth || img.width || 0) * (img.naturalHeight || img.height || 0);
+    const width = img.naturalWidth || img.width || 0;
+    const height = img.naturalHeight || img.height || 0;
+    const pixels = width * height;
     const mobile = isMobileLayout();
     const fileLimit = mobile ? PROXY_LIMITS.mobileFileBytes : PROXY_LIMITS.fileBytes;
     const pixelLimit = mobile ? PROXY_LIMITS.mobilePixels : PROXY_LIMITS.pixels;
-    return (file?.size || 0) > fileLimit || pixels > pixelLimit || Math.max(img.naturalWidth || 0, img.naturalHeight || 0) > 3000;
+    return (file?.size || 0) > fileLimit || pixels > pixelLimit || Math.max(width,height) > 3000;
   }
 
   function makeImageRecord({id, sourceToken, name, dataUrl, fileSize=0, img, crop}){
     const recordId = id || uid('img');
     const preview = previewImageStore.get(recordId);
     const useProxy = shouldUseProxy({size:fileSize}, img);
+    const sourceWidth = img.naturalWidth || img.width || 1;
+    const sourceHeight = img.naturalHeight || img.height || 1;
     const record = {
       id: recordId, sourceToken:sourceToken || uid('src'), name: name || 'clipboard.png', dataUrl, img,
-      width: img.naturalWidth, height: img.naturalHeight,
-      sourceWidth: img.naturalWidth, sourceHeight: img.naturalHeight,
+      width: sourceWidth, height: sourceHeight,
+      sourceWidth, sourceHeight,
       fileSize,
       useProxy,
-      proxyStatus: useProxy ? (preview?.dataUrl ? 'ready' : 'queued') : 'none',
+      proxyStatus: useProxy ? (preview?.img ? 'ready' : 'queued') : 'none',
       previewDataUrl: preview?.dataUrl || '',
       previewImg: preview?.img || null,
       previewWidth: preview?.width || 0,
@@ -1086,25 +1105,43 @@
     setTimeout(processPreviewProxyQueue, 0);
   }
 
-  async function processPreviewProxyQueue(){
-    if(previewProxyBusy) return;
-    const im = previewProxyQueue.shift();
-    if(!im) return;
-    previewProxyBusy = true;
-    im.proxyStatus = 'building';
-    renderProps();
-    requestRender();
-    try{
-      await new Promise(resolve => setTimeout(resolve, 0));
-      await createPreviewProxy(im);
-      im.proxyStatus = 'ready';
-    }catch(e){
-      im.proxyStatus = 'error';
-    }finally{
-      previewProxyBusy = false;
-      renderProps();
-      requestRender();
-      if(previewProxyQueue.length) setTimeout(processPreviewProxyQueue, 0);
+  function previewProxyConcurrency(){
+    return isMobileLayout() ? 1 : 2;
+  }
+
+  function syncImagePreviewDom(im){
+    const index = state.images.indexOf(im);
+    if(index < 0) return;
+    const item = props.querySelector(`[data-select-image="${index}"]`);
+    if(!item) return;
+    item.dataset.proxyStatus = im.proxyStatus || 'none';
+    const thumb = item.querySelector('.thumb');
+    if(thumb && im.previewDataUrl) thumb.src = im.previewDataUrl;
+  }
+
+  function processPreviewProxyQueue(){
+    const concurrency = previewProxyConcurrency();
+    while(previewProxyWorkers < concurrency && previewProxyQueue.length){
+      const im = previewProxyQueue.shift();
+      if(!im || im.proxyStatus === 'ready' || im.proxyStatus === 'building') continue;
+      previewProxyWorkers++;
+      im.proxyStatus = 'building';
+      Promise.resolve().then(() => createPreviewProxy(im)).then(() => {
+        if(!state.images.includes(im)){
+          im.previewImg?.close?.();
+          previewImageStore.delete(im.id);
+          return;
+        }
+        im.proxyStatus = im.previewImg ? 'ready' : 'none';
+      }).catch(() => {
+        im.proxyStatus = 'error';
+      }).finally(() => {
+        previewProxyWorkers--;
+        syncImagePreviewDom(im);
+        miniMapPaintSignature = '';
+        requestRender();
+        setTimeout(processPreviewProxyQueue, 0);
+      });
     }
   }
 
@@ -1118,21 +1155,30 @@
     }
     const w = Math.max(1, Math.round(im.width * scale));
     const h = Math.max(1, Math.round(im.height * scale));
-    const canvasEl = document.createElement('canvas');
-    canvasEl.width = w;
-    canvasEl.height = h;
-    const c = canvasEl.getContext('2d');
-    c.imageSmoothingEnabled = true;
-    c.imageSmoothingQuality = 'high';
-    let previewSource = im.img;
+    let previewSource = null;
     if(typeof createImageBitmap === 'function'){
       try{ previewSource = await createImageBitmap(im.img,{resizeWidth:w,resizeHeight:h,resizeQuality:'high'}); }catch(e){}
     }
-    c.drawImage(previewSource, 0, 0, w, h);
-    if(previewSource !== im.img) previewSource.close?.();
-    const blob = await new Promise(resolve => canvasEl.toBlob(resolve, 'image/webp', 0.9));
-    im.previewDataUrl = blob ? await fileToDataUrl(blob) : canvasEl.toDataURL('image/png');
-    im.previewImg = await loadImage(im.previewDataUrl);
+    if(!previewSource){
+      const canvasEl = document.createElement('canvas');
+      canvasEl.width = w;
+      canvasEl.height = h;
+      const c = canvasEl.getContext('2d');
+      c.imageSmoothingEnabled = true;
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(im.img, 0, 0, w, h);
+      previewSource = canvasEl;
+    }
+    const thumbScale = Math.min(1, IMPORT_PIPELINE.thumbnailMaxSide / Math.max(w,h));
+    const thumb = document.createElement('canvas');
+    thumb.width = Math.max(1,Math.round(w*thumbScale));
+    thumb.height = Math.max(1,Math.round(h*thumbScale));
+    const tc = thumb.getContext('2d');
+    tc.imageSmoothingEnabled = true;
+    tc.imageSmoothingQuality = 'medium';
+    tc.drawImage(previewSource,0,0,thumb.width,thumb.height);
+    im.previewDataUrl = thumb.toDataURL('image/webp', 0.78);
+    im.previewImg = previewSource;
     im.previewWidth = w;
     im.previewHeight = h;
     im.previewScaleX = w / Math.max(1, im.width);
@@ -1166,6 +1212,17 @@
     tileCache.clear();
     tileQueue.length = 0;
     tilePending.clear();
+  }
+
+  function releaseImageRenderResources(imageId){
+    if(!imageId) return;
+    const stored = imageElementStore.get(imageId);
+    stored?.img?.close?.();
+    imageElementStore.delete(imageId);
+    const preview = previewImageStore.get(imageId);
+    preview?.img?.close?.();
+    previewImageStore.delete(imageId);
+    previewProxyQueue = previewProxyQueue.filter(image => image?.id !== imageId);
   }
 
   function enforceTileCacheBudget(){
@@ -1232,30 +1289,66 @@
     }
   }
 
+  async function readImageFileRecord(file){
+    const dataUrlPromise = fileToDataUrl(file);
+    const [dataUrl,img] = await Promise.all([dataUrlPromise, decodeImageFile(file,dataUrlPromise)]);
+    return makeImageRecord({name:file.name || 'clipboard.png', dataUrl, fileSize:file.size || 0, img});
+  }
+
   async function addFiles(files){
     const list = Array.from(files).filter(f => f.type.startsWith('image/'));
     if(!list.length){ toast('没有找到图片文件'); return; }
     if(state.mode === 'canvasCrop' && hasCanvasCrop()) await commitCanvasCrop();
     pushHistory();
-    for(const file of list){
-      const dataUrl = await fileToDataUrl(file);
-      const img = await loadImage(dataUrl);
-      const record = makeImageRecord({name:file.name || 'clipboard.png', dataUrl, fileSize:file.size || 0, img});
-      state.images.push(record);
-      if(record.useProxy) schedulePreviewProxy(record);
-    }
+    const importViewportRevision = viewportInteractionRevision;
+    const records = new Array(list.length);
+    let cursor = 0;
+    let committed = 0;
+    let addedCount = 0;
+    let failedCount = 0;
+    let firstCommitted = false;
+    const commitReady = () => {
+      let changed = false;
+      while(committed < records.length && records[committed] !== undefined){
+        const record = records[committed++];
+        if(record?.failed){ failedCount++; continue; }
+        state.images.push(record);
+        addedCount++;
+        if(record.useProxy) schedulePreviewProxy(record);
+        changed = true;
+      }
+      if(!changed) return;
+      syncSeams(false);
+      if(!state.selected && state.images.length) state.selected = {type:'image',index:0};
+      if(!firstCommitted){
+        firstCommitted = true;
+        fitToView(false);
+        renderProps();
+      } else requestRender();
+    };
+    const worker = async () => {
+      while(cursor < list.length){
+        const index = cursor++;
+        try{ records[index] = await readImageFileRecord(list[index]); }
+        catch(error){ records[index] = {failed:true}; }
+        commitReady();
+      }
+    };
+    const concurrency = Math.min(list.length, isMobileLayout() ? IMPORT_PIPELINE.mobileConcurrency : IMPORT_PIPELINE.desktopConcurrency);
+    await Promise.all(Array.from({length:concurrency}, () => worker()));
+    commitReady();
     state.exportQualityAuto = true;
-    syncSeams(true);
+    syncSeams(false);
     if(state.autoStitchEnabled && state.images.length > 1){
       state.orientation = inferAutoOrientation(state.images);
       syncSeams(true);
       autoAllSeams();
     }
-    if(!state.selected && state.images.length) state.selected = { type: 'image', index: 0 };
-    fitToView(false);
+    if(viewportInteractionRevision === importViewportRevision) fitToView(false);
+    else clampPanToLayout(computeLayout(true));
     renderProps();
     requestRender();
-    toast(`已添加 ${list.length} 张图片${state.images.some(im => im.proxyStatus === 'queued' || im.proxyStatus === 'building') ? '，优化预览中' : ''}`);
+    toast(failedCount ? `已添加 ${addedCount} 张图片，${failedCount} 张失败` : `已添加 ${addedCount} 张图片`);
   }
 
   function shouldPasteAsAnnotation(){
@@ -1566,10 +1659,14 @@
   function setCanvasSize(){
     const dpr = window.devicePixelRatio || 1;
     const rect = stageWrap.getBoundingClientRect();
-    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-    canvas.style.width = rect.width + 'px';
-    canvas.style.height = rect.height + 'px';
+    const width = Math.max(1, Math.floor(rect.width * dpr));
+    const height = Math.max(1, Math.floor(rect.height * dpr));
+    if(canvas.width !== width || canvas.height !== height){
+      canvas.width = width;
+      canvas.height = height;
+    }
+    if(canvas.style.width !== rect.width + 'px') canvas.style.width = rect.width + 'px';
+    if(canvas.style.height !== rect.height + 'px') canvas.style.height = rect.height + 'px';
     ctx.setTransform(dpr,0,0,dpr,0,0);
   }
 
@@ -1621,16 +1718,6 @@
     })[state.mode] || '拼接';
   }
 
-  function previewStatusLabel(){
-    const counts = state.images.reduce((acc, im) => {
-      acc[im.proxyStatus || 'none'] = (acc[im.proxyStatus || 'none'] || 0) + 1;
-      return acc;
-    }, {});
-    if(counts.building || counts.queued) return '优化中';
-    if(counts.ready) return `${counts.ready} 张预览`;
-    return '原图';
-  }
-
   function renderMobileInfoContent(layout=null){
     if(!mobileInfoText) return;
     const finalLayout = layout || (state.images.length ? computeLayout(false) : null);
@@ -1641,8 +1728,7 @@
       ['方向', state.orientation === 'vertical' ? '纵向' : '横向'],
       ['图片', `${state.images.length} 张`],
       ['输出', output],
-      ['缩放', `${Math.round(state.zoom * 100)}%`],
-      ['预览', state.images.length ? previewStatusLabel() : '未开始']
+      ['缩放', `${Math.round(state.zoom * 100)}%`]
     ];
     mobileInfoText.innerHTML = `<div class="info-title">信息</div>${rows.map(([k,v]) => `<div class="info-row"><span>${escapeHtml(k)}</span><span>${escapeHtml(v)}</span></div>`).join('')}`;
   }
@@ -1880,15 +1966,37 @@
     miniMap.style.width = mmW + 'px';
     miniMapCanvas.style.width = mmW + 'px';
     miniMapCanvas.style.height = mmH + 'px';
-    miniMapCanvas.width = Math.max(1, Math.floor(mmW * dpr));
-    miniMapCanvas.height = Math.max(1, Math.floor(mmH * dpr));
-    const mc = miniMapCanvas.getContext('2d');
-    mc.setTransform(dpr,0,0,dpr,0,0);
-    mc.clearRect(0,0,mmW,mmH);
-    mc.save();
-    mc.scale(mmW / Math.max(1, layout.fullWidth), mmH / Math.max(1, layout.fullHeight));
-    drawComposition(mc, layout, false, true);
-    mc.restore();
+    const pixelWidth = Math.max(1, Math.floor(mmW * dpr));
+    const pixelHeight = Math.max(1, Math.floor(mmH * dpr));
+    const resized = miniMapCanvas.width !== pixelWidth || miniMapCanvas.height !== pixelHeight;
+    if(resized){
+      miniMapCanvas.width = pixelWidth;
+      miniMapCanvas.height = pixelHeight;
+    }
+    const paintSignature = [
+      Math.round(layout.fullWidth), Math.round(layout.fullHeight), state.orientation, state.canvasBackground,
+      ...layout.items.map(item => `${item.img.id}:${item.img.proxyStatus}:${Math.round(item.sx)},${Math.round(item.sy)},${Math.round(item.sw)},${Math.round(item.sh)},${Math.round(item.dx)},${Math.round(item.dy)},${Math.round(item.dw)},${Math.round(item.dh)}`),
+      ...layout.dividers.map(item => `${item.index}:${Math.round(item.x)},${Math.round(item.y)},${Math.round(item.w)},${Math.round(item.h)}`),
+      ...state.annotations.map(annotation => {
+        const points = annotation.points || [];
+        const last = points[points.length-1] || {};
+        return `${annotation.id}:${annotation.type}:${annotation.x},${annotation.y},${annotation.w},${annotation.h},${annotation.rotation},${annotation.color},${annotation.fillColor},${annotation.opacity},${annotation.text},${points.length},${last.x},${last.y}`;
+      })
+    ].join('|');
+    const now = performance.now ? performance.now() : Date.now();
+    const modelDragging = !!(drag && drag.type !== 'pan' && drag.type !== 'seamLoupe');
+    const shouldPaint = resized || paintSignature !== miniMapPaintSignature;
+    if(shouldPaint && (!modelDragging || now - miniMapPaintAt >= 120)){
+      const mc = miniMapCanvas.getContext('2d');
+      mc.setTransform(dpr,0,0,dpr,0,0);
+      mc.clearRect(0,0,mmW,mmH);
+      mc.save();
+      mc.scale(mmW / Math.max(1, layout.fullWidth), mmH / Math.max(1, layout.fullHeight));
+      drawComposition(mc, layout, false, true);
+      mc.restore();
+      miniMapPaintSignature = paintSignature;
+      miniMapPaintAt = now;
+    }
 
     const vw = visibleWorldRect();
     const sx = mmW / Math.max(1, layout.fullWidth);
@@ -1918,7 +2026,11 @@
     if(!withUncroppedCanvas){ c.translate(-crop.left, -crop.top); }
     c.fillStyle = state.canvasBackground || '#ffffff';
     c.fillRect(0,0,layout.fullWidth,layout.fullHeight);
+    const visible = !exportMode && c === ctx ? visibleWorldRect() : null;
     for(const item of layout.items){
+      const visibleDx = item.dx - (withUncroppedCanvas ? 0 : crop.left);
+      const visibleDy = item.dy - (withUncroppedCanvas ? 0 : crop.top);
+      if(visible && (visibleDx + item.dw <= visible.x || visibleDy + item.dh <= visible.y || visibleDx >= visible.x + visible.w || visibleDy >= visible.y + visible.h)) continue;
       drawImageItem(c, item, exportMode);
     }
     for(const dv of layout.dividers){
@@ -1973,7 +2085,11 @@
     const scaleX = item.dw / Math.max(1,item.sw);
     const scaleY = item.dh / Math.max(1,item.sh);
     const dpr = window.devicePixelRatio || 1;
-    const level = chooseTileLevel(Math.max(scaleX,scaleY) * state.zoom * dpr);
+    const screenScale = Math.max(scaleX,scaleY) * state.zoom * dpr;
+    const previewScale = Math.min(im.previewScaleX || 0, im.previewScaleY || 0);
+    if(im.previewImg && previewScale > 0 && screenScale <= previewScale * 1.08) return;
+    if(!im.previewImg && (im.proxyStatus === 'queued' || im.proxyStatus === 'building')) return;
+    const level = chooseTileLevel(screenScale);
     const {tileSize} = tileRenderSettings();
     const sourceTile = tileSize * level;
     const prefetch = TILE_RENDER.prefetchTiles;
@@ -5341,6 +5457,7 @@ if(a.type === 'cutout'){
 
   function onPointerDown(e){
     if(e.button !== undefined && e.button !== 0) return;
+    if(state.images.length) viewportInteractionRevision++;
     stage.setPointerCapture?.(e.pointerId);
     const p = getPointer(e);
     if(e.pointerType === 'touch'){
@@ -5605,7 +5722,7 @@ if(a.type === 'cutout'){
         if(drag.edge==='top'){ region.y=clamp(point.y,0,bottom-1); region.h=bottom-region.y; }
         if(drag.edge==='bottom') region.h=clamp(point.y-drag.region.y,1,im.height-drag.region.y);
       }
-      renderProps(); requestRender(); return;
+      requestRender(); return;
     }
     if(drag.type === 'marqueeCreate'){
       if(drag.shape === 'free'){
@@ -5679,7 +5796,7 @@ if(a.type === 'cutout'){
         }
         state.subtitleRegion.yRatio = clamp(state.subtitleRegion.yRatio, 0, 1 - state.subtitleRegion.heightRatio);
       }
-      renderProps(); requestRender(); return;
+      requestRender(); return;
     }
     if(drag.type === 'canvasCrop'){
       drag.loupeFocus = (drag.edge === 'top' || drag.edge === 'bottom') ? w.x : w.y;
@@ -5711,7 +5828,7 @@ if(a.type === 'cutout'){
         const screenEdge = startEdge * z + drag.pan.y;
         state.pan.y = screenEdge - (layout.fullHeight - c.bottom) * z;
       }
-      renderProps(); requestRender(); return;
+      requestRender(); return;
     }
     if(drag.type === 'imageCrop'){
       drag.loupeFocus = (drag.edge === 'top' || drag.edge === 'bottom') ? w.x : w.y;
@@ -5745,7 +5862,7 @@ if(a.type === 'cutout'){
           state.pan.y = screenEdge - (nb.y + nb.h) * z;
         }
       }
-      renderProps(); requestRender(); return;
+      requestRender(); return;
     }
     if(drag.type === 'toolCreate'){
       const a = state.annotations[drag.index];
@@ -5778,12 +5895,12 @@ if(a.type === 'cutout'){
       const delta = lockDragAxis(w.x-drag.start.x, w.y-drag.start.y, e.shiftKey);
       a.x = Math.round(drag.ann.x + delta.dx);
       a.y = Math.round(drag.ann.y + delta.dy);
-      renderProps(); requestRender(); return;
+      requestRender(); return;
     }
     if(drag.type === 'annotationResize'){
       const a = state.annotations[drag.index];
       resizeAnnotationFromHandle(a, drag.ann, drag.handle || 'se', w, e.shiftKey);
-      renderProps(); requestRender(); return;
+      requestRender(); return;
     }
     if(drag.type === 'annotationLineStart'){
       const a = state.annotations[drag.index];
@@ -5794,7 +5911,7 @@ if(a.type === 'cutout'){
       a.y = Math.round(end.y + delta.dy);
       a.w = Math.round(end.x - a.x);
       a.h = Math.round(end.y - a.y);
-      renderProps(); requestRender(); return;
+      requestRender(); return;
     }
     if(drag.type === 'annotationLineEnd'){
       const a = state.annotations[drag.index];
@@ -5802,7 +5919,7 @@ if(a.type === 'cutout'){
       if(e.shiftKey) delta = snapVectorToAngle(delta.dx, delta.dy, 45);
       a.w = Math.round(delta.dx);
       a.h = Math.round(delta.dy);
-      renderProps(); requestRender(); return;
+      requestRender(); return;
     }
     // Rotate around the same visual frame center used by the blue dashed selection box.
     if(drag.type === 'annotationRotate'){
@@ -5811,7 +5928,7 @@ if(a.type === 'cutout'){
       let deg = drag.rotation + (ang - drag.startAngle) * 180 / Math.PI;
       deg = ((deg % 360) + 360) % 360;
       a.rotation = Math.round(deg);
-      renderProps(); requestRender(); return;
+      requestRender(); return;
     }
     if(['seamBefore','seamAfter','seamCenter'].includes(drag.type)){
       const s = state.seams[drag.index];
@@ -5830,7 +5947,7 @@ if(a.type === 'cutout'){
         s.beforeCrop = clamp(drag.before + d, 0, maxBefore);
       }
       keepSeamAnchor(drag);
-      renderProps(); requestRender(); return;
+      requestRender(); return;
     }
   }
 
@@ -5907,7 +6024,10 @@ if(a.type === 'cutout'){
       renderProps();
       requestRender();
     }
-    if(finished && ['canvasCrop','imageCrop','cutLine'].includes(finished.type)) requestRender();
+    if(finished && ['extractCreate','extractMove','extractResize','subtitleMove','subtitleEdge','canvasCrop','imageCrop','cutLine','seamBefore','seamAfter','seamCenter'].includes(finished.type)){
+      renderProps();
+      requestRender();
+    }
     if(finished?.type === 'annotationMove' && isMobileLayout() && !finished.moved && finished.wasSelected && !finished.createdByAlt){
       toggleSelectedAnnotationProperties(!finished.propertiesWereOpen);
     }
@@ -5959,6 +6079,7 @@ if(a.type === 'cutout'){
 
   function onWheel(e){
     if(!state.images.length) return;
+    viewportInteractionRevision++;
     if(e.ctrlKey || e.metaKey){
       e.preventDefault();
       const rect = stageWrap.getBoundingClientRect();
@@ -6002,9 +6123,9 @@ if(a.type === 'cutout'){
 
   function imageListCard(){
     return `<div class="prop-card"><div class="image-list">${state.images.map((im,i)=>`
-      <div class="image-item ${state.selected?.type==='image'&&state.selected.index===i?'selected':''}" data-select-image="${i}">
+      <div class="image-item ${state.selected?.type==='image'&&state.selected.index===i?'selected':''}" data-select-image="${i}" data-proxy-status="${im.proxyStatus || 'none'}">
         <img class="thumb" src="${thumbSrc(im)}" alt="">
-        <div><div class="image-name">${escapeHtml(im.name)}</div><div class="image-meta">${im.width}×${im.height}px${proxyText(im)}</div></div>
+        <div><div class="image-name">${escapeHtml(im.name)}</div><div class="image-meta">${im.width}×${im.height}px</div></div>
         <div class="tiny-actions">
           <button title="上移" aria-label="上移" data-move-up="${i}">${icon('arrow-up')}</button>
           <button title="下移" aria-label="下移" data-move-down="${i}">${icon('arrow-down')}</button>
@@ -6015,13 +6136,6 @@ if(a.type === 'cutout'){
 
   function thumbSrc(im){
     return im.previewDataUrl || im.dataUrl;
-  }
-
-  function proxyText(im){
-    if(im.proxyStatus === 'queued') return ' · 排队';
-    if(im.proxyStatus === 'building') return ' · 优化中';
-    if(im.proxyStatus === 'ready') return ' · 预览';
-    return '';
   }
 
   function stitchActionButtons(){
@@ -6425,6 +6539,7 @@ if(a.type === 'cutout'){
     pushHistory();
     const removedId = state.images[i]?.id;
     state.images.splice(i,1);
+    releaseImageRenderResources(removedId);
     if(removedId) state.extractRegions = (state.extractRegions || []).filter(region => region.imageId !== removedId);
     clearTileCache();
     syncSeams(true);
@@ -7649,6 +7764,7 @@ if(a.type === 'cutout'){
     if(!confirm('确定清空当前图片和编辑参数吗？')) return;
     pushHistory();
     closeInlineTextEditor(false);
+    state.images.forEach(image => releaseImageRenderResources(image.id));
     state.images=[]; state.seams=[]; state.annotations=[]; state.extractRegions=[]; state.selected=null; state.selectionDraft=null; state.pixelClipboard=null; state.canvasCrop={top:0,right:0,bottom:0,left:0}; state.canvasPadding={top:0,right:0,bottom:0,left:0}; state.canvasBackground='#ffffff';
     patchImageCache.clear();
     clearTileCache();
@@ -7741,6 +7857,7 @@ if(a.type === 'cutout'){
 
   function beginMiniMapNav(e){
     if(!state.images.length) return;
+    viewportInteractionRevision++;
     e.preventDefault(); e.stopPropagation();
     const w = miniMapPointToWorld(e);
     setViewportCenter(w.x, w.y);
@@ -7748,6 +7865,7 @@ if(a.type === 'cutout'){
   }
   function beginVScroll(e){
     if(!state.images.length) return;
+    viewportInteractionRevision++;
     e.preventDefault(); e.stopPropagation();
     vScroll.classList.add('dragging');
     const r = vScroll.getBoundingClientRect();
@@ -7759,6 +7877,7 @@ if(a.type === 'cutout'){
   }
   function beginHScroll(e){
     if(!state.images.length) return;
+    viewportInteractionRevision++;
     e.preventDefault(); e.stopPropagation();
     hScroll.classList.add('dragging');
     const r = hScroll.getBoundingClientRect();
@@ -7880,7 +7999,7 @@ if(a.type === 'cutout'){
     applyExportPixelPreset(Math.round(mmW/25.4*dpi),Math.round(mmH/25.4*dpi),'cover');
   });
   $('#exportDirectBtn')?.addEventListener('click', directExportCurrent);
-  $('#fitBtn').addEventListener('click', () => fitToView());
+  $('#fitBtn').addEventListener('click', () => { viewportInteractionRevision++; fitToView(); });
   $('#undoBtn').addEventListener('click', undo);
   $('#redoBtn').addEventListener('click', redo);
   $('#clearBtn').addEventListener('click', clearAll);

@@ -2,7 +2,7 @@
 
 LongShotStitch 是一个网页版本的长截图拼接与裁剪工具。
 
-当前版本：v2.0.4（本地开发版，未推送）
+当前版本：v2.0.5（本地开发版，未推送）
 
 这个工具的想法参考了 Picsew。换到安卓手机之后，我发现安卓上很难找到一款能媲美 Picsew 的长截图拼接工具，于是仿照它的核心体验做了一个网页版本。它不依赖某个特定手机系统，只要设备有浏览器，就可以在手机、平板、电脑上使用。
 
@@ -18,6 +18,17 @@ LongShotStitch 是一个网页版本的长截图拼接与裁剪工具。
 - 将单张图片切成多页、横向/纵向多分或九宫格
 - 在不同设备之间保持一致的使用方式
 - 不想安装 App，只想打开网页直接处理图片
+
+## v2.0.5 更新
+
+- 多张大图改为渐进式导入：首张完成后即可操作，桌面最多两路并行，手机保持一路以控制峰值内存。
+- 图片文件读取与浏览器解码并行；编辑预览直接保留降采样位图，不再重复编码、Base64 转换和二次解码。
+- 主画布跳过视口外图片，尺寸未变化时不重建画布；小地图缓存内容，平移和缩放只更新视口框。
+- 预览清晰度足够时不生成高清瓦片；放大后仍按需读取 512/1024px 原图瓦片，高清导出继续使用原图。
+- 预处理完全转入后台，界面不再显示排队、优化中或预览状态；删除和清空会释放已解码位图资源。
+- 增加真实大图性能基准，覆盖纵向/横向拼接、平移、缩放、拼接线和分割线拖动，以及桌面/手机视口。
+
+本机 20 张、218.3MB JPEG 压力测试中，首张约 1 秒可编辑、全部约 5.4 秒完成；交互采样未出现超过 50ms 的长任务。完整范围见 `docs/v2.0.5修改记录.md` 与 `docs/测试规则.md`。
 
 ## v2.0.4 更新
 
@@ -218,6 +229,7 @@ python tests/browser_mobile_annotation_check.py
 python tests/browser_annotation_matrix_check.py
 python tests/browser_desktop_annotation_check.py
 python tests/browser_large_image_history_check.py
+python tests/browser_real_large_image_performance_check.py --all
 python tests/browser_combination_workflows_check.py
 python tests/browser_seam_loupe_check.py
 python tests/browser_crop_loupe_check.py

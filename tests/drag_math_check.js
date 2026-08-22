@@ -139,7 +139,7 @@ if (!html.includes("orientation:vertical?'vertical':'horizontal'")) {
   throw new Error('precision loupe orientation must follow the dragged edge instead of the stitch direction');
 }
 
-if (!html.includes("['canvasCrop','imageCrop','cutLine'].includes(finished.type)")) {
+if (!html.includes("'canvasCrop','imageCrop','cutLine','seamBefore','seamAfter','seamCenter'].includes(finished.type)")) {
   throw new Error('crop and cut loupes must request a clean frame immediately after pointer release');
 }
 

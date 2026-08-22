@@ -47,7 +47,7 @@ with sync_playwright() as playwright:
     page = context.new_page()
     page.set_content((ROOT / 'LongShotStitch.html').read_text(encoding='utf-8'), wait_until='load')
     page.locator('#fileInput').set_input_files(str(SAMPLE))
-    page.wait_for_function("document.querySelector('.image-meta')?.textContent.includes('预览')", timeout=15000)
+    page.wait_for_function("document.querySelector('[data-proxy-status]')?.dataset.proxyStatus === 'ready'", timeout=15000)
     check('900×7000' in page.locator('.image-meta').inner_text(), 'long image dimensions missing')
 
     page.evaluate("""() => {
@@ -142,6 +142,17 @@ with sync_playwright() as playwright:
     }""")
     page.wait_for_function('window.__tileCreateCount > 0', timeout=15000)
     check('缩放 4' in page.locator('#statusbar').inner_text(), 'zoom did not reach the detailed tile range')
+
+    page.once('dialog', lambda dialog: dialog.accept())
+    page.locator('#clearBtn').click()
+    page.wait_for_function("document.querySelectorAll('[data-select-image]').length === 0")
+    page.locator('#undoBtn').click()
+    page.wait_for_function("document.querySelectorAll('[data-select-image]').length === 1", timeout=15000)
+    check('900×7000' in page.locator('.image-meta').inner_text(), 'undo after resource release did not restore the image')
+    page.locator('#redoBtn').click()
+    page.wait_for_function("document.querySelectorAll('[data-select-image]').length === 0")
+    page.locator('#undoBtn').click()
+    page.wait_for_function("document.querySelectorAll('[data-select-image]').length === 1", timeout=15000)
 
     page.set_viewport_size({'width': 390, 'height': 844})
     page.wait_for_timeout(300)
