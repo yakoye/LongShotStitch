@@ -1288,6 +1288,51 @@
     return true;
   }
 
+  function clipboardFileName(type, index=0){
+    const ext = ({'image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','image/svg+xml':'svg'})[type] || 'png';
+    return `clipboard${index ? `-${index+1}` : ''}.${ext}`;
+  }
+
+  async function clipboardSourceToFile(source, index=0){
+    if(typeof source !== 'string' || !source.trim()) return null;
+    const value = source.trim();
+    if(!/^data:image\//i.test(value) && !/^https?:\/\//i.test(value)) return null;
+    try{
+      const response = await fetch(value);
+      if(!response.ok && !value.startsWith('data:')) return null;
+      const blob = await response.blob();
+      if(!blob.type?.startsWith('image/')) return null;
+      return new File([blob], clipboardFileName(blob.type,index), {type:blob.type});
+    }catch(e){
+      console.warn('Clipboard embedded image read failed', e);
+      return null;
+    }
+  }
+
+  async function extractClipboardFallbackImages(item, seenSources){
+    const files = [];
+    if(item.types.includes('text/html')){
+      const html = await (await item.getType('text/html')).text();
+      const doc = new DOMParser().parseFromString(html,'text/html');
+      for(const node of [...doc.querySelectorAll('img[src]')].slice(0,20)){
+        const source = node.getAttribute('src') || '';
+        if(seenSources.has(source)) continue;
+        seenSources.add(source);
+        const file = await clipboardSourceToFile(source,files.length);
+        if(file) files.push(file);
+      }
+    }
+    if(!files.length && item.types.includes('text/plain')){
+      const text = await (await item.getType('text/plain')).text();
+      if(!seenSources.has(text)){
+        seenSources.add(text);
+        const file = await clipboardSourceToFile(text,0);
+        if(file) files.push(file);
+      }
+    }
+    return files;
+  }
+
   async function addClipboardImages(){
     if(clipboardReadPending) return;
     clipboardReadPending = true;
@@ -1295,16 +1340,24 @@
       if(!navigator.clipboard?.read) throw new DOMException('Clipboard read is unavailable', 'NotSupportedError');
       const items = await navigator.clipboard.read();
       const files = [];
+      const formats = new Set();
+      const seenSources = new Set();
       for(const item of items){
         for(const type of item.types){
+          formats.add(type);
           if(type.startsWith('image/')){
             const blob = await item.getType(type);
-            files.push(new File([blob], 'clipboard.png', { type }));
+            files.push(new File([blob], clipboardFileName(type,files.length), {type}));
           }
         }
+        if(!files.length) files.push(...await extractClipboardFallbackImages(item,seenSources));
       }
       if(files.length) await routePastedImages(files);
-      else toast('剪贴板里没有图片。也可以直接 Ctrl+V 粘贴。');
+      else {
+        const exposed = [...formats].slice(0,3).join(', ') || '无可读格式';
+        console.info('Clipboard contains no web-readable image', {formats:[...formats]});
+        toast(`浏览器只读到 ${exposed}，请按 Ctrl+V`);
+      }
     }catch(e){
       console.warn('Clipboard image read failed', e);
       if(e?.name === 'NotAllowedError' || e?.name === 'SecurityError') toast('请允许读取剪贴板，或按 Ctrl+V');

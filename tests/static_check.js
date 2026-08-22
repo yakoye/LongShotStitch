@@ -201,6 +201,9 @@ const emptyDropRequired = [
   "if(button?.id === 'pasteEmpty')",
   'clipboardReadPending',
   'navigator.clipboard?.read',
+  'extractClipboardFallbackImages',
+  'clipboardSourceToFile',
+  '浏览器只读到 ${exposed}',
   '.sidebar{grid-row:2;grid-column:1;min-width:0;min-height:0;overflow:hidden',
   'dropHint.focus({preventScroll:true})'
 ];

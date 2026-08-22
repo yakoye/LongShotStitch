@@ -39,6 +39,24 @@ def write_png_clipboard(page, color: str) -> None:
     )
 
 
+def write_html_image_clipboard(page, color: str) -> None:
+    page.evaluate(
+        """async color => {
+          const canvas=document.createElement('canvas');
+          canvas.width=80; canvas.height=64;
+          const c=canvas.getContext('2d');
+          c.fillStyle=color; c.fillRect(0,0,80,64);
+          const source=canvas.toDataURL('image/png');
+          const html=`<p>clipboard image</p><img src="${source}">`;
+          await navigator.clipboard.write([new ClipboardItem({
+            'text/html':new Blob([html],{type:'text/html'}),
+            'text/plain':new Blob(['clipboard image'],{type:'text/plain'})
+          })]);
+        }""",
+        color,
+    )
+
+
 handler = functools.partial(QuietHandler, directory=str(ROOT))
 server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
 thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -67,7 +85,12 @@ try:
         page.keyboard.press('Control+V')
         page.wait_for_function("document.querySelectorAll('[data-select-image]').length === 3", timeout=5000)
 
-        check('3 张图' in page.locator('#statusbar').inner_text(), 'clipboard routes did not import all three images')
+        write_html_image_clipboard(page, '#7c3aed')
+        page.locator('#fileMenuBtn').click()
+        page.locator('[data-mobile-file="paste"]').click()
+        page.wait_for_function("document.querySelectorAll('[data-select-image]').length === 4", timeout=5000)
+
+        check('4 张图' in page.locator('#statusbar').inner_text(), 'clipboard routes did not import all four images')
         browser.close()
 finally:
     server.shutdown()
