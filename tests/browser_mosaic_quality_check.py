@@ -17,7 +17,7 @@ ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'mosaic-quality-base.png'
 PREVIEW = ARTIFACT_DIR / 'mosaic-quality-preview.png'
 EXPORTED = ARTIFACT_DIR / 'mosaic-quality-export.png'
-BRUSH_UI = ARTIFACT_DIR / 'mosaic-brush-properties-v2.0.11.png'
+BRUSH_UI = ARTIFACT_DIR / 'mosaic-brush-properties-v2.0.12.png'
 HTML = (ROOT / 'LongShotStitch.html').read_text(encoding='utf-8')
 
 

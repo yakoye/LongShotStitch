@@ -1,4 +1,16 @@
-# LongShotStitch v2.0.11 Test Plan
+# LongShotStitch v2.0.12 Test Plan
+
+## v2.0.12 手机全功能与导出回归
+
+- 在 `360×800`、`390×844`、`430×932` 三档触控视口检查顶部九个操作按钮、主分类、底栏和画布均在屏幕内，页面不得产生横向溢出。
+- 拼接、裁切和标注底栏均可操作；标注工具允许单行横向滚动，但任意工具滚入后必须完整可见。
+- 文件、信息、导出、分割、裁剪、摘取及全部标注属性浮层不得越过视口；打开顶层菜单时其它二级菜单自动收起。
+- 裁剪比例菜单必须位于画布命中层上方，`1:1` 等选项可直接点击，不得被 Canvas 拦截。
+- 纵向/横向单指拖动保持轴锁定；三档视口双指放大均生效，点击适合窗口恢复原始适配比例。
+- 手机端实际下载 PNG、JPEG、WebP、SVG，校验文件编码和最终尺寸；PNG/SVG 不显示质量，JPEG/WebP 显示质量。
+- JPEG/WebP 的 50% 和 100% 质量必须生成不同体积；低质量文件应小于最高质量文件。
+- 分割 2×2 输出四张图并稳定命名为 `_01_01`、`_01_02`、`_02_01`、`_02_02`；比例裁剪输出单图；摘取输出拼接后的单图。
+- 自动检查：`python tests/browser_mobile_regression_check.py`、`python tests/browser_mobile_export_check.py`、`python tests/browser_real_large_image_performance_check.py --all --mobile`，并执行全部既有检查。
 
 ## v2.0.11 手机标注数字步进器回归
 

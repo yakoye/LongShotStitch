@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.11 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.12 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -280,10 +280,12 @@
       .mobile-mode.active .mi,.mobile-tool-group.active .mi{color:var(--blue)}
       .mobile-cut-controls{justify-content:center}
       .mobile-cut-tool{min-width:64px}
-      .mobile-cut-popover{position:absolute;left:8px;right:8px;bottom:calc(var(--mobilebar) + 8px);z-index:28;display:none;align-items:center;justify-content:center;gap:10px;padding:9px 10px;border:1px solid rgba(203,213,225,.94);border-radius:12px;background:rgba(255,255,255,.98);box-shadow:0 14px 34px rgba(15,23,42,.20);backdrop-filter:blur(18px);overflow-x:auto;white-space:nowrap}
+      .mobile-cut-popover{position:absolute;left:8px;right:8px;bottom:calc(var(--mobilebar) + 8px);z-index:28;display:none;align-items:center;justify-content:center;gap:10px;padding:9px 10px;border:1px solid rgba(203,213,225,.94);border-radius:12px;background:rgba(255,255,255,.98);box-shadow:0 14px 34px rgba(15,23,42,.20);backdrop-filter:blur(18px);overflow:visible;white-space:nowrap}
       .mobile-cut-popover.show{display:flex}
       .mobile-cut-line{display:none;align-items:center;justify-content:center;gap:10px;min-height:36px;white-space:nowrap}
       .mobile-cut-line.active{display:flex}
+      .mobile-split-controls,.mobile-extract-controls{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+      .mobile-split-controls::-webkit-scrollbar,.mobile-extract-controls::-webkit-scrollbar{display:none}
       .mobile-split-unit{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:850;color:#0f172a}
       .mobile-split-unit button,.mobile-ok-btn{width:30px;height:30px;border:1px solid #d9dee7;border-radius:9px;background:#f8fafc;font-size:17px;font-weight:900}
       .mobile-cut-value{min-width:18px;text-align:center;font-weight:900;font-size:16px}
@@ -312,6 +314,7 @@
       .tool-popover .compact-text-input{max-width:142px}
       .tool-popover .tool-hint-card{display:none}
       .mobile-annotation-tools{gap:2px;padding-inline:4px}
+      .toast{left:8px;right:8px;bottom:calc(var(--mobilebar) + 8px);width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;margin-left:auto;padding:9px 11px;font-size:12px;text-align:center}
     }
   </style>
 </head>
@@ -320,7 +323,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.11</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.12</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -701,7 +704,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.0.11';
+  const APP_VERSION = 'v2.0.12';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -837,6 +840,11 @@
     toastEl.classList.add('show');
     clearTimeout(toastEl._t);
     toastEl._t = setTimeout(()=>toastEl.classList.remove('show'), 2200);
+  }
+
+  function dismissToast(){
+    clearTimeout(toastEl._t);
+    toastEl.classList.remove('show');
   }
 
   function showAbout(){
@@ -7271,6 +7279,7 @@ if(a.type === 'cutout'){
   }
 
   function setMobileSection(section){
+    dismissToast();
     state.mobileSection = section;
     state.mobileStitchMenuOpen = false;
     state.mobileCutPopoverOpen = false;
@@ -7299,6 +7308,7 @@ if(a.type === 'cutout'){
   }
 
   function openStitchLineMenu(){
+    dismissToast();
     state.mobileStitchMenuOpen = !state.mobileStitchMenuOpen;
     renderMobileStitchMenu();
   }
@@ -7372,6 +7382,7 @@ if(a.type === 'cutout'){
   }
 
   function setMobileCutSubmode(mode){
+    dismissToast();
     const next = ['crop','extract'].includes(mode) ? mode : 'split';
     const same = state.mobileSection === 'cut' && state.mobileCutSubmode === next;
     state.mobileSection = 'cut';
@@ -7641,6 +7652,16 @@ if(a.type === 'cutout'){
     renderMobileStitchMenu();
     renderMobileCutPopover();
     renderExportMenu();
+  }
+
+  function closeMobileModeMenus(){
+    dismissToast();
+    state.mobileStitchMenuOpen = false;
+    state.mobileCutPopoverOpen = false;
+    state.mobileRatioOpen = false;
+    renderMobileStitchMenu();
+    renderMobileCutPopover();
+    updateModeButtons();
   }
 
   function toggleOrientation(){
@@ -8286,6 +8307,7 @@ if(a.type === 'cutout'){
   function openExportSettings(){
     state.mobileFileOpen = false;
     state.mobileInfoOpen = false;
+    closeMobileModeMenus();
     state.exportMenuOpen = !state.exportMenuOpen;
     if(state.exportMenuOpen) applySmartExportQuality(false);
     updateToolbarButtons();
@@ -8719,10 +8741,10 @@ if(a.type === 'cutout'){
   $('#clearBtn').addEventListener('click', clearAll);
   $('#verticalBtn').addEventListener('click', () => setOrientation('vertical'));
   $('#horizontalBtn').addEventListener('click', () => setOrientation('horizontal'));
-  $('#fileMenuBtn')?.addEventListener('click', e => { e.stopPropagation(); state.exportMenuOpen = false; state.mobileInfoOpen = false; state.mobileFileOpen = !state.mobileFileOpen; updateToolbarButtons(); });
+  $('#fileMenuBtn')?.addEventListener('click', e => { e.stopPropagation(); closeMobileModeMenus(); state.exportMenuOpen = false; state.mobileInfoOpen = false; state.mobileFileOpen = !state.mobileFileOpen; updateToolbarButtons(); });
   $('#mobileClearBtn')?.addEventListener('click', clearAll);
-  $('#mobileFileBtn')?.addEventListener('click', e => { e.stopPropagation(); state.exportMenuOpen = false; state.mobileInfoOpen = false; state.mobileFileOpen = !state.mobileFileOpen; updateToolbarButtons(); });
-  $('#mobileInfoBtn')?.addEventListener('click', e => { e.stopPropagation(); state.mobileFileOpen = false; state.exportMenuOpen = false; state.mobileInfoOpen = !state.mobileInfoOpen; updateToolbarButtons(); });
+  $('#mobileFileBtn')?.addEventListener('click', e => { e.stopPropagation(); closeMobileModeMenus(); state.exportMenuOpen = false; state.mobileInfoOpen = false; state.mobileFileOpen = !state.mobileFileOpen; updateToolbarButtons(); });
+  $('#mobileInfoBtn')?.addEventListener('click', e => { e.stopPropagation(); closeMobileModeMenus(); state.mobileFileOpen = false; state.exportMenuOpen = false; state.mobileInfoOpen = !state.mobileInfoOpen; updateToolbarButtons(); });
   $('#mobileAutoBtn')?.addEventListener('click', () => void toggleAutoStitch());
   $('#mobileDirectionBtn')?.addEventListener('click', toggleOrientation);
   $('#mobileUndoBtn')?.addEventListener('click', undo);
