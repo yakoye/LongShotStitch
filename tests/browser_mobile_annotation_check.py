@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'mobile-test-base.png'
-SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v2.0.1.png'
-PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v2.0.1.png'
+SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v2.0.2.png'
+PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v2.0.2.png'
 
 img = Image.new('RGB', (900, 640), 'white')
 d = ImageDraw.Draw(img)
@@ -96,8 +96,7 @@ with sync_playwright() as p:
     page.mouse.click(text_x, text_y)
     page.wait_for_timeout(140)
     assert_true(page.locator('#toolPopover').is_visible(), 'second tap must open selected-object properties')
-    text_pop = page.locator('#toolPopover').inner_text()
-    assert_true('层' in text_pop, 'selected text did not show its matching properties')
+    assert_true(page.locator('#toolPopover [data-layer-action]').count() == 4, 'selected text did not show layer controls')
     assert_true(page.locator('#toolPopover [data-edit-text]').count() == 1, 'explicit text edit action missing')
     page.screenshot(path=str(PROPERTY_SCREENSHOT), full_page=True)
 

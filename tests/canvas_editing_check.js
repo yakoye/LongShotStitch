@@ -10,7 +10,7 @@ function blockBetween(startToken, endToken) {
 }
 
 const required = [
-  "const APP_VERSION = 'v2.0.1'",
+  "const APP_VERSION = 'v2.0.2'",
   "canvasPadding: { top: 0, right: 0, bottom: 0, left: 0 }",
   "canvasBackground: '#ffffff'",
   "eraserMode:'local'",
