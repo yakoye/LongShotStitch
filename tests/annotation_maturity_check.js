@@ -12,7 +12,7 @@ function blockBetween(startToken, endToken) {
 }
 
 const required = [
-  "const APP_VERSION = 'v2.0.3'",
+  "const APP_VERSION = 'v2.0.4'",
   'snapVectorToAngle',
   'constrainBoxFromStart',
   'applyShiftPenConstraint',
@@ -109,7 +109,7 @@ if (!pointerMoveBlock.includes("drag.type === 'annotationLineStart'") || !pointe
 if (!html.includes('annotationPointsChanged(current, finished.ann)')) {
   throw new Error('free-path resize must participate in undo history');
 }
-if (!html.includes('probe = rotatePointAround') || !html.includes('if(a.rotation || 0){')) {
+if (!html.includes('probe = rotatePointAround') || !html.includes('const objectRotation =')) {
   throw new Error('free paths must support rotated rendering and hit testing');
 }
 

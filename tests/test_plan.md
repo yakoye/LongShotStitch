@@ -1,4 +1,15 @@
-# LongShotStitch v2.0.3 Test Plan
+# LongShotStitch v2.0.4 Test Plan
+
+## v2.0.4 水印布局回归
+
+1. 水印提供单个、规则平铺和随机分布三种布局，默认单个模式保持原有简洁属性。
+2. 规则与随机模式显示数量、角度范围和全部/中央/上半/下半作用区域。
+3. 随机模式额外显示字号范围和随机种子，最小值不得大于最大值。
+4. 相同种子、参数和工程连续两次 PNG 导出的字节哈希必须一致。
+5. 修改种子后随机位置发生变化；恢复原种子后预览像素恢复一致。
+6. 旧工程没有 `layoutMode` 但 `repeatCount > 1` 时按规则平铺绘制。
+7. 手机 390×844 下高级面板不越界，所有字段可在面板内滚动到并操作。
+8. 运行 `node tests/watermark_layout_check.js`、`python tests/browser_watermark_layout_check.py` 和全部标注回归。
 
 ## v2.0.3 选区原位背景回归
 

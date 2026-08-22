@@ -4,7 +4,7 @@ const path = require('path');
 const html = fs.readFileSync(path.resolve(__dirname, '..', 'LongShotStitch.html'), 'utf8');
 
 const required = [
-  "const APP_VERSION = 'v2.0.3'",
+  "const APP_VERSION = 'v2.0.4'",
   'const TILE_RENDER = {',
   'const tileCache = new Map()',
   'const tileQueue = []',

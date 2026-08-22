@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.3 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.4 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -202,6 +202,7 @@
     .selection-custom-color-input{position:fixed;left:-100px;top:-100px;width:1px!important;height:1px!important;min-width:0!important;padding:0!important;border:0!important;clip-path:inset(50%);opacity:0;pointer-events:none;appearance:none}
     .mini-color-input{width:24px!important;height:22px!important;border-radius:6px!important;padding:2px!important;flex:0 0 auto!important}
     .mini-number-input,.tiny-number,.width-number,.compact-text-input{height:var(--ui-control-height)!important;border:1px solid #d9dee7;border-radius:var(--ui-control-radius);background:#fff;padding:0 6px;font-size:12px;line-height:1;min-width:0;color:#111827}.tiny-number{width:48px!important;flex:0 0 auto!important;text-align:center;font-variant-numeric:tabular-nums}.width-number{width:42px!important;flex:0 0 auto!important;text-align:center;font-variant-numeric:tabular-nums}.compact-text-input{width:132px;min-width:88px;max-width:180px;flex:1 1 112px!important}.geometry-inputs{opacity:.9}.object-control-row{gap:4px}.object-control-row .pop-label{margin-right:1px;white-space:nowrap;flex:0 0 auto}.pop-separator{width:1px;height:18px;background:#e5e7eb;flex:0 0 auto;margin:0 1px}.tool-popover .mini-btn{height:var(--ui-control-height);min-width:var(--ui-control-height);padding:0 8px;border-radius:var(--ui-control-radius)}
+    .seed-number{width:72px!important}
     .line-chip{height:24px;min-width:28px;padding:0 4px;border:1px solid #d9dee7;border-radius:7px;background:#fff;display:inline-grid;place-items:center}
     .line-chip.active{background:#111827;border-color:#111827}
     .line-chip.active .line-preview{background:#fff}
@@ -318,7 +319,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.3</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.4</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -686,7 +687,7 @@
   const vThumb = $('#vThumb');
   const hScroll = $('#hScroll');
   const hThumb = $('#hThumb');
-  const APP_VERSION = 'v2.0.3';
+  const APP_VERSION = 'v2.0.4';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -737,7 +738,7 @@
     pixelClipboard: null,
     activeHandle: null,
     toolArmed: null,
-    toolSettings: { group:'select', selectionShape:'rect', selectionFillMode:'transparent', selectionFillColor:'#ffffff', shapeKind:'box', shapeFill:false, color:'#ef4444', fillColor:'#fee2e2', lineWidth:4, opacity:1, penKind:'pen', penColor:'#ef4444', penWidth:4, highlightWidth:18, arrowKind:'arrow', textValue:'', textColor:'#111827', textSize:14, textOutline:false, badgeNumber:1, badgeColor:'#2f80ed', badgeSize:34, mosaicKind:'mosaic', mosaicGrid:6, mosaicBlur:8, eraserSize:24, eraserMode:'local', watermarkText:'水印', watermarkSize:34, watermarkColor:'#111827', watermarkOpacity:.22, watermarkRepeat:1 },
+    toolSettings: { group:'select', selectionShape:'rect', selectionFillMode:'transparent', selectionFillColor:'#ffffff', shapeKind:'box', shapeFill:false, color:'#ef4444', fillColor:'#fee2e2', lineWidth:4, opacity:1, penKind:'pen', penColor:'#ef4444', penWidth:4, highlightWidth:18, arrowKind:'arrow', textValue:'', textColor:'#111827', textSize:14, textOutline:false, badgeNumber:1, badgeColor:'#2f80ed', badgeSize:34, mosaicKind:'mosaic', mosaicGrid:6, mosaicBlur:8, eraserSize:24, eraserMode:'local', watermarkText:'水印', watermarkSize:34, watermarkColor:'#111827', watermarkOpacity:.22, watermarkLayout:'single', watermarkRepeat:9, watermarkSizeMin:24, watermarkSizeMax:48, watermarkAngleMin:-24, watermarkAngleMax:-12, watermarkArea:'full', watermarkSeed:137 },
     selectionBusy: false,
     mobileToolPopoverOpen: false,
     mobileFileOpen: false,
@@ -3156,6 +3157,46 @@
     const current = Math.round(+value || 1);
     return `<span class="density-strip">${[1,4,9,16,25].map(v=>`<button class="pop-chip ${current===v?'active':''}" ${attr} data-value="${v}" title="${v}">${'·'.repeat(Math.min(5,Math.ceil(Math.sqrt(v))))}</button>`).join('')}<input class="tiny-number" type="number" ${attr} value="${current}" min="1" max="80" step="1" title="次数"></span>`;
   }
+  function rangeControl(minKey, maxKey, minValue, maxValue, low, high, ann=false, step=1){
+    const minAttr = ann ? `data-ann="${minKey}"` : `data-tool-setting="${minKey}"`;
+    const maxAttr = ann ? `data-ann="${maxKey}"` : `data-tool-setting="${maxKey}"`;
+    return `<span class="size-control"><input class="tiny-number" type="number" ${minAttr} value="${Math.round(+minValue||0)}" min="${low}" max="${high}" step="${step}" title="最小值"><span aria-hidden="true">–</span><input class="tiny-number" type="number" ${maxAttr} value="${Math.round(+maxValue||0)}" min="${low}" max="${high}" step="${step}" title="最大值"></span>`;
+  }
+  function watermarkLayoutMode(config, settings=false){
+    const key = settings ? 'watermarkLayout' : 'layoutMode';
+    const current = config?.[key];
+    if(['single','grid','random'].includes(current)) return current;
+    return !settings && (+config?.repeatCount||1) > 1 ? 'grid' : 'single';
+  }
+  function watermarkAreaMode(config, settings=false){
+    const key = settings ? 'watermarkArea' : 'areaMode';
+    return ['full','center','top','bottom'].includes(config?.[key]) ? config[key] : 'full';
+  }
+  function normalizeWatermarkConfig(config, settings=false){
+    if(!config) return;
+    const annotationKeys = {layout:'layoutMode',area:'areaMode',repeat:'repeatCount',sizeMin:'sizeMin',sizeMax:'sizeMax',angleMin:'angleMin',angleMax:'angleMax',seed:'seed'};
+    const key = name => settings ? `watermark${name[0].toUpperCase()}${name.slice(1)}` : annotationKeys[name];
+    config[key('layout')] = watermarkLayoutMode(config,settings);
+    config[key('area')] = watermarkAreaMode(config,settings);
+    config[key('repeat')] = clamp(Math.round(+config[key('repeat')]||9),1,120);
+    config[key('sizeMin')] = clamp(Math.round(+config[key('sizeMin')]||24),8,240);
+    config[key('sizeMax')] = clamp(Math.round(+config[key('sizeMax')]||48),config[key('sizeMin')],240);
+    config[key('angleMin')] = clamp(Math.round(Number.isFinite(+config[key('angleMin')]) ? +config[key('angleMin')] : -24),-180,180);
+    config[key('angleMax')] = clamp(Math.round(Number.isFinite(+config[key('angleMax')]) ? +config[key('angleMax')] : -12),config[key('angleMin')],180);
+    config[key('seed')] = clamp(Math.round(+config[key('seed')]||137),1,999999);
+  }
+  function watermarkLayoutButtons(config, ann=false){
+    const mode = watermarkLayoutMode(config,!ann);
+    return ann
+      ? `${annChip('layoutMode','single',mode==='single','单','单个')}${annChip('layoutMode','grid',mode==='grid','铺','规则平铺')}${annChip('layoutMode','random',mode==='random','散','随机分布')}`
+      : `${chip('watermarkLayout','single',mode==='single','单','单个')}${chip('watermarkLayout','grid',mode==='grid','铺','规则平铺')}${chip('watermarkLayout','random',mode==='random','散','随机分布')}`;
+  }
+  function watermarkAreaButtons(config, ann=false){
+    const area = watermarkAreaMode(config,!ann);
+    return ann
+      ? `${annChip('areaMode','full',area==='full','全','全部区域')}${annChip('areaMode','center',area==='center','中','中央区域')}${annChip('areaMode','top',area==='top','上','上半区域')}${annChip('areaMode','bottom',area==='bottom','下','下半区域')}`
+      : `${chip('watermarkArea','full',area==='full','全','全部区域')}${chip('watermarkArea','center',area==='center','中','中央区域')}${chip('watermarkArea','top',area==='top','上','上半区域')}${chip('watermarkArea','bottom',area==='bottom','下','下半区域')}`;
+  }
   const MOSAIC_PRESETS = [
     {id:'fine',label:'细',grid:6,blur:8,title:'细颗粒，适合文字'},
     {id:'balanced',label:'中',grid:9,blur:9,title:'均衡遮挡'},
@@ -3262,12 +3303,22 @@
       propertySection('eraser','擦除模式',`${chip('eraserMode','local',s.eraserMode!=='object','局部','一点点擦除')}${chip('eraserMode','object',s.eraserMode==='object','对象','整对象删除')}`)+
       propertySection('sliders-horizontal','橡皮大小',widthControl('eraserSize',s.eraserSize||24,4,120,false,[4,8,16,32]))
     );
-    if(g === 'watermark') return compactPanel(
-      propertySection('type','水印文字',textInput('watermarkText',s.watermarkText||'水印',false,'水印'))+
-      propertySection('sliders-horizontal','字号与透明度',`${sizeButtons('watermarkSize',s.watermarkSize||34,8,180)}${opacityControl('watermarkOpacity',s.watermarkOpacity||.22)}`)+
-      propertySection('palette','水印颜色',colorPalette('watermarkColor',s.watermarkColor||'#111827'))+
-      propertySection('grid-3x3','重复密度',repeatControl('watermarkRepeat',s.watermarkRepeat||1))
-    );
+    if(g === 'watermark'){
+      normalizeWatermarkConfig(s,true);
+      const mode = watermarkLayoutMode(s,true);
+      const advanced = mode === 'single' ? '' :
+        propertySection('scan','作用区域',watermarkAreaButtons(s,false))+
+        propertySection('grid-3x3','水印数量',repeatControl('watermarkRepeat',s.watermarkRepeat||9))+
+        propertySection('redo-2','角度范围',rangeControl('watermarkAngleMin','watermarkAngleMax',s.watermarkAngleMin,s.watermarkAngleMax,-180,180))+
+        (mode === 'random' ? propertySection('sliders-horizontal','随机字号范围',rangeControl('watermarkSizeMin','watermarkSizeMax',s.watermarkSizeMin,s.watermarkSizeMax,8,240))+propertySection('wand-sparkles','稳定随机种子',`<input class="tiny-number seed-number" type="number" data-tool-setting="watermarkSeed" value="${s.watermarkSeed}" min="1" max="999999" step="1" title="随机种子">`) : '');
+      return compactPanel(
+        propertySection('type','水印文字',textInput('watermarkText',s.watermarkText||'水印',false,'水印'))+
+        propertySection('stamp','布局方式',watermarkLayoutButtons(s,false))+
+        propertySection('sliders-horizontal','字号与透明度',`${sizeButtons('watermarkSize',s.watermarkSize||34,8,180)}${opacityControl('watermarkOpacity',s.watermarkOpacity||.22)}`)+
+        propertySection('palette','水印颜色',colorPalette('watermarkColor',s.watermarkColor||'#111827'))+
+        advanced
+      );
+    }
     return '';
   }
 
@@ -3295,8 +3346,9 @@
     }
     const shapeLike = ['box','boxFill','circle','circleFill','mosaic','redact','line','arrow','doubleArrow'].includes(a.type);
     const textLike = ['text','watermark'].includes(a.type);
+    const repeatedWatermark = a.type === 'watermark' && watermarkLayoutMode(a,false) !== 'single';
     const rotateLike = !['badge','line','arrow','doubleArrow'].includes(a.type);
-    let html = geometryInputs(a,shapeLike,rotateLike);
+    let html = repeatedWatermark ? '' : geometryInputs(a,shapeLike,rotateLike);
     if(['box','boxFill','circle','circleFill'].includes(a.type)){
       const isCircle = a.type.startsWith('circle');
       const isFill = a.type.endsWith('Fill');
@@ -3314,9 +3366,20 @@
       html += propertySection('sliders-horizontal','字号与排版',`${sizeButtons('fontSize',a.fontSize||14,8,180,true)}${annChip('vertical','toggle',!!a.vertical,'竖','竖排')}`);
     }
     if(a.type === 'watermark'){
+      normalizeWatermarkConfig(a,false);
+      const mode = watermarkLayoutMode(a,false);
       html += propertySection('type','水印文字',textInput('text',a.text||'',true,'文字'));
+      html += propertySection('stamp','布局方式',watermarkLayoutButtons(a,true));
       html += propertySection('sliders-horizontal','字号与透明度',`${sizeButtons('fontSize',a.fontSize||34,8,180,true)}${opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true)}`);
-      html += propertySection('grid-3x3','重复密度',repeatControl('repeatCount',a.repeatCount||1,true));
+      if(mode !== 'single'){
+        html += propertySection('scan','作用区域',watermarkAreaButtons(a,true));
+        html += propertySection('grid-3x3','水印数量',repeatControl('repeatCount',a.repeatCount||9,true));
+        html += propertySection('redo-2','角度范围',rangeControl('angleMin','angleMax',a.angleMin,a.angleMax,-180,180,true));
+        if(mode === 'random'){
+          html += propertySection('sliders-horizontal','随机字号范围',rangeControl('sizeMin','sizeMax',a.sizeMin,a.sizeMax,8,240,true));
+          html += propertySection('wand-sparkles','稳定随机种子',`<input class="tiny-number seed-number" type="number" data-ann="seed" value="${a.seed}" min="1" max="999999" step="1" title="随机种子">`);
+        }
+      }
     }
     if(textLike) html += propertySection('palette','文字颜色',`${colorPalette('color',a.color||'#111827',true)}${annChip('outline','toggle',!!a.outline,'Å','描边')}`);
     if(a.type === 'badge'){
@@ -3334,8 +3397,8 @@
   }
   function bindToolPopoverEvents(){
     if(!toolPopover) return;
-    const numericToolKeys = ['lineWidth','penWidth','highlightWidth','textSize','badgeNumber','badgeSize','mosaicGrid','mosaicBlur','eraserSize','watermarkSize','watermarkRepeat'];
-    const numericAnnKeys = ['x','y','w','h','fontSize','lineWidth','gridSize','repeatCount','rotation'];
+    const numericToolKeys = ['lineWidth','penWidth','highlightWidth','textSize','badgeNumber','badgeSize','mosaicGrid','mosaicBlur','eraserSize','watermarkSize','watermarkRepeat','watermarkSizeMin','watermarkSizeMax','watermarkAngleMin','watermarkAngleMax','watermarkSeed'];
+    const numericAnnKeys = ['x','y','w','h','fontSize','lineWidth','gridSize','repeatCount','rotation','sizeMin','sizeMax','angleMin','angleMax','seed'];
 
     toolPopover.querySelectorAll('[data-tool-setting]').forEach(el=>{
       const ev = (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'number' || el.type === 'color')) ? 'input' : 'click';
@@ -3347,6 +3410,7 @@
         if(numericToolKeys.includes(key)) val = Math.round(+val || 1);
         if(['opacity','watermarkOpacity'].includes(key)) val = clamp(parseFloat(val || '1'), .05, 1);
         state.toolSettings[key] = val;
+        if(key.startsWith('watermark')) normalizeWatermarkConfig(state.toolSettings,true);
         applyActiveTool();
         if(el.tagName === 'INPUT' && ['text','number','color'].includes(el.type)) requestRender();
         else { renderToolDock(); requestRender(); }
@@ -3590,6 +3654,7 @@
       a[key] = val;
       if(a.type === 'badge' && key === 'text') syncBadgeSequence(idx, oldBadgeValue, Math.round(+val || 1));
     }
+    if(a.type === 'watermark') normalizeWatermarkConfig(a,false);
     if(isLiveTextEdit){
       requestRender();
       return;
@@ -4515,6 +4580,56 @@
     }
   }
 
+  function stableWatermarkRandom(seed){
+    let value = (Math.round(+seed || 137) >>> 0) || 137;
+    return ()=>{
+      value += 0x6D2B79F5;
+      let t = value;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function watermarkAreaBounds(a, layout){
+    const width = Math.max(1, layout?.fullWidth || 1);
+    const height = Math.max(1, layout?.fullHeight || 1);
+    const mode = watermarkAreaMode(a,false);
+    if(mode === 'center') return {x:width*.14,y:height*.14,w:width*.72,h:height*.72};
+    if(mode === 'top') return {x:0,y:0,w:width,h:height*.5};
+    if(mode === 'bottom') return {x:0,y:height*.5,w:width,h:height*.5};
+    return {x:0,y:0,w:width,h:height};
+  }
+
+  function watermarkInstances(a, layout){
+    const mode = watermarkLayoutMode(a,false);
+    if(mode === 'single' || !layout) return [];
+    const area = watermarkAreaBounds(a,layout);
+    const count = clamp(Math.round(+a.repeatCount || 9),1,120);
+    const minSize = clamp(Math.round(+a.sizeMin || a.fontSize || 24),8,240);
+    const maxSize = clamp(Math.round(+a.sizeMax || Math.max(minSize,a.fontSize||48)),minSize,240);
+    const minAngle = clamp(Math.round(Number.isFinite(+a.angleMin) ? +a.angleMin : -24),-180,180);
+    const maxAngle = clamp(Math.round(Number.isFinite(+a.angleMax) ? +a.angleMax : -12),minAngle,180);
+    if(mode === 'grid'){
+      const cols = Math.max(1,Math.ceil(Math.sqrt(count*Math.max(1,area.w)/Math.max(1,area.h))));
+      const rows = Math.max(1,Math.ceil(count/cols));
+      const angle = (minAngle+maxAngle)/2;
+      return Array.from({length:count},(_,index)=>({
+        x:area.x+((index%cols)+.5)*area.w/cols,
+        y:area.y+(Math.floor(index/cols)+.5)*area.h/rows,
+        fontSize:clamp(Math.round(+a.fontSize||34),8,240),
+        angle
+      }));
+    }
+    const random = stableWatermarkRandom(a.seed);
+    return Array.from({length:count},()=>({
+      x:area.x+(.06+random()*.88)*area.w,
+      y:area.y+(.08+random()*.84)*area.h,
+      fontSize:Math.round(minSize+random()*(maxSize-minSize)),
+      angle:minAngle+random()*(maxAngle-minAngle)
+    }));
+  }
+
   function drawAnnotationContent(c, a, layout, exportMode=false){
     const drawArrowHead = (x1,y1,x2,y2,color,lineWidth=4) => {
       const ang = Math.atan2(y2-y1, x2-x1);
@@ -4544,43 +4659,42 @@ if(a.type === 'cutout'){
   const patchImg = patchImageFor(a);
   if(patchImg) c.drawImage(patchImg, Math.min(0,w), Math.min(0,h), Math.abs(w), Math.abs(h));
 } else if(a.type === 'text' || a.type === 'watermark'){
-  const m = measureTextAnnotation(a);
-  const fs = m.fs;
-  c.font = `600 ${fs}px ui-sans-serif, system-ui, sans-serif`;
-  c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-  const lines = m.lines;
-  const forEachTextGlyph = callback => {
-    if(a.vertical){
-      m.columns.forEach((column,columnIndex)=>{
-        const x = m.contentWidth - m.fs - columnIndex * m.lineHeight;
-        column.forEach((char,rowIndex)=>callback(char,x,rowIndex*m.step+m.baselineOffset));
-      });
-    } else {
-      lines.forEach((line,rowIndex)=>callback(line,0,rowIndex*m.step+m.baselineOffset));
-    }
-  };
-  const drawTextBlock = (ox=0, oy=0) => {
-    if(a.outline){
-      c.strokeStyle = a.outlineColor || '#ffffff';
-      c.lineWidth = Math.max(2, fs/10);
-      forEachTextGlyph((text,x,y)=> c.strokeText(text,ox+x,oy+y));
-    }
-    c.fillStyle = a.color || '#111827';
-    forEachTextGlyph((text,x,y)=> c.fillText(text,ox+x,oy+y));
-  };
-  if(a.type === 'watermark' && (a.repeatCount || 1) > 1 && layout){
-    const count = clamp(Math.round(a.repeatCount || 1), 1, 120);
-    const cols = Math.max(1, Math.ceil(Math.sqrt(count * Math.max(1, layout.fullWidth) / Math.max(1, layout.fullHeight))));
-    const rows = Math.max(1, Math.ceil(count / cols));
-    let n = 0;
-    for(let r=0;r<rows;r++){
-      for(let col=0;col<cols && n<count;col++,n++){
-        const px = (col + .5) * layout.fullWidth / cols - (a.x||0);
-        const py = (r + .5) * layout.fullHeight / rows - (a.y||0);
-        c.save(); c.translate(px, py); c.rotate(-Math.PI/9); drawTextBlock(0,0); c.restore();
+  const drawTextBlock = (target, ox=0, oy=0) => {
+    const m = measureTextAnnotation(target);
+    const fs = m.fs;
+    c.font = `600 ${fs}px ui-sans-serif, system-ui, sans-serif`;
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    const forEachTextGlyph = callback => {
+      if(target.vertical){
+        m.columns.forEach((column,columnIndex)=>{
+          const x = m.contentWidth-m.fs-columnIndex*m.lineHeight;
+          column.forEach((char,rowIndex)=>callback(char,x,rowIndex*m.step+m.baselineOffset));
+        });
+      } else {
+        m.lines.forEach((line,rowIndex)=>callback(line,0,rowIndex*m.step+m.baselineOffset));
       }
+    };
+    if(target.outline){
+      c.strokeStyle = target.outlineColor || '#ffffff';
+      c.lineWidth = Math.max(2,fs/10);
+      forEachTextGlyph((text,x,y)=>c.strokeText(text,ox+x,oy+y));
     }
-  } else drawTextBlock(0,0);
+    c.fillStyle = target.color || '#111827';
+    forEachTextGlyph((text,x,y)=>c.fillText(text,ox+x,oy+y));
+    return m;
+  };
+  const instances = a.type === 'watermark' ? watermarkInstances(a,layout) : [];
+  if(instances.length){
+    instances.forEach(instance=>{
+      const target = {...a,fontSize:instance.fontSize};
+      const m = measureTextAnnotation(target);
+      c.save();
+      c.translate(instance.x-(a.x||0),instance.y-(a.y||0));
+      c.rotate(instance.angle*Math.PI/180);
+      drawTextBlock(target,-m.width/2,-m.height/2);
+      c.restore();
+    });
+  } else drawTextBlock(a,0,0);
 } else if(a.type === 'badge'){
   const fs = a.fontSize || 34;
   const r = Math.max(12, fs * .62);
@@ -4679,12 +4793,13 @@ if(a.type === 'cutout'){
     c.save();
     c.globalAlpha = clamp(a.opacity == null ? 1 : +a.opacity, 0.05, 1);
     c.translate(a.x || 0, a.y || 0);
-    if(a.rotation || 0){
+    const objectRotation = a.type === 'watermark' && watermarkLayoutMode(a,false) !== 'single' ? 0 : (a.rotation || 0);
+    if(objectRotation){
       const rb = annotationRawBounds(a);
       const cx = (rb.x - (a.x || 0)) + rb.w / 2;
       const cy = (rb.y - (a.y || 0)) + rb.h / 2;
       c.translate(cx, cy);
-      c.rotate((a.rotation || 0) * Math.PI / 180);
+      c.rotate(objectRotation * Math.PI / 180);
       c.translate(-cx, -cy);
     }
     drawAnnotationContent(c, a, layout, exportMode);
@@ -4916,7 +5031,7 @@ if(a.type === 'cutout'){
     if(type === 'doubleArrow') Object.assign(base, {color:s.color || '#ef4444', w:200, h:80, lineWidth:s.lineWidth || mobileStroke});
     if(type === 'text') Object.assign(base, {color:s.textColor || '#111827', bg:'transparent', outline:!!s.textOutline, vertical:!!s.textVertical, text:s.textValue || '输入文字', fontSize:s.textSize || 14, w:0, h:0});
     if(type === 'badge') Object.assign(base, {color:s.badgeColor || '#2f80ed', text:String(s.badgeNumber || 1), fontSize:s.badgeSize || 34, w:0, h:0});
-    if(type === 'watermark') Object.assign(base, {color:s.watermarkColor || '#111827', bg:'transparent', text:s.watermarkText || '水印', fontSize:s.watermarkSize || 34, opacity:s.watermarkOpacity == null ? .22 : s.watermarkOpacity, repeatCount:s.watermarkRepeat || 1, w:0, h:0});
+    if(type === 'watermark') Object.assign(base, {color:s.watermarkColor || '#111827', bg:'transparent', text:s.watermarkText || '水印', fontSize:s.watermarkSize || 34, opacity:s.watermarkOpacity == null ? .22 : s.watermarkOpacity, layoutMode:watermarkLayoutMode(s,true), repeatCount:s.watermarkRepeat || 9, sizeMin:s.watermarkSizeMin || 24, sizeMax:s.watermarkSizeMax || 48, angleMin:Number.isFinite(+s.watermarkAngleMin)?+s.watermarkAngleMin:-24, angleMax:Number.isFinite(+s.watermarkAngleMax)?+s.watermarkAngleMax:-12, areaMode:watermarkAreaMode(s,true), seed:s.watermarkSeed || 137, w:0, h:0});
     if(type === 'pen') Object.assign(base, {color:s.penColor || '#ef4444', lineWidth:s.penWidth || mobileStroke, points:[{x:0,y:0}], w:0, h:0});
     if(type === 'highlight') Object.assign(base, {color:s.penColor || '#facc15', opacity:.45, lineWidth:s.highlightWidth || 18, points:[{x:0,y:0}], w:0, h:0});
     return base;
