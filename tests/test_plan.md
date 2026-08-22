@@ -1,4 +1,12 @@
-# LongShotStitch v2.0.8 Test Plan
+# LongShotStitch v2.0.9 Test Plan
+
+## v2.0.9 强马赛克与画笔马赛克回归
+
+- 新工程首次打开马赛克属性时，“强”必须默认选中，默认参数为 `grid=20`、`blur=20`。
+- 马赛克类型提供“矩形 / 画笔”；画笔模式按住拖动连续覆盖，单击不得留下默认对象。
+- 画笔模式显示独立笔刷大小，修改后新轨迹和再次选中的对象都保留该宽度。
+- 矩形与画笔马赛克都必须采样真实底图，处理后正文不可辨认且仍保留来源色彩；PNG 导出结果与预览一致。
+- 自动检查：`python tests/browser_mosaic_quality_check.py`、`node tests/annotation_tool_matrix_check.js`、`node tests/tool_interaction_check.js`。
 
 ## v2.0.8 放大镜、工具锁定与大图标注性能回归
 

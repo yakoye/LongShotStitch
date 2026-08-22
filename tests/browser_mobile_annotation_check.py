@@ -10,8 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'mobile-test-base.png'
-SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v2.0.8.png'
-PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v2.0.8.png'
+SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v2.0.9.png'
+PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v2.0.9.png'
+MOSAIC_SCREENSHOT = ARTIFACT_DIR / 'mobile-mosaic-brush-v2.0.9.png'
 
 img = Image.new('RGB', (900, 640), 'white')
 d = ImageDraw.Draw(img)
@@ -61,6 +62,20 @@ with sync_playwright() as p:
         assert_true(rect['y'] >= 0 and rect['y'] + rect['height'] <= 844, f'{group} popover overflows vertically: {rect}')
         assert_true(rect['height'] <= 236, f'{group} popover too tall: {rect}')
         btn.click()
+
+    mosaic_btn = page.locator('#mobileAnnotationTools [data-tool-group="mosaic"]')
+    mosaic_btn.click()
+    mosaic_btn.click()
+    page.locator('[data-tool-setting="mosaicKind"][data-value="free"]').click()
+    mosaic_pop = page.locator('#toolPopover')
+    mosaic_rect = mosaic_pop.bounding_box()
+    assert_true(mosaic_rect is not None and mosaic_rect['x'] >= -1 and mosaic_rect['x'] + mosaic_rect['width'] <= 391,
+                f'mobile brush mosaic popover overflows horizontally: {mosaic_rect}')
+    assert_true(mosaic_rect['y'] >= 0 and mosaic_rect['y'] + mosaic_rect['height'] <= 844,
+                f'mobile brush mosaic popover overflows vertically: {mosaic_rect}')
+    assert_true(page.locator('input[data-tool-setting="mosaicBrushWidth"]').is_visible(), 'mobile brush size control is missing')
+    page.screenshot(path=str(MOSAIC_SCREENSHOT), full_page=True)
+    mosaic_btn.click()
 
     stage = page.locator('#stageWrap').bounding_box()
     assert_true(stage is not None, 'stage missing')

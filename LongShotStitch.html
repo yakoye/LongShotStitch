@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.8 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.9 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -319,7 +319,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.8</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.9</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -700,7 +700,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.0.8';
+  const APP_VERSION = 'v2.0.9';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -758,7 +758,7 @@
     pixelClipboard: null,
     activeHandle: null,
     toolArmed: null,
-    toolSettings: { group:'select', selectionShape:'rect', selectionFillMode:'transparent', selectionFillColor:'#ffffff', shapeKind:'box', shapeFill:false, color:'#ef4444', fillColor:'#fee2e2', lineWidth:4, opacity:1, penKind:'pen', penColor:'#ef4444', penWidth:4, highlightWidth:18, arrowKind:'arrow', textValue:'', textColor:'#111827', textSize:14, textOutline:false, badgeNumber:1, badgeColor:'#2f80ed', badgeSize:34, mosaicKind:'mosaic', mosaicGrid:6, mosaicBlur:8, eraserSize:24, eraserMode:'local', watermarkText:'水印', watermarkSize:34, watermarkColor:'#111827', watermarkOpacity:.22, watermarkLayout:'single', watermarkRepeat:9, watermarkSizeMin:24, watermarkSizeMax:48, watermarkAngleMin:-24, watermarkAngleMax:-12, watermarkArea:'full', watermarkSeed:137 },
+    toolSettings: { group:'select', selectionShape:'rect', selectionFillMode:'transparent', selectionFillColor:'#ffffff', shapeKind:'box', shapeFill:false, color:'#ef4444', fillColor:'#fee2e2', lineWidth:4, opacity:1, penKind:'pen', penColor:'#ef4444', penWidth:4, highlightWidth:18, arrowKind:'arrow', textValue:'', textColor:'#111827', textSize:14, textOutline:false, badgeNumber:1, badgeColor:'#2f80ed', badgeSize:34, mosaicKind:'mosaic', mosaicGrid:20, mosaicBlur:20, mosaicBrushWidth:64, eraserSize:24, eraserMode:'local', watermarkText:'水印', watermarkSize:34, watermarkColor:'#111827', watermarkOpacity:.22, watermarkLayout:'single', watermarkRepeat:9, watermarkSizeMin:24, watermarkSizeMax:48, watermarkAngleMin:-24, watermarkAngleMax:-12, watermarkArea:'full', watermarkSeed:137 },
     selectionBusy: false,
     mobileToolPopoverOpen: false,
     mobileFileOpen: false,
@@ -3755,13 +3755,13 @@
       : `${chip('watermarkArea','full',area==='full','全','全部区域')}${chip('watermarkArea','center',area==='center','中','中央区域')}${chip('watermarkArea','top',area==='top','上','上半区域')}${chip('watermarkArea','bottom',area==='bottom','下','下半区域')}`;
   }
   const MOSAIC_PRESETS = [
-    {id:'fine',label:'细',grid:6,blur:8,title:'细颗粒，适合文字'},
-    {id:'balanced',label:'中',grid:9,blur:9,title:'均衡遮挡'},
-    {id:'strong',label:'强',grid:12,blur:11,title:'强力遮挡'}
+    {id:'fine',label:'细',grid:8,blur:10,title:'细颗粒'},
+    {id:'balanced',label:'中',grid:14,blur:15,title:'均衡遮挡'},
+    {id:'strong',label:'强',grid:20,blur:20,title:'强力遮挡'}
   ];
   function mosaicPresetButtons(grid, blur, ann=false){
     const active = MOSAIC_PRESETS.reduce((best,preset)=>{
-      const distance = Math.abs((+grid||6)-preset.grid) + Math.abs((+blur||8)-preset.blur);
+      const distance = Math.abs((+grid||20)-preset.grid) + Math.abs((+blur||20)-preset.blur);
       return !best || distance < best.distance ? {id:preset.id,distance} : best;
     },null)?.id;
     const attr = ann ? 'data-ann-mosaic-preset' : 'data-tool-mosaic-preset';
@@ -3853,8 +3853,9 @@
       propertySection('palette','标号颜色',colorPalette('badgeColor',s.badgeColor||'#2f80ed'))
     );
     if(g === 'mosaic') return compactPanel(
-      propertySection('mosaic-pixels','马赛克类型',`${chip('mosaicKind','mosaic',s.mosaicKind!=='free',svgIcon('mosaic'),'矩形马赛克')}${chip('mosaicKind','free',s.mosaicKind==='free',icon('pencil'),'自由马赛克')}`)+
-      propertySection('sliders-horizontal','隐私强度',mosaicPresetButtons(s.mosaicGrid||6,s.mosaicBlur||8))
+      propertySection('mosaic-pixels','马赛克类型',`${chip('mosaicKind','mosaic',s.mosaicKind!=='free',svgIcon('mosaic'),'矩形')}${chip('mosaicKind','free',s.mosaicKind==='free',icon('pencil'),'画笔')}`)+
+      propertySection('sliders-horizontal','隐私强度',mosaicPresetButtons(s.mosaicGrid||20,s.mosaicBlur||20))+
+      (s.mosaicKind==='free' ? propertySection('sliders-horizontal','笔刷大小',widthControl('mosaicBrushWidth',s.mosaicBrushWidth||64,20,180,false,[32,48,64,96])) : '')
     );
     if(g === 'eraser') return compactPanel(
       propertySection('eraser','擦除模式',`${chip('eraserMode','local',s.eraserMode!=='object','局部','一点点擦除')}${chip('eraserMode','object',s.eraserMode==='object','对象','整对象删除')}`)+
@@ -3961,7 +3962,8 @@
       html += propertySection('palette','笔颜色',colorPalette('color',a.color||'#ef4444',true));
       html += propertySection('sliders-horizontal','笔宽与透明度',`${widthControl('lineWidth',a.lineWidth || (a.type==='highlight'?18:4),1,96,true)}${a.type==='highlight'?opacityControl('opacity',a.opacity == null ? .45 : a.opacity,true):''}`);
     }
-    if(a.type==='mosaic' || a.type==='mosaicPen') html += propertySection('sliders-horizontal','隐私强度',mosaicPresetButtons(a.gridSize||6,a.blurRadius||8,true));
+    if(a.type==='mosaic' || a.type==='mosaicPen') html += propertySection('sliders-horizontal','隐私强度',mosaicPresetButtons(a.gridSize||20,a.blurRadius||20,true));
+    if(a.type==='mosaicPen') html += propertySection('sliders-horizontal','笔刷大小',widthControl('lineWidth',a.lineWidth||64,20,180,true,[32,48,64,96]));
     if(['boxFill','circleFill'].includes(a.type)) html += propertySection('paint-bucket','填充颜色与透明度',`${colorPalette('fillColor',a.fillColor||'#fee2e2',true,['#fee2e2','#ffedd5','#fef9c3','#dcfce7','#dbeafe','#ffffff'])}${opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true)}`);
     const objectExtra = a.type === 'arrow' ? `<button class="mini-btn" data-reverse-arrow title="交换首尾" aria-label="交换首尾">${icon('arrow-left-right')}</button>` : '';
     html += objectControlRow(objectExtra);
@@ -3969,7 +3971,7 @@
   }
   function bindToolPopoverEvents(){
     if(!toolPopover) return;
-    const numericToolKeys = ['lineWidth','penWidth','highlightWidth','textSize','badgeNumber','badgeSize','mosaicGrid','mosaicBlur','eraserSize','watermarkSize','watermarkRepeat','watermarkSizeMin','watermarkSizeMax','watermarkAngleMin','watermarkAngleMax','watermarkSeed'];
+    const numericToolKeys = ['lineWidth','penWidth','highlightWidth','textSize','badgeNumber','badgeSize','mosaicGrid','mosaicBlur','mosaicBrushWidth','eraserSize','watermarkSize','watermarkRepeat','watermarkSizeMin','watermarkSizeMax','watermarkAngleMin','watermarkAngleMax','watermarkSeed'];
     const numericAnnKeys = ['x','y','w','h','fontSize','lineWidth','gridSize','repeatCount','rotation','sizeMin','sizeMax','angleMin','angleMax','seed'];
 
     toolPopover.querySelectorAll('[data-tool-setting]').forEach(el=>{
@@ -4019,8 +4021,8 @@
     });
     toolPopover.querySelectorAll('[data-tool-mosaic-preset]').forEach(btn=>btn.addEventListener('click',e=>{
       e.stopPropagation();
-      state.toolSettings.mosaicGrid = clamp(Math.round(+btn.dataset.grid||6),4,48);
-      state.toolSettings.mosaicBlur = clamp(Math.round(+btn.dataset.blur||8),0,24);
+      state.toolSettings.mosaicGrid = clamp(Math.round(+btn.dataset.grid||20),4,48);
+      state.toolSettings.mosaicBlur = clamp(Math.round(+btn.dataset.blur||20),0,24);
       applyActiveTool();
       renderToolDock();
       requestRender();
@@ -4030,8 +4032,8 @@
       const a = selectedAnnotation();
       if(!a || !['mosaic','mosaicPen'].includes(a.type)) return;
       pushHistory();
-      a.gridSize = clamp(Math.round(+btn.dataset.grid||6),4,48);
-      a.blurRadius = clamp(Math.round(+btn.dataset.blur||8),0,24);
+      a.gridSize = clamp(Math.round(+btn.dataset.grid||20),4,48);
+      a.blurRadius = clamp(Math.round(+btn.dataset.blur||20),0,24);
       a.opacity = 1;
       renderProps();
       requestRender();
@@ -5625,8 +5627,8 @@ if(a.type === 'cutout'){
     const mobileStroke = isMobileLayout() ? 7 : 4;
     const base = { id: uid('ann'), type, x: Math.round(pt.x), y: Math.round(pt.y), w: 180, h: 90, color: s.color || '#ef4444', fillColor:s.fillColor || '#fee2e2', bg: 'transparent', opacity: s.opacity == null ? 1 : s.opacity, lineWidth: s.lineWidth || mobileStroke, fontSize: 14, text: '' };
     if(type === 'redact') Object.assign(base, {color:'#111827', fillColor:'#111827', w:220, h:72});
-    if(type === 'mosaic') Object.assign(base, {w:220, h:90, gridSize:s.mosaicGrid || 6, blurRadius:s.mosaicBlur == null ? 8 : s.mosaicBlur, opacity:1});
-    if(type === 'mosaicPen') Object.assign(base, {points:[{x:0,y:0}], w:0, h:0, gridSize:s.mosaicGrid || 6, blurRadius:s.mosaicBlur == null ? 8 : s.mosaicBlur, lineWidth:Math.max(20,(s.mosaicGrid||6)*3), opacity:1});
+    if(type === 'mosaic') Object.assign(base, {w:220, h:90, gridSize:s.mosaicGrid || 20, blurRadius:s.mosaicBlur == null ? 20 : s.mosaicBlur, opacity:1});
+    if(type === 'mosaicPen') Object.assign(base, {points:[{x:0,y:0}], w:0, h:0, gridSize:s.mosaicGrid || 20, blurRadius:s.mosaicBlur == null ? 20 : s.mosaicBlur, lineWidth:clamp(Math.round(s.mosaicBrushWidth||64),20,180), opacity:1});
     if(type === 'box') Object.assign(base, {color:s.color || '#ef4444', w:220, h:110, lineWidth:s.lineWidth || mobileStroke});
     if(type === 'boxFill') Object.assign(base, {color:s.color || '#ef4444', fillColor:s.fillColor || '#fee2e2', opacity:s.opacity == null ? .72 : s.opacity, w:220, h:110, lineWidth:s.lineWidth || mobileStroke});
     if(type === 'circle') Object.assign(base, {color:s.color || '#ef4444', w:180, h:120, lineWidth:s.lineWidth || mobileStroke});

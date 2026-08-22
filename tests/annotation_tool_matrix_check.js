@@ -45,6 +45,15 @@ for (const token of requiredBehavior) {
   if (!html.includes(token)) throw new Error(`missing annotation behavior: ${token}`);
 }
 
+for (const token of [
+  "mosaicKind:'mosaic', mosaicGrid:20, mosaicBlur:20, mosaicBrushWidth:64",
+  "{id:'strong',label:'强',grid:20,blur:20",
+  "chip('mosaicKind','free',s.mosaicKind==='free',icon('pencil'),'画笔')",
+  "widthControl('mosaicBrushWidth',s.mosaicBrushWidth||64,20,180"
+]) {
+  if (!html.includes(token)) throw new Error(`strong or brush mosaic default missing: ${token}`);
+}
+
 if (html.includes('data-tool-setting="textBg"') || html.includes('data-ann="bg"')) {
   throw new Error('text background controls returned');
 }

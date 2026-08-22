@@ -17,6 +17,7 @@ ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'mosaic-quality-base.png'
 PREVIEW = ARTIFACT_DIR / 'mosaic-quality-preview.png'
 EXPORTED = ARTIFACT_DIR / 'mosaic-quality-export.png'
+BRUSH_UI = ARTIFACT_DIR / 'mosaic-brush-properties-v2.0.9.png'
 HTML = (ROOT / 'LongShotStitch.html').read_text(encoding='utf-8')
 
 
@@ -86,7 +87,8 @@ with sync_playwright() as playwright:
     before_detail, _ = region_metrics(before, local_box)
 
     page.locator('#toolDock [data-tool-group="mosaic"]').click()
-    check(page.locator('[data-tool-mosaic-preset].active').text_content() == '细', 'fine mosaic preset is not the default')
+    check(page.locator('[data-tool-mosaic-preset].active').text_content() == '强', 'strong mosaic preset is not the default')
+    check(page.locator('[data-tool-setting="mosaicKind"][data-value="free"]').get_attribute('title') == '画笔', 'brush mosaic option is not explicit')
     drag(page, x1, y1, x2, y2)
     check(not errors, f'page errors while drawing mosaic: {errors}')
     after = Image.open(BytesIO(canvas.screenshot())).convert('RGB')
@@ -120,6 +122,10 @@ with sync_playwright() as playwright:
 
     page.locator('#toolDock [data-tool-group="mosaic"]').click()
     page.locator('[data-tool-setting="mosaicKind"][data-value="free"]').click()
+    brush_size = page.locator('input[data-tool-setting="mosaicBrushWidth"]')
+    check(brush_size.is_visible(), 'brush mosaic size control is missing')
+    brush_size.fill('84')
+    page.screenshot(path=str(BRUSH_UI), full_page=True)
     free_before = hashlib.sha256(canvas.screenshot()).hexdigest()
     drag(page, stage['x'] + stage['width'] * .24, stage['y'] + stage['height'] * .24,
          stage['x'] + stage['width'] * .74, stage['y'] + stage['height'] * .58)
@@ -129,6 +135,7 @@ with sync_playwright() as playwright:
     page.mouse.click(stage['x'] + stage['width'] * .49, stage['y'] + stage['height'] * .41)
     page.wait_for_timeout(120)
     check(page.locator('[data-ann-mosaic-preset]').count() == 3, 'free mosaic lost its editable privacy presets')
+    check(page.locator('input[data-ann="lineWidth"]').input_value() == '84', 'free mosaic did not preserve its brush size')
 
     page.locator('#toolDock [data-tool-group="eraser"]').click()
     erase_before = hashlib.sha256(canvas.screenshot()).hexdigest()
