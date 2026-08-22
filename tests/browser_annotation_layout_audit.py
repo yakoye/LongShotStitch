@@ -132,6 +132,10 @@ def selected_tool_capture(page: Page, mobile: bool, group: str, label: str) -> t
         editor.fill('Text')
         editor.press('Control+Enter')
         page.wait_for_timeout(180)
+    elif group == 'watermark':
+        if mobile:
+            page.locator(selector).click()
+            page.wait_for_timeout(100)
     else:
         page.mouse.click(target_x, target_y)
         page.wait_for_timeout(180)
@@ -146,7 +150,7 @@ def selected_tool_capture(page: Page, mobile: bool, group: str, label: str) -> t
         select_points = [(target_x + x, target_y + y) for x, y in ((14, 5), (10, 4), (18, 6))]
 
     popover = page.locator('#toolPopover')
-    if mobile:
+    if mobile and group != 'watermark':
         select_button = page.locator('#mobileAnnotationTools [data-tool-group="select"]')
         if not select_button.evaluate("el => el.classList.contains('active')"):
             select_button.click()

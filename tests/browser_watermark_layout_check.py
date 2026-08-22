@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -12,7 +13,7 @@ from browser_runtime import launch_chromium
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
-SAMPLE = ARTIFACT_DIR / 'watermark-layout-base.png'
+SAMPLES = [ARTIFACT_DIR / f'watermark-layout-base-{index}.png' for index in range(1, 4)]
 EXPORT_A = ARTIFACT_DIR / 'watermark-random-a.png'
 EXPORT_B = ARTIFACT_DIR / 'watermark-random-b.png'
 DESKTOP_PANEL = ARTIFACT_DIR / 'watermark-random-properties-desktop.png'
@@ -44,16 +45,27 @@ def stable_digest(page: Page) -> str:
 def set_number(page: Page, selector: str, value: int) -> None:
     control = page.locator(f'input{selector}')
     check(control.count() == 1, f'missing number control: {selector}')
-    control.fill(str(value))
+    control.click()
+    control.press('Control+A')
+    control.press_sequentially(str(value), delay=18)
     page.wait_for_timeout(100)
 
 
-image = Image.new('RGB', (1000, 700), '#f7fafc')
-draw = ImageDraw.Draw(image)
-draw.rectangle((50, 50, 950, 650), outline='#94a3b8', width=3)
-for y in range(100, 620, 55):
-    draw.line((90, y, 910, y), fill='#d7dee7', width=2)
-image.save(SAMPLE)
+def read_project(page: Page) -> dict:
+    page.locator('#fileMenuBtn').click()
+    with page.expect_download(timeout=10000) as download:
+        page.locator('[data-mobile-file="saveProject"]').click()
+    return json.loads(Path(download.value.path()).read_text(encoding='utf-8'))
+
+
+for index, (height, color) in enumerate(((420, '#f7fafc'), (560, '#eff6ff'), (360, '#f0fdf4'))):
+    image = Image.new('RGB', (1000, height), color)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((50, 40, 950, height - 40), outline='#64748b', width=3)
+    for y in range(80, height - 50, 45):
+        draw.line((90, y, 910, y), fill='#94a3b8', width=2)
+    draw.text((80, 52), f'WATERMARK MULTI IMAGE {index + 1}', fill='#0f172a')
+    image.save(SAMPLES[index])
 
 with sync_playwright() as playwright:
     browser = launch_chromium(playwright, ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'])
@@ -62,33 +74,62 @@ with sync_playwright() as playwright:
     errors: list[str] = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.set_content(HTML, wait_until='load')
-    page.locator('#fileInput').set_input_files(str(SAMPLE))
+    page.locator('#fileInput').set_input_files([str(path) for path in SAMPLES])
     page.wait_for_function("document.querySelector('#dropHint').style.display === 'none'", timeout=10000)
     page.locator('.mode-btn[data-mode="tools"]').click()
     page.locator('#toolDock [data-tool-group="watermark"]').click()
 
-    check(page.locator('[data-tool-setting="watermarkLayout"]').count() == 3,
-          'watermark must expose single, grid and random layouts')
-    page.locator('[data-tool-setting="watermarkLayout"][data-value="random"]').click()
-    check(page.locator('[data-tool-setting="watermarkArea"]').count() == 4,
+    project = read_project(page)
+    check(len(project['images']) == 3, 'watermark regression must run on a multi-image composition')
+    check(len([item for item in project['annotations'] if item.get('type') == 'watermark']) == 1,
+          'choosing watermark must immediately create one canvas-level watermark')
+
+    check(page.locator('[data-ann="layoutMode"]').count() == 3,
+          'selected watermark must expose single, grid and random layouts')
+    text_control = page.locator('input[data-ann="text"]')
+    text_control.fill('LongShotStitch TEST')
+    page.locator('[data-ann="layoutMode"][data-value="random"]').click()
+    check(page.locator('[data-ann="areaMode"]').count() == 4,
           'random watermark must expose full, center, top and bottom areas')
-    page.locator('[data-tool-setting="watermarkArea"][data-value="center"]').click()
-    set_number(page, '[data-tool-setting="watermarkRepeat"]', 13)
-    set_number(page, '[data-tool-setting="watermarkSizeMin"]', 18)
-    set_number(page, '[data-tool-setting="watermarkSizeMax"]', 42)
-    set_number(page, '[data-tool-setting="watermarkAngleMin"]', -35)
-    set_number(page, '[data-tool-setting="watermarkAngleMax"]', 25)
-    set_number(page, '[data-tool-setting="watermarkSeed"]', 4242)
+    page.locator('[data-ann="areaMode"][data-value="center"]').click()
+    set_number(page, '[data-ann="repeatCount"]', 13)
+    set_number(page, '[data-ann="sizeMin"]', 18)
+    set_number(page, '[data-ann="sizeMax"]', 42)
+    set_number(page, '[data-ann="angleMin"]', -35)
+    set_number(page, '[data-ann="angleMax"]', 25)
+    set_number(page, '[data-ann="seed"]', 4242)
     page.locator('#toolPopover').screenshot(path=str(DESKTOP_PANEL))
 
-    stage = page.locator('#stageWrap').bounding_box()
-    check(stage is not None, 'stage missing')
-    page.mouse.click(stage['x'] + stage['width'] * .5, stage['y'] + stage['height'] * .5)
-    page.wait_for_timeout(300)
     check(page.locator('[data-ann="layoutMode"][data-value="random"].active').count() == 1,
-          'created watermark did not preserve random layout')
+          'watermark did not switch to random layout')
     for field in ('repeatCount', 'sizeMin', 'sizeMax', 'angleMin', 'angleMax', 'seed'):
         check(page.locator(f'[data-ann="{field}"]').count() >= 1, f'random watermark property missing: {field}')
+
+    project = read_project(page)
+    watermark = next(item for item in project['annotations'] if item.get('type') == 'watermark')
+    expected = {
+        'text': 'LongShotStitch TEST', 'layoutMode': 'random', 'areaMode': 'center',
+        'repeatCount': 13, 'sizeMin': 18, 'sizeMax': 42,
+        'angleMin': -35, 'angleMax': 25, 'seed': 4242,
+    }
+    for key, value in expected.items():
+        check(watermark.get(key) == value, f'watermark setting was not persisted: {key}={watermark.get(key)!r}')
+
+    random_center = stable_digest(page)
+    page.locator('[data-ann="areaMode"][data-value="bottom"]').click()
+    random_bottom = stable_digest(page)
+    check(random_bottom != random_center, 'changing watermark area did not change multi-image rendering')
+    set_number(page, '[data-ann="repeatCount"]', 4)
+    random_four = stable_digest(page)
+    set_number(page, '[data-ann="repeatCount"]', 17)
+    random_seventeen = stable_digest(page)
+    check(random_four != random_seventeen, 'changing watermark count did not change multi-image rendering')
+    page.locator('[data-ann="layoutMode"][data-value="grid"]').click()
+    grid = stable_digest(page)
+    check(grid != random_seventeen, 'grid and random watermark layouts rendered identically')
+    page.locator('[data-ann="layoutMode"][data-value="random"]').click()
+    page.locator('[data-ann="areaMode"][data-value="center"]').click()
+    set_number(page, '[data-ann="repeatCount"]', 13)
 
     page.wait_for_function("!document.querySelector('#toast').classList.contains('show')", timeout=4000)
     original = stable_digest(page)
@@ -116,13 +157,13 @@ with sync_playwright() as playwright:
                                          has_touch=True, is_mobile=True)
     mobile = mobile_context.new_page()
     mobile.set_content(HTML, wait_until='load')
-    mobile.locator('#fileInput').set_input_files(str(SAMPLE))
+    mobile.locator('#fileInput').set_input_files([str(path) for path in SAMPLES])
     mobile.wait_for_function("document.querySelector('#dropHint').style.display === 'none'", timeout=10000)
     mobile.locator('[data-mobile-section="annotate"]').click()
     watermark_button = mobile.locator('#mobileAnnotationTools [data-tool-group="watermark"]')
     watermark_button.click()
     watermark_button.click()
-    mobile.locator('[data-tool-setting="watermarkLayout"][data-value="random"]').click()
+    mobile.locator('[data-ann="layoutMode"][data-value="random"]').click()
     popover = mobile.locator('#toolPopover')
     box = popover.bounding_box()
     check(box is not None and box['x'] >= -1 and box['x'] + box['width'] <= 391 and
@@ -132,10 +173,19 @@ with sync_playwright() as playwright:
     popover.screenshot(path=str(MOBILE_PANEL_TOP))
     for field in ('watermarkRepeat', 'watermarkSizeMin', 'watermarkSizeMax',
                   'watermarkAngleMin', 'watermarkAngleMax', 'watermarkSeed'):
-        control = mobile.locator(f'input[data-tool-setting="{field}"]')
+        annotation_field = {
+            'watermarkRepeat': 'repeatCount', 'watermarkSizeMin': 'sizeMin',
+            'watermarkSizeMax': 'sizeMax', 'watermarkAngleMin': 'angleMin',
+            'watermarkAngleMax': 'angleMax', 'watermarkSeed': 'seed',
+        }[field]
+        control = mobile.locator(f'input[data-ann="{annotation_field}"]')
         check(control.count() == 1, f'mobile random-watermark control missing: {field}')
         control.scroll_into_view_if_needed()
     popover.screenshot(path=str(MOBILE_PANEL_BOTTOM))
+    watermark_button.click()
+    check(not popover.is_visible(), 'third mobile watermark tap must collapse properties')
+    watermark_button.click()
+    check(popover.is_visible(), 'fourth mobile watermark tap must reopen properties')
     mobile_context.close()
     browser.close()
 

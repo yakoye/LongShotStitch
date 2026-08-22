@@ -128,9 +128,12 @@ with sync_playwright() as p:
     open_selected_properties(page, 170, 410, '[data-ann-mosaic-preset]', 'mosaic')
 
     # Watermark
-    boot(page); before = digest_canvas(page); group(page, 'watermark'); page.mouse.click(165, 420); page.wait_for_timeout(180)
+    boot(page); before = digest_canvas(page); group(page, 'watermark'); page.wait_for_timeout(180)
     check(digest_canvas(page) != before, 'watermark: creation did not change Canvas')
-    open_selected_properties(page, 180, 425, '[data-ann="text"]', 'watermark')
+    group(page, 'watermark')
+    pop = page.locator('#toolPopover')
+    check(pop.is_visible(), 'watermark: second tool tap did not open properties')
+    check(pop.locator('[data-ann="text"]').count() == 1, 'watermark: text property missing')
 
     # Marquee selection -> editable patch object.
     boot(page); before = digest_canvas(page); group(page, 'marquee'); drag(page, 75, 355, 220, 435); page.wait_for_timeout(500)

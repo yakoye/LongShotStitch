@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.9 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.10 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -319,7 +319,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.9</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.10</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -700,7 +700,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.0.9';
+  const APP_VERSION = 'v2.0.10';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -3487,6 +3487,28 @@
     return state.annotations.findIndex(a => a && a.type === 'watermark');
   }
 
+  function selectOrCreateWatermark(openProperties){
+    let index = findExistingWatermarkIndex();
+    if(index < 0 && state.images.length){
+      pushHistory();
+      const layout = computeLayout(true);
+      const visible = visibleWorldRect();
+      const center = {
+        x:clamp(visible.x + visible.w / 2, 0, layout.fullWidth),
+        y:clamp(visible.y + visible.h / 2, 0, layout.fullHeight)
+      };
+      const watermark = makeAnnotation('watermark', center);
+      const measured = measureTextAnnotation(watermark);
+      watermark.x = Math.round(clamp(center.x - measured.contentWidth / 2, 0, Math.max(0, layout.fullWidth - measured.contentWidth)));
+      watermark.y = Math.round(clamp(center.y - measured.contentHeight / 2, 0, Math.max(0, layout.fullHeight - measured.contentHeight)));
+      state.annotations.push(watermark);
+      index = state.annotations.length - 1;
+    }
+    if(index >= 0) setSelectedAnnotation(index, openProperties);
+    else state.selected = null;
+    return index;
+  }
+
   function selectAnnotationForEdit(index, openProperties=isDesktopLayout()){
     if(index < 0 || index >= state.annotations.length) return false;
     if(inlineTextIndex >= 0 && inlineTextIndex !== index) closeInlineTextEditor(true);
@@ -3527,9 +3549,7 @@
     if(group !== 'marquee') state.selectionDraft = null;
     state.mobileToolPopoverOpen = sameGroup ? !state.mobileToolPopoverOpen : true;
     if(group === 'watermark'){
-      const idx = findExistingWatermarkIndex();
-      if(idx >= 0) setSelectedAnnotation(idx, true);
-      else state.selected = null;
+      selectOrCreateWatermark(state.mobileToolPopoverOpen);
     } else if(group !== 'select') {
       state.selected = null;
     }
@@ -3553,10 +3573,9 @@
     if(group !== 'marquee') state.selectionDraft = null;
     state.mobileToolPopoverOpen = sameGroup ? !state.mobileToolPopoverOpen : false;
     if(group === 'watermark'){
-      const idx = findExistingWatermarkIndex();
-      if(idx >= 0) setSelectedAnnotation(idx, true);
-      else state.selected = null;
-      if(idx >= 0) state.mobileToolPopoverOpen = true;
+      const shouldOpen = state.mobileToolPopoverOpen;
+      const idx = selectOrCreateWatermark(shouldOpen);
+      state.mobileToolPopoverOpen = idx >= 0 && shouldOpen;
     } else if(group !== 'select') {
       state.selected = null;
     }
@@ -3741,6 +3760,24 @@
     config[key('angleMin')] = clamp(Math.round(Number.isFinite(+config[key('angleMin')]) ? +config[key('angleMin')] : -24),-180,180);
     config[key('angleMax')] = clamp(Math.round(Number.isFinite(+config[key('angleMax')]) ? +config[key('angleMax')] : -12),config[key('angleMin')],180);
     config[key('seed')] = clamp(Math.round(+config[key('seed')]||137),1,999999);
+  }
+  function rememberWatermarkSettings(a){
+    if(!a || a.type !== 'watermark') return;
+    Object.assign(state.toolSettings, {
+      watermarkText:a.text || '水印',
+      watermarkSize:clamp(Math.round(+a.fontSize || 34),8,240),
+      watermarkColor:a.color || '#111827',
+      watermarkOpacity:clamp(a.opacity == null ? .22 : +a.opacity,.05,1),
+      watermarkLayout:watermarkLayoutMode(a,false),
+      watermarkRepeat:clamp(Math.round(+a.repeatCount || 9),1,120),
+      watermarkSizeMin:clamp(Math.round(+a.sizeMin || 24),8,240),
+      watermarkSizeMax:clamp(Math.round(+a.sizeMax || 48),8,240),
+      watermarkAngleMin:clamp(Math.round(Number.isFinite(+a.angleMin) ? +a.angleMin : -24),-180,180),
+      watermarkAngleMax:clamp(Math.round(Number.isFinite(+a.angleMax) ? +a.angleMax : -12),-180,180),
+      watermarkArea:watermarkAreaMode(a,false),
+      watermarkSeed:clamp(Math.round(+a.seed || 137),1,999999)
+    });
+    normalizeWatermarkConfig(state.toolSettings,true);
   }
   function watermarkLayoutButtons(config, ann=false){
     const mode = watermarkLayoutMode(config,!ann);
@@ -4111,9 +4148,13 @@
     toolPopover.querySelectorAll('[data-ann]').forEach(el=>{
       const ev = (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'number' || el.type === 'color')) ? 'input' : 'click';
       el.addEventListener(ev, ()=> updateAnnotationInput(el));
-      if(el.tagName === 'INPUT' && el.type === 'text'){
-        el.addEventListener('blur', ()=> { el.__historyStarted = false; renderToolPopover(); requestRender(); });
-        el.addEventListener('change', ()=> { el.__historyStarted = false; renderToolPopover(); requestRender(); });
+      if(el.tagName === 'INPUT' && ['text','number','color'].includes(el.type)){
+        const finishInput = ()=> {
+          el.__historyStarted = false;
+          requestRender();
+        };
+        el.addEventListener('blur', finishInput);
+        el.addEventListener('change', finishInput);
       }
     });
 
@@ -4205,9 +4246,9 @@
     if(idx < 0) return;
     const a = state.annotations[idx];
     const key = inp.dataset.ann;
-    const isLiveTextEdit = inp.tagName === 'INPUT' && inp.type === 'text' && key === 'text';
+    const isLiveInputEdit = inp.tagName === 'INPUT' && ['text','number','color'].includes(inp.type);
     let val = inp.dataset.value != null ? inp.dataset.value : (inp.type === 'checkbox' ? inp.checked : inp.value);
-    if(!isLiveTextEdit || !inp.__historyStarted){ pushHistory(); inp.__historyStarted = true; }
+    if(!isLiveInputEdit || !inp.__historyStarted){ pushHistory(); inp.__historyStarted = true; }
     if(key === 'outline'){
       a.outline = val === 'toggle' ? !a.outline : (val === true || val === 'true');
     } else if(key === 'vertical'){
@@ -4229,8 +4270,11 @@
       a[key] = val;
       if(a.type === 'badge' && key === 'text') syncBadgeSequence(idx, oldBadgeValue, Math.round(+val || 1));
     }
-    if(a.type === 'watermark') normalizeWatermarkConfig(a,false);
-    if(isLiveTextEdit){
+    if(a.type === 'watermark'){
+      normalizeWatermarkConfig(a,false);
+      rememberWatermarkSettings(a);
+    }
+    if(isLiveInputEdit){
       requestRender();
       return;
     }
