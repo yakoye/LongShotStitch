@@ -91,60 +91,46 @@ if (!html.includes('/ Math.max(0.0001, drag.sourceScale || 1)')) {
   throw new Error('seam dragging must divide movement by source scale so large images drag smoothly');
 }
 
-if (!html.includes('function drawSeamLoupe') || !html.includes('function seamLoupeTrack')) {
-  throw new Error('active seam editing must render a dedicated seam loupe');
+if (!html.includes('id="desktopLoupeBtn"') || !html.includes('id="mobileLoupeBtn"') || !html.includes('id="floatingLoupe"')) {
+  throw new Error('the editor must expose matching desktop/mobile loupe toggles and one draggable lens');
 }
 
-if (!html.includes("hitAreas.push({type:'seamLoupe'") || !html.includes("drag?.type === 'seamLoupe'")) {
-  throw new Error('seam loupe must expose an independent drag interaction');
+if (!html.includes('.floating-loupe{') || !html.includes('width:100px;height:100px') || !html.includes('border-radius:14px')) {
+  throw new Error('the global loupe must use the compact 100px rounded-square design');
 }
 
-if (!/state\.orientation === 'vertical'\s*\? \(p\.x - drag\.startScreen\.x\)[\s\S]*?: \(p\.y - drag\.startScreen\.y\)/.test(html)) {
-  throw new Error('seam loupe must move along the seam axis for both orientations');
+if (!html.includes('function drawHighResolutionLoupe') || !html.includes('drawImageItem(c,item,true)') || !html.includes('function floatingLoupeMagnification')) {
+  throw new Error('the global loupe must read original image pixels at an adaptive high-resolution magnification');
 }
 
-if (!html.includes('drawLoupeImageSample') || !html.includes('drawImageItem(c, {')) {
-  throw new Error('seam loupe must reuse the progressive image/tile rendering path');
+if (!html.includes("lctx.strokeStyle = 'rgba(47,128,237,.96)'") || !html.includes('lctx.setLineDash([5*dpr,4*dpr])')) {
+  throw new Error('the loupe must mark a sampled stitch seam with a thin blue dashed line');
 }
 
-if (!html.includes('function drawSplitDraftLoupe') || !html.includes("drag?.type !== 'splitDraft'")) {
-  throw new Error('divider loupe must only render during an active split-line drag');
+if (!html.includes('const sourceCssLeft = focusX-sampleWidth/2') || !html.includes('const sourceCssTop = focusY-sampleHeight/2') || html.includes('intersectsContent')) {
+  throw new Error('loupe sampling must remain centered exactly under the freely positioned lens');
 }
 
-if (!html.includes('interactive:false') || !html.includes('loupeFocus:state.orientation')) {
-  throw new Error('divider loupe must follow the grabbed line position without becoming a separate draggable object');
+if (!html.includes("floatingLoupe?.addEventListener('pointermove'") || !html.includes('clampFloatingLoupePosition()')) {
+  throw new Error('the global loupe must support bounded free dragging on desktop and touch screens');
 }
 
-if (!html.includes('showPlacementGuide:true') || !html.includes("draggingSplit ? 1 : 2.5") || !html.includes('c.setLineDash([7/state.zoom,6/state.zoom])')) {
-  throw new Error('divider drag must show a thin dashed placement guide on the canvas and inside the loupe');
-}
-
-if (!html.includes('function drawCanvasCropLoupe') || !html.includes("drag?.type !== 'canvasCrop'")) {
-  throw new Error('overall crop must show a temporary precision loupe only while its edge is dragged');
-}
-
-if (!html.includes('function drawImageCropLoupe') || !html.includes("drag?.type !== 'imageCrop'")) {
-  throw new Error('single-image crop must show a temporary precision loupe only while its edge is dragged');
-}
-
-if (!html.includes('syntheticUncroppedImageItem') || !html.includes('uncropped:true')) {
-  throw new Error('single-image crop loupe must sample the original pixels outside the current crop');
-}
-
-if (!html.includes('function drawCutLineLoupe') || !html.includes("drag?.type !== 'cutLine'")) {
-  throw new Error('row and column cut lines must show a temporary precision loupe while dragged');
-}
-
-if (!html.includes("orientation:vertical?'vertical':'horizontal'")) {
-  throw new Error('precision loupe orientation must follow the dragged edge instead of the stitch direction');
-}
-
-if (!html.includes("'canvasCrop','imageCrop','cutLine','seamBefore','seamAfter','seamCenter'].includes(finished.type)")) {
-  throw new Error('crop and cut loupes must request a clean frame immediately after pointer release');
+if (!html.includes("draggingSplit ? 1 : 2.5") || !html.includes('c.setLineDash([7/state.zoom,6/state.zoom])')) {
+  throw new Error('divider dragging must retain a thin dashed placement guide');
 }
 
 if (!html.includes('function visibleLineCenter') || !html.includes("visibleLineCenter(line.x1,line.x2,'x')") || !html.includes("visibleLineCenter(line.y1,line.y2,'y')")) {
   throw new Error('active crop and seam controls must follow the visible part of long edges');
+}
+
+const mobilePanBlock = html.slice(html.indexOf("if(drag.type === 'pan')"), html.indexOf("if(['extractCreate'", html.indexOf("if(drag.type === 'pan')")));
+if (!mobilePanBlock.includes("if(state.orientation === 'vertical')") ||
+    !mobilePanBlock.includes("state.pan.y = drag.pan.y + (p.y - drag.startY) * factor") ||
+    !mobilePanBlock.includes("state.pan.x = drag.pan.x + (p.x - drag.startX) * factor")) {
+  throw new Error('mobile pan must update only the active orientation axis');
+}
+if (!html.includes('pinchState = null;\n          activePointers.clear();') || !html.includes("stage.addEventListener('lostpointercapture'")) {
+  throw new Error('mobile pinch must clear stale pointers before the next drag');
 }
 
 if (!html.includes("drawSeamPill(c, visibleLineCenter(0,layout.fullWidth,'x')") || !html.includes("drawPill(c, pos, visibleLineCenter(0,layout.fullHeight,'y')")) {

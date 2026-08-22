@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browser regression for hold-to-show crop and cut precision loupes."""
+"""Browser regression for crop/cut interaction with the global loupe open."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -68,31 +68,30 @@ def canvas_axis(page: Page, color: str, axis: str, first: bool | None = True) ->
     return result['point']
 
 
-def gold_count(path: Path) -> int:
-    screenshot = Image.open(path).convert('RGB')
-    pixels = screenshot.get_flattened_data() if hasattr(screenshot, 'get_flattened_data') else screenshot.getdata()
-    return sum(1 for red, green, blue in pixels if red > 220 and 125 < green < 215 and blue < 100)
-
-
 def assert_temporary_loupe(page: Page, stage: dict[str, float], start: tuple[float, float], end: tuple[float, float], name: str) -> None:
     page.mouse.move(stage['x'] + start[0], stage['y'] + start[1])
     page.mouse.down()
     page.mouse.move(stage['x'] + end[0], stage['y'] + end[1], steps=8)
     during = ARTIFACT_DIR / f'{name}-during.png'
     page.locator('#stageWrap').screenshot(path=str(during))
+    during_box = page.locator('#floatingLoupe').bounding_box()
     page.mouse.up()
     page.wait_for_timeout(120)
     after = ARTIFACT_DIR / f'{name}-after.png'
     page.locator('#stageWrap').screenshot(path=str(after))
-    during_gold = gold_count(during)
-    after_gold = gold_count(after)
-    check(during_gold > after_gold + 40, f'{name} loupe lifecycle is wrong: {during_gold}/{after_gold}')
+    after_box = page.locator('#floatingLoupe').bounding_box()
+    check(during_box is not None and after_box is not None, f'{name} global loupe disappeared during editing')
+    check(abs(during_box['width'] - 100) <= 1 and abs(during_box['height'] - 100) <= 1,
+          f'{name} global loupe is not compact: {during_box}')
+    check(abs(after_box['x'] - during_box['x']) <= 1 and abs(after_box['y'] - during_box['y']) <= 1,
+          f'{name} edit moved the independent global loupe: {during_box}/{after_box}')
 
 
 def assert_crop_edge(page: Page, mode: str, edge: str) -> None:
     stage = boot(page)
     page.locator(f'.mode-btn[data-mode="{mode}"]').click()
     page.wait_for_timeout(160)
+    page.locator('#desktopLoupeBtn').click()
     top = canvas_axis(page, 'gold', 'row', True)
     bottom = canvas_axis(page, 'gold', 'row', False)
     left = canvas_axis(page, 'gold', 'col', True)
@@ -125,6 +124,7 @@ with sync_playwright() as playwright:
     stage = boot(page)
     page.locator('.mode-btn[data-mode="cut"]').click()
     page.wait_for_timeout(180)
+    page.locator('#desktopLoupeBtn').click()
     red_row = canvas_axis(page, 'red', 'row', None)
     assert_temporary_loupe(page, stage, (stage['width'] * .58, red_row), (stage['width'] * .58, red_row + 34), 'cut-row-loupe')
 
@@ -142,6 +142,7 @@ with sync_playwright() as playwright:
     stage = boot(mobile_page)
     mobile_page.locator('.mobile-mode[data-mode="canvasCrop"]').click()
     mobile_page.wait_for_timeout(160)
+    mobile_page.locator('#mobileLoupeBtn').click()
     top = canvas_axis(mobile_page, 'gold', 'row', True)
     left = canvas_axis(mobile_page, 'gold', 'col', True)
     right = canvas_axis(mobile_page, 'gold', 'col', False)
