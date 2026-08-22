@@ -14,7 +14,10 @@ function blockBetween(startToken, endToken) {
   return html.slice(start, end);
 }
 
-if (!html.includes("const APP_VERSION = 'v2.0.10'")) throw new Error('version must be v2.0.10');
+if (!html.includes("const APP_VERSION = 'v2.0.11'")) throw new Error('version must be v2.0.11');
+for (const token of ['function enhanceMobileNumberInputs', 'function bindMobileNumberSteppers', 'mobile-number-stepper', 'data-mobile-number-step']) {
+  if (!html.includes(token)) throw new Error(`mobile numeric stepper contract missing: ${token}`);
+}
 if (!html.includes('SUPERPOWERS_REQUIREMENTS.md')) throw new Error('HTML must reference SUPERPOWERS_REQUIREMENTS.md');
 if (html.includes('POWERSTORM_REQUIREMENTS.md')) throw new Error('legacy POWERSTORM reference remains');
 

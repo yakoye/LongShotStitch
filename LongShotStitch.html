@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.10 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.11 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -201,6 +201,7 @@
     .selection-custom-color-input{position:fixed;left:-100px;top:-100px;width:1px!important;height:1px!important;min-width:0!important;padding:0!important;border:0!important;clip-path:inset(50%);opacity:0;pointer-events:none;appearance:none}
     .mini-color-input{width:24px!important;height:22px!important;border-radius:6px!important;padding:2px!important;flex:0 0 auto!important}
     .mini-number-input,.tiny-number,.width-number,.compact-text-input{height:var(--ui-control-height)!important;border:1px solid #d9dee7;border-radius:var(--ui-control-radius);background:#fff;padding:0 6px;font-size:12px;line-height:1;min-width:0;color:#111827}.tiny-number{width:48px!important;flex:0 0 auto!important;text-align:center;font-variant-numeric:tabular-nums}.width-number{width:42px!important;flex:0 0 auto!important;text-align:center;font-variant-numeric:tabular-nums}.compact-text-input{width:132px;min-width:88px;max-width:180px;flex:1 1 112px!important}.geometry-inputs{opacity:.9}.object-control-row{gap:4px}.object-control-row .pop-label{margin-right:1px;white-space:nowrap;flex:0 0 auto}.pop-separator{width:1px;height:18px;background:#e5e7eb;flex:0 0 auto;margin:0 1px}.tool-popover .mini-btn{height:var(--ui-control-height);min-width:var(--ui-control-height);padding:0 8px;border-radius:var(--ui-control-radius)}
+    .mobile-number-stepper{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto}.mobile-number-stepper .number-step-button{width:26px;min-width:26px;height:var(--ui-control-height);padding:0;border:1px solid #d9dee7;border-radius:var(--ui-control-radius);background:#f8fafc;color:#0f172a;display:grid;place-items:center;touch-action:none}.mobile-number-stepper .number-step-button:active{background:#e8eef7}.mobile-number-stepper .number-step-button svg{width:14px;height:14px}.mobile-number-stepper input[type="number"]{width:48px!important;appearance:textfield;-moz-appearance:textfield}.mobile-number-stepper input[type="number"]::-webkit-inner-spin-button,.mobile-number-stepper input[type="number"]::-webkit-outer-spin-button{appearance:none;margin:0}
     .seed-number{width:72px!important}
     .line-chip{height:24px;min-width:28px;padding:0 4px;border:1px solid #d9dee7;border-radius:7px;background:#fff;display:inline-grid;place-items:center}
     .line-chip.active{background:#111827;border-color:#111827}
@@ -319,7 +320,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.10</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.11</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -700,7 +701,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.0.10';
+  const APP_VERSION = 'v2.0.11';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -3686,11 +3687,91 @@
     let html = a ? annotationPopover(a) : groupPopover();
     if(!html){ toolPopover.innerHTML = ''; toolPopover.classList.remove('show'); return; }
     toolPopover.innerHTML = html;
+    enhanceMobileNumberInputs();
     toolPopover.classList.toggle('compact', !a && ['hand','select','eraser'].includes(state.toolSettings.group));
     toolPopover.onpointerdown = e => e.stopPropagation();
     bindToolPopoverEvents();
     toolPopover.classList.add('show');
     requestAnimationFrame(()=>{ positionToolPopover(activeAnchorButton()); avoidSelectedAnnotationOcclusion(); });
+  }
+
+  function enhanceMobileNumberInputs(){
+    if(!isMobileLayout() || !toolPopover) return;
+    toolPopover.querySelectorAll('input[type="number"]').forEach(input=>{
+      if(input.closest('.mobile-number-stepper')) return;
+      const key = input.dataset.ann || input.dataset.toolSetting || '';
+      const parent = input.parentElement;
+      const existing = key && parent ? Array.from(parent.querySelectorAll('button')).filter(button =>
+        button.dataset.annStep === key || button.dataset.toolStep === key
+      ) : [];
+      if(existing.length >= 2){
+        parent.classList.add('mobile-number-stepper');
+        existing.forEach(button=>{
+          button.classList.add('number-step-button');
+          button.dataset.mobileNumberStep = String(+button.dataset.delta || (existing.indexOf(button) ? 1 : -1));
+        });
+        return;
+      }
+      const wrapper = document.createElement('span');
+      wrapper.className = 'mobile-number-stepper';
+      const minus = document.createElement('button');
+      const plus = document.createElement('button');
+      minus.type = plus.type = 'button';
+      minus.className = plus.className = 'number-step-button';
+      minus.dataset.mobileNumberStep = '-1';
+      plus.dataset.mobileNumberStep = '1';
+      minus.title = '减小'; plus.title = '增大';
+      minus.setAttribute('aria-label','减小'); plus.setAttribute('aria-label','增大');
+      minus.innerHTML = icon('minus');
+      plus.innerHTML = icon('plus');
+      parent.insertBefore(wrapper,input);
+      wrapper.append(minus,input,plus);
+    });
+  }
+
+  function bindMobileNumberSteppers(){
+    if(!isMobileLayout() || !toolPopover) return;
+    toolPopover.querySelectorAll('[data-mobile-number-step]').forEach(button=>{
+      let delayTimer = 0, repeatTimer = 0, active = false;
+      const input = button.parentElement?.querySelector('input[type="number"]');
+      if(!input) return;
+      const precision = value => {
+        const text = String(value ?? '1');
+        return text.includes('.') ? text.length-text.indexOf('.')-1 : 0;
+      };
+      const applyStep = ()=>{
+        const baseStep = Number(input.step);
+        const declared = Number(button.dataset.mobileNumberStep);
+        const delta = Number.isFinite(declared) && declared !== 0
+          ? declared * (button.dataset.delta ? 1 : (Number.isFinite(baseStep) && baseStep > 0 ? baseStep : 1))
+          : 1;
+        const min = input.min === '' ? -Infinity : Number(input.min);
+        const max = input.max === '' ? Infinity : Number(input.max);
+        const current = Number(input.value);
+        const next = clamp((Number.isFinite(current) ? current : (Number.isFinite(min) ? min : 0)) + delta,min,max);
+        input.value = String(+next.toFixed(Math.max(precision(input.step),precision(delta))));
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      };
+      const finish = ()=>{
+        if(!active) return;
+        active = false;
+        clearTimeout(delayTimer); clearInterval(repeatTimer);
+        input.dispatchEvent(new Event('change',{bubbles:true}));
+      };
+      button.addEventListener('pointerdown',e=>{
+        e.preventDefault(); e.stopPropagation();
+        input.__historyStarted = false;
+        input.blur();
+        active = true;
+        applyStep();
+        try{ button.setPointerCapture?.(e.pointerId); }catch(error){}
+        delayTimer = setTimeout(()=>{ repeatTimer = setInterval(applyStep,85); },360);
+      });
+      button.addEventListener('pointerup',finish);
+      button.addEventListener('pointercancel',finish);
+      button.addEventListener('lostpointercapture',finish);
+      button.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); });
+    });
   }
 
   const TOOL_COLORS = ['#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#111827','#ffffff'];
@@ -4136,6 +4217,7 @@
     toolPopover.querySelectorAll('[data-tool-step]').forEach(btn=>{
       btn.addEventListener('click', e=>{
         e.preventDefault();
+        if(isMobileLayout()) return;
         const key = btn.dataset.toolStep;
         const min = Math.round(+btn.dataset.min || 1);
         const max = Math.round(+btn.dataset.max || 999);
@@ -4176,6 +4258,7 @@
     toolPopover.querySelectorAll('[data-ann-step]').forEach(btn=>{
       btn.addEventListener('click', e=>{
         e.preventDefault();
+        if(isMobileLayout()) return;
         const idx = selectedAnnotationIndex();
         if(idx < 0) return;
         const key = btn.dataset.annStep;
@@ -4188,6 +4271,7 @@
         renderToolPopover(); requestRender();
       });
     });
+    bindMobileNumberSteppers();
 
     toolPopover.querySelector('[data-edit-text]')?.addEventListener('click', e=>{ e.preventDefault(); const idx=selectedAnnotationIndex(); if(idx<0) return; state.mobileToolPopoverOpen=false; renderToolDock(); if(isMobileLayout()) openMobileTextEditor(idx,true); else openInlineTextEditor(idx,true); });
     toolPopover.querySelector('[data-reverse-arrow]')?.addEventListener('click', e=>{ e.preventDefault(); reverseSelectedArrow(); });
@@ -8703,7 +8787,15 @@ if(a.type === 'cutout'){
     e.stopPropagation();
     setToolGroup(btn.dataset.toolGroup);
   }));
-  window.addEventListener('resize', () => renderToolDock());
+  window.addEventListener('resize', () => {
+    const active = document.activeElement;
+    if(active && toolPopover?.contains(active) && ['INPUT','SELECT','TEXTAREA'].includes(active.tagName)){
+      positionToolPopover(activeAnchorButton());
+      requestRender();
+      return;
+    }
+    renderToolDock();
+  });
   miniMap.addEventListener('pointerdown', beginMiniMapNav);
   vScroll.addEventListener('pointerdown', beginVScroll);
   hScroll.addEventListener('pointerdown', beginHScroll);
