@@ -33,6 +33,14 @@ def check(value: bool, message: str) -> None:
         raise AssertionError(message)
 
 
+def gold_pixels(path: Path, box: tuple[float, float, float, float]) -> int:
+    image = Image.open(path).convert('RGB')
+    x1, y1, x2, y2 = (max(0, int(value)) for value in box)
+    region = image.crop((x1, y1, min(image.width, x2), min(image.height, y2)))
+    pixels = region.get_flattened_data() if hasattr(region, 'get_flattened_data') else region.getdata()
+    return sum(1 for red, green, blue in pixels if red > 220 and 125 < green < 210 and blue < 90)
+
+
 def boot(page: Page) -> dict[str, float]:
     page.set_content(HTML, wait_until='load')
     page.locator('#fileInput').set_input_files([str(path) for path in SAMPLES])
@@ -111,6 +119,54 @@ with sync_playwright() as playwright:
     page.wait_for_timeout(140)
     after_image = save_project(page, 'loupe-horizontal-after-image-drag.json')['seams'][0]
     check(after_image['beforeCrop'] > before['beforeCrop'], 'horizontal image drag did not adjust the seam')
+
+    # Divider loupe exists only while the vertical split line is actively held.
+    stage = boot(page)
+    page.locator('.mode-btn[data-mode="divider"]').click()
+    page.wait_for_timeout(220)
+    cx = stage['x'] + stage['width'] / 2
+    cy = stage['y'] + stage['height'] / 2
+    focus_x = cx + 220
+    line_y = cy + 42
+    page.mouse.move(focus_x, cy)
+    page.mouse.down()
+    page.mouse.move(focus_x, line_y, steps=8)
+    vertical_during = ARTIFACT_DIR / 'divider-loupe-vertical-during.png'
+    page.screenshot(path=str(vertical_during), full_page=True)
+    page.mouse.up()
+    page.wait_for_timeout(120)
+    vertical_after = ARTIFACT_DIR / 'divider-loupe-vertical-after.png'
+    page.screenshot(path=str(vertical_after), full_page=True)
+    vertical_roi = (focus_x - 116, line_y - 196, focus_x + 116, line_y - 48)
+    during_gold = gold_pixels(vertical_during, vertical_roi)
+    after_gold = gold_pixels(vertical_after, vertical_roi)
+    check(during_gold > 80, f'vertical divider loupe was not visible while dragging: {during_gold}')
+    check(after_gold < during_gold * .25, f'vertical divider loupe remained after release: {during_gold}/{after_gold}')
+
+    # Horizontal split line uses the same hold-to-show lifecycle.
+    stage = boot(page)
+    page.locator('#horizontalBtn').click()
+    page.wait_for_timeout(220)
+    page.locator('.mode-btn[data-mode="divider"]').click()
+    page.wait_for_timeout(220)
+    cx = stage['x'] + stage['width'] / 2
+    cy = stage['y'] + stage['height'] / 2
+    focus_y = cy + 120
+    line_x = cx + 42
+    page.mouse.move(cx, focus_y)
+    page.mouse.down()
+    page.mouse.move(line_x, focus_y, steps=8)
+    horizontal_during = ARTIFACT_DIR / 'divider-loupe-horizontal-during.png'
+    page.screenshot(path=str(horizontal_during), full_page=True)
+    page.mouse.up()
+    page.wait_for_timeout(120)
+    horizontal_after = ARTIFACT_DIR / 'divider-loupe-horizontal-after.png'
+    page.screenshot(path=str(horizontal_after), full_page=True)
+    horizontal_roi = (line_x - 294, focus_y - 76, line_x - 48, focus_y + 76)
+    during_gold = gold_pixels(horizontal_during, horizontal_roi)
+    after_gold = gold_pixels(horizontal_after, horizontal_roi)
+    check(during_gold > 80, f'horizontal divider loupe was not visible while dragging: {during_gold}')
+    check(after_gold < during_gold * .25, f'horizontal divider loupe remained after release: {during_gold}/{after_gold}')
 
     # Mobile sizing: the loupe remains inside the stage and does not create page overflow.
     mobile = browser.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True)

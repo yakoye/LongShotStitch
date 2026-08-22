@@ -107,4 +107,12 @@ if (!html.includes('drawLoupeImageSample') || !html.includes('drawImageItem(c, {
   throw new Error('seam loupe must reuse the progressive image/tile rendering path');
 }
 
+if (!html.includes('function drawSplitDraftLoupe') || !html.includes("drag?.type !== 'splitDraft'")) {
+  throw new Error('divider loupe must only render during an active split-line drag');
+}
+
+if (!html.includes('interactive:false') || !html.includes('loupeFocus:state.orientation')) {
+  throw new Error('divider loupe must follow the grabbed line position without becoming a separate draggable object');
+}
+
 console.log('drag_math_check ok');

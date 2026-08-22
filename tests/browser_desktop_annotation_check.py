@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'desktop-test-base.png'
-SCREENSHOT = ARTIFACT_DIR / 'desktop-annotation-v1.51.0.png'
+SCREENSHOT = ARTIFACT_DIR / 'desktop-annotation-v2.0.0-rc1.png'
 
 img = Image.new('RGB', (1000, 680), 'white')
 d = ImageDraw.Draw(img)
