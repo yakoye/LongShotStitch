@@ -91,4 +91,20 @@ if (!html.includes('/ Math.max(0.0001, drag.sourceScale || 1)')) {
   throw new Error('seam dragging must divide movement by source scale so large images drag smoothly');
 }
 
+if (!html.includes('function drawSeamLoupe') || !html.includes('function seamLoupeTrack')) {
+  throw new Error('active seam editing must render a dedicated seam loupe');
+}
+
+if (!html.includes("hitAreas.push({type:'seamLoupe'") || !html.includes("drag?.type === 'seamLoupe'")) {
+  throw new Error('seam loupe must expose an independent drag interaction');
+}
+
+if (!html.includes("state.orientation === 'vertical'\n          ? (p.x - drag.startScreen.x)") || !html.includes(": (p.y - drag.startScreen.y)")) {
+  throw new Error('seam loupe must move along the seam axis for both orientations');
+}
+
+if (!html.includes('drawLoupeImageSample') || !html.includes('drawImageItem(c, {')) {
+  throw new Error('seam loupe must reuse the progressive image/tile rendering path');
+}
+
 console.log('drag_math_check ok');

@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v1.50.0 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v1.51.0 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -310,7 +310,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v1.50.0</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v1.51.0</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -675,7 +675,7 @@
   const vThumb = $('#vThumb');
   const hScroll = $('#hScroll');
   const hThumb = $('#hThumb');
-  const APP_VERSION = 'v1.50.0';
+  const APP_VERSION = 'v1.51.0';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -695,6 +695,15 @@
     desktopConcurrency: 2,
     prefetchTiles: 1,
     maxLevel: 16
+  };
+  const SEAM_LOUPE = {
+    desktopWidth: 220,
+    desktopHeight: 136,
+    mobileWidth: 156,
+    mobileHeight: 108,
+    magnification: 3,
+    edgeGap: 54,
+    viewportInset: 12
   };
 
   let state = {
@@ -772,6 +781,7 @@
   let tileWorkers = 0;
   let tileClock = 0;
   let tileGeneration = 0;
+  let seamLoupe = {index:-1, ratio:.5};
   let exportEstimateTimer = null;
   let exportEstimateSeq = 0;
   const patchImageCache = new Map();
@@ -2182,11 +2192,137 @@
           hitAreas.push({type:'activeDragAfter', index:sv.index, x:sv.x, y:0, w:Math.max(0, layout.fullWidth - sv.x), h:layout.fullHeight, cursor:'ew-resize'});
           drawActiveGuide(c, {x:sv.x,y1:0,y2:layout.fullHeight}, 'horizontal', null, 'both');
         }
+        drawSeamLoupe(c, layout, sv);
       } else {
         if(vertical) drawSeamPill(c, layout.fullWidth/2, sv.y, true, {type:'seamCenter', index:sv.index, cursor:'pointer'}, true);
         else drawSeamPill(c, sv.x, layout.fullHeight/2, false, {type:'seamCenter', index:sv.index, cursor:'pointer'}, true);
       }
     }
+  }
+
+  function seamLoupeTrack(layout, sv){
+    const before = layout.items.find(item => item.index === sv.index);
+    const after = layout.items.find(item => item.index === sv.index + 1);
+    if(!before || !after) return null;
+    if(state.orientation === 'vertical'){
+      const start = Math.max(before.dx, after.dx);
+      const end = Math.min(before.dx + before.dw, after.dx + after.dw);
+      return end > start ? {before, after, start, end, axis:'x'} : null;
+    }
+    const start = Math.max(before.dy, after.dy);
+    const end = Math.min(before.dy + before.dh, after.dy + after.dh);
+    return end > start ? {before, after, start, end, axis:'y'} : null;
+  }
+
+  function seamLoupeMetrics(){
+    const mobile = isMobileLayout();
+    const viewport = stageWrap.getBoundingClientRect();
+    const widthPx = Math.min(mobile ? SEAM_LOUPE.mobileWidth : SEAM_LOUPE.desktopWidth, Math.max(112, viewport.width - 28));
+    const heightPx = Math.min(mobile ? SEAM_LOUPE.mobileHeight : SEAM_LOUPE.desktopHeight, Math.max(88, viewport.height - 28));
+    const z = Math.max(.03, state.zoom || 1);
+    return {z, width:widthPx/z, height:heightPx/z, inset:SEAM_LOUPE.viewportInset/z, gap:SEAM_LOUPE.edgeGap/z};
+  }
+
+  function drawLoupeImageSample(c, item, sample, destination){
+    const x1 = Math.max(item.dx, sample.x);
+    const y1 = Math.max(item.dy, sample.y);
+    const x2 = Math.min(item.dx + item.dw, sample.x + sample.w);
+    const y2 = Math.min(item.dy + item.dh, sample.y + sample.h);
+    if(x2 <= x1 || y2 <= y1) return;
+    const scaleX = item.dw / Math.max(1, item.sw);
+    const scaleY = item.dh / Math.max(1, item.sh);
+    const dx = destination.x + (x1 - sample.x) / sample.w * destination.w;
+    const dy = destination.y + (y1 - sample.y) / sample.h * destination.h;
+    const dw = (x2 - x1) / sample.w * destination.w;
+    const dh = (y2 - y1) / sample.h * destination.h;
+    drawImageItem(c, {
+      type:'image', index:item.index, img:item.img,
+      sx:item.sx + (x1 - item.dx) / Math.max(.0001, scaleX),
+      sy:item.sy + (y1 - item.dy) / Math.max(.0001, scaleY),
+      sw:(x2 - x1) / Math.max(.0001, scaleX),
+      sh:(y2 - y1) / Math.max(.0001, scaleY),
+      dx, dy, dw, dh,
+      scale:Math.max(scaleX, scaleY)
+    }, false);
+  }
+
+  function drawSeamLoupe(c, layout, sv){
+    const track = seamLoupeTrack(layout, sv);
+    if(!track) return;
+    seamLoupe.index = sv.index;
+    seamLoupe.ratio = clamp(Number.isFinite(seamLoupe.ratio) ? seamLoupe.ratio : .5, 0, 1);
+    const metrics = seamLoupeMetrics();
+    const view = visibleWorldRect();
+    const focus = track.start + (track.end - track.start) * seamLoupe.ratio;
+    const w = metrics.width;
+    const h = metrics.height;
+    let x, y;
+    if(state.orientation === 'vertical'){
+      x = clamp(focus - w/2, view.x + metrics.inset, Math.max(view.x + metrics.inset, view.x + view.w - w - metrics.inset));
+      const above = sv.y - metrics.gap - h;
+      const below = sv.y + metrics.gap;
+      y = above >= view.y + metrics.inset ? above : Math.min(below, view.y + view.h - h - metrics.inset);
+    } else {
+      y = clamp(focus - h/2, view.y + metrics.inset, Math.max(view.y + metrics.inset, view.y + view.h - h - metrics.inset));
+      const left = sv.x - metrics.gap - w;
+      const right = sv.x + metrics.gap;
+      x = left >= view.x + metrics.inset ? left : Math.min(right, view.x + view.w - w - metrics.inset);
+    }
+    x = clamp(x, view.x + metrics.inset, Math.max(view.x + metrics.inset, view.x + view.w - w - metrics.inset));
+    y = clamp(y, view.y + metrics.inset, Math.max(view.y + metrics.inset, view.y + view.h - h - metrics.inset));
+
+    const border = 4/metrics.z;
+    const inner = {x:x+border, y:y+border, w:Math.max(1,w-border*2), h:Math.max(1,h-border*2)};
+    const mag = SEAM_LOUPE.magnification;
+    c.save();
+    c.shadowColor = 'rgba(15,23,42,.24)';
+    c.shadowBlur = 18/metrics.z;
+    c.shadowOffsetY = 5/metrics.z;
+    c.fillStyle = '#ffffff';
+    c.strokeStyle = '#f6b700';
+    c.lineWidth = 2/metrics.z;
+    roundRect(c,x,y,w,h,14/metrics.z);
+    c.fill(); c.stroke();
+    c.shadowColor = 'transparent';
+    roundRect(c,inner.x,inner.y,inner.w,inner.h,10/metrics.z);
+    c.clip();
+    c.fillStyle = state.canvasBackground || '#ffffff';
+    c.fillRect(inner.x,inner.y,inner.w,inner.h);
+    if(state.orientation === 'vertical'){
+      const halfH = inner.h/2;
+      const sampleW = inner.w/mag;
+      const sampleH = halfH/mag;
+      drawLoupeImageSample(c, track.before, {x:focus-sampleW/2,y:track.before.dy+track.before.dh-sampleH,w:sampleW,h:sampleH}, {x:inner.x,y:inner.y,w:inner.w,h:halfH});
+      drawLoupeImageSample(c, track.after, {x:focus-sampleW/2,y:track.after.dy,w:sampleW,h:sampleH}, {x:inner.x,y:inner.y+halfH,w:inner.w,h:halfH});
+      c.strokeStyle = 'rgba(246,183,0,.78)';
+      c.lineWidth = 2/metrics.z;
+      c.beginPath(); c.moveTo(inner.x,inner.y+halfH); c.lineTo(inner.x+inner.w,inner.y+halfH); c.stroke();
+      c.strokeStyle = 'rgba(15,23,42,.34)';
+      c.lineWidth = 1/metrics.z;
+      c.beginPath(); c.moveTo(inner.x+inner.w/2,inner.y); c.lineTo(inner.x+inner.w/2,inner.y+inner.h); c.stroke();
+    } else {
+      const halfW = inner.w/2;
+      const sampleW = halfW/mag;
+      const sampleH = inner.h/mag;
+      drawLoupeImageSample(c, track.before, {x:track.before.dx+track.before.dw-sampleW,y:focus-sampleH/2,w:sampleW,h:sampleH}, {x:inner.x,y:inner.y,w:halfW,h:inner.h});
+      drawLoupeImageSample(c, track.after, {x:track.after.dx,y:focus-sampleH/2,w:sampleW,h:sampleH}, {x:inner.x+halfW,y:inner.y,w:halfW,h:inner.h});
+      c.strokeStyle = 'rgba(246,183,0,.78)';
+      c.lineWidth = 2/metrics.z;
+      c.beginPath(); c.moveTo(inner.x+halfW,inner.y); c.lineTo(inner.x+halfW,inner.y+inner.h); c.stroke();
+      c.strokeStyle = 'rgba(15,23,42,.34)';
+      c.lineWidth = 1/metrics.z;
+      c.beginPath(); c.moveTo(inner.x,inner.y+inner.h/2); c.lineTo(inner.x+inner.w,inner.y+inner.h/2); c.stroke();
+    }
+    c.restore();
+    c.save();
+    c.fillStyle = 'rgba(15,23,42,.58)';
+    for(let i=-1;i<=1;i++){
+      c.beginPath();
+      c.arc(x+w/2+i*6/metrics.z, y+10/metrics.z, 1.5/metrics.z, 0, Math.PI*2);
+      c.fill();
+    }
+    c.restore();
+    hitAreas.push({type:'seamLoupe',index:sv.index,x,y,w,h,cursor:'grab'});
   }
 
   function drawCanvasCropOverlay(c, layout){
@@ -4643,10 +4779,16 @@ if(a.type === 'cutout'){
         }
       }
       state.activeHandle = null;
+      seamLoupe.index = -1;
       if(state.mode === 'divider'){
         state.selected = null;
       }
       renderProps(); requestRender(); return;
+    }
+    if(h.type === 'seamLoupe'){
+      drag = {type:'seamLoupe',index:h.index,startScreen:getPointer(e),ratio:seamLoupe.ratio};
+      stage.classList.add('dragging');
+      return;
     }
     if(h.type === 'activeDrag'){ startActiveDrag(w, getPointer(e)); return; }
     if(h.type === 'activeDragBefore' || h.type === 'activeDragAfter'){
@@ -4764,6 +4906,19 @@ if(a.type === 'cutout'){
       }
     }
     const w = screenToWorld(p.x,p.y);
+    if(drag?.type === 'seamLoupe'){
+      const layout = computeLayout(true);
+      const sv = layout.seams.find(value => value.index === drag.index);
+      const track = sv ? seamLoupeTrack(layout, sv) : null;
+      if(track){
+        const delta = state.orientation === 'vertical'
+          ? (p.x - drag.startScreen.x) / Math.max(.0001, state.zoom)
+          : (p.y - drag.startScreen.y) / Math.max(.0001, state.zoom);
+        seamLoupe.ratio = clamp(drag.ratio + delta / Math.max(1, track.end-track.start), 0, 1);
+        requestRender();
+      }
+      return;
+    }
     if(!drag){
       const h = hitTest(w.x,w.y);
       stage.style.cursor = state.mode === 'tools'

@@ -2,7 +2,7 @@
 
 LongShotStitch 是一个网页版本的长截图拼接与裁剪工具。
 
-当前版本：v1.50.0
+当前版本：v1.51.0
 
 这个工具的想法参考了 Picsew。换到安卓手机之后，我发现安卓上很难找到一款能媲美 Picsew 的长截图拼接工具，于是仿照它的核心体验做了一个网页版本。它不依赖某个特定手机系统，只要设备有浏览器，就可以在手机、平板、电脑上使用。
 
@@ -18,6 +18,15 @@ LongShotStitch 是一个网页版本的长截图拼接与裁剪工具。
 - 将单张图片切成多页、横向/纵向多分或九宫格
 - 在不同设备之间保持一致的使用方式
 - 不想安装 App，只想打开网页直接处理图片
+
+## v1.51.0 更新
+
+- 拼接线进入拖图模式后显示接缝放大镜，以 3 倍视图同时观察接缝两侧，表格线、文字基线和建筑边缘更容易精确对齐。
+- 竖向拼接时放大镜沿接缝左右移动，横向拼接时沿接缝上下移动；拖动放大镜不会改变图片或裁剪参数。
+- 放大镜复用大图渐进渲染：立即显示轻量预览，再由 512/1024px 高清瓦片覆盖当前观察区域。
+- 桌面和手机使用不同的稳定尺寸，自动避开视口边缘；完成接缝调整后自动隐藏，不进入最终导出图片。
+
+完整范围见 `docs/v1.51.0修改记录.md` 与 `docs/测试规则.md`。
 
 ## v1.50.0 更新
 
@@ -156,6 +165,7 @@ python tests/browser_annotation_matrix_check.py
 python tests/browser_desktop_annotation_check.py
 python tests/browser_large_image_history_check.py
 python tests/browser_combination_workflows_check.py
+python tests/browser_seam_loupe_check.py
 ```
 
 这些脚本用于确认：
