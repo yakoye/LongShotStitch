@@ -103,12 +103,12 @@ if (!html.includes('function drawHighResolutionLoupe') || !html.includes('drawIm
   throw new Error('the global loupe must read original image pixels at an adaptive high-resolution magnification');
 }
 
-if (!html.includes("lctx.strokeStyle = 'rgba(47,128,237,.96)'") || !html.includes('lctx.setLineDash([5*dpr,4*dpr])')) {
+if (!html.includes("lctx.strokeStyle = '#2f80ed'") || !html.includes('lctx.setLineDash([5*dpr,4*dpr])')) {
   throw new Error('the loupe must mark a sampled stitch seam with a thin blue dashed line');
 }
 
-if (!html.includes('function drawHighResolutionSeamLoupe') || !html.includes('drawLoupeImageSample(c,track.before') || !html.includes('drawLoupeImageSample(c,track.after') || !html.includes('},true)')) {
-  throw new Error('a seam crossing the lens must join both original-resolution image edges at the screen-anchored seam');
+if (!html.includes('function drawHighResolutionSeamLoupe') || !html.includes('function drawHighResolutionCompositionSample') || !html.includes('drawHighResolutionCompositionSample(c,')) {
+  throw new Error('a seam crossing the lens must sample both sides from the current high-resolution composition');
 }
 
 if (!html.includes('const sourceCssLeft = focusX-sampleWidth/2') || !html.includes('const sourceCssTop = focusY-sampleHeight/2') || html.includes('intersectsContent')) {

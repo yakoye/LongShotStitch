@@ -82,10 +82,13 @@ def open_selected_properties(page: Page, x: float, y: float, expected_selector: 
     active = page.locator('#mobileAnnotationTools [data-tool-group="select"]').evaluate("el => el.classList.contains('active')")
     if not active:
         group(page, 'select')
-    # Newly created objects remain selected. One stationary tap explicitly opens properties.
+    # Drawing tools stay armed. Select explicitly, then a second tap opens mobile properties.
     page.mouse.click(x, y)
     page.wait_for_timeout(160)
     pop = page.locator('#toolPopover')
+    if not pop.is_visible():
+        page.mouse.click(x, y)
+        page.wait_for_timeout(160)
     check(pop.is_visible(), f'{label}: selected-object properties did not open')
     check(pop.locator(expected_selector).count() > 0, f'{label}: wrong or missing matching properties ({expected_selector})')
     check(pop.locator('#duplicateAnnotationBtnFloat').count() == 1, f'{label}: duplicate action missing')

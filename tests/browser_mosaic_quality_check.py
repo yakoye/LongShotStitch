@@ -95,6 +95,9 @@ with sync_playwright() as playwright:
     check(after_detail < before_detail * .72, f'mosaic leaked too much fine detail: before={before_detail:.2f}, after={after_detail:.2f}')
     check(after_saturation > 20, f'mosaic no longer reflects source colors: saturation={after_saturation:.2f}')
 
+    page.locator('#toolDock [data-tool-group="select"]').click()
+    page.mouse.click((x1 + x2) / 2, (y1 + y2) / 2)
+    page.wait_for_timeout(120)
     selected = page.locator('[data-ann-mosaic-preset]')
     check(selected.count() == 3, 'selected mosaic presets are incomplete')
     selected.filter(has_text='强').click()
@@ -122,6 +125,9 @@ with sync_playwright() as playwright:
          stage['x'] + stage['width'] * .74, stage['y'] + stage['height'] * .58)
     free_after = hashlib.sha256(canvas.screenshot()).hexdigest()
     check(free_after != free_before, 'free mosaic did not alter the composed pixels')
+    page.locator('#toolDock [data-tool-group="select"]').click()
+    page.mouse.click(stage['x'] + stage['width'] * .49, stage['y'] + stage['height'] * .41)
+    page.wait_for_timeout(120)
     check(page.locator('[data-ann-mosaic-preset]').count() == 3, 'free mosaic lost its editable privacy presets')
 
     page.locator('#toolDock [data-tool-group="eraser"]').click()

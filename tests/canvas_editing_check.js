@@ -10,7 +10,7 @@ function blockBetween(startToken, endToken) {
 }
 
 const required = [
-  "const APP_VERSION = 'v2.0.7'",
+  "const APP_VERSION = 'v2.0.8'",
   "canvasPadding: { top: 0, right: 0, bottom: 0, left: 0 }",
   "canvasBackground: '#ffffff'",
   "eraserMode:'local'",
@@ -35,8 +35,8 @@ if (!drawBlock.includes('inlineTextIndex === i') || !drawBlock.includes('!export
 }
 
 const commitBlock = blockBetween('function commitToolDraft', 'function cancelToolDraft');
-if (!commitBlock.includes("['pen','highlight','mosaicPen']") || !commitBlock.includes('setSelectedAnnotation(finished.index, isDesktopLayout())') || !commitBlock.includes('applyActiveTool()')) {
-  throw new Error('continuous drawing tools must remain active while selecting the completed stroke');
+if (!commitBlock.includes('state.selected = null') || !commitBlock.includes('applyActiveTool()') || commitBlock.includes('setSelectedAnnotation(finished.index')) {
+  throw new Error('drawing tools must stay active without selecting the completed stroke');
 }
 const overlayBlock = blockBetween('function drawToolsOverlay', 'function measureTextAnnotation');
 if (!overlayBlock.includes("drag?.type === 'toolCreate'") || !overlayBlock.includes('!activeToolDraft')) {

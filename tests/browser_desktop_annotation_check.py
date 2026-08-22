@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'desktop-test-base.png'
-SCREENSHOT = ARTIFACT_DIR / 'desktop-annotation-v2.0.7.png'
+SCREENSHOT = ARTIFACT_DIR / 'desktop-annotation-v2.0.8.png'
 
 img = Image.new('RGB', (1000, 680), 'white')
 d = ImageDraw.Draw(img)
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     page.locator('.mode-btn[data-mode="tools"]').click()
     page.wait_for_timeout(200)
 
-    expected = ['select','marquee','shape','pen','arrow','text','badge','mosaic','eraser','watermark']
+    expected = ['hand','select','marquee','shape','pen','arrow','text','badge','mosaic','eraser','watermark']
     order = page.locator('#toolDock [data-tool-group]').evaluate_all("els => els.map(el => el.dataset.toolGroup)")
     check(order == expected, f'desktop tool order mismatch: {order}')
 
@@ -47,6 +47,9 @@ with sync_playwright() as p:
     page.locator('#toolDock [data-tool-group="shape"]').click()
     page.mouse.move(x1, y1); page.mouse.down(); page.mouse.move(x2, y2, steps=8); page.mouse.up()
     page.wait_for_timeout(180)
+    page.locator('#toolDock [data-tool-group="select"]').click()
+    page.mouse.click((x1 + x2) / 2, (y1 + y2) / 2)
+    page.wait_for_timeout(120)
     pop = page.locator('#toolPopover')
     check(pop.is_visible(), 'desktop selected shape properties missing')
     check(pop.locator('[data-ann="lineWidth"]').count() > 0, 'desktop selected shape has wrong properties')

@@ -11,8 +11,8 @@ function blockBetween(startToken, endToken) {
   return html.slice(start, end);
 }
 
-if (!html.includes("const APP_VERSION = 'v2.0.7'")) {
-  throw new Error('version must be bumped to v2.0.7');
+if (!html.includes("const APP_VERSION = 'v2.0.8'")) {
+  throw new Error('version must be bumped to v2.0.8');
 }
 
 const overlay = blockBetween('function drawToolsOverlay', 'function measureTextAnnotation');
@@ -37,11 +37,11 @@ if (!selectBlock.includes('openProperties=isDesktopLayout()')) {
 }
 
 const commitBlock = blockBetween('function commitToolDraft', 'function cancelToolDraft');
-if (!commitBlock.includes('setSelectedAnnotation(finished.index, isDesktopLayout())')) {
-  throw new Error('a completed freehand stroke must remain selected without forcing mobile properties open');
+if (!commitBlock.includes('state.selected = null') || !commitBlock.includes('applyActiveTool()')) {
+  throw new Error('a completed stroke must remain on the active drawing tool without selecting the new object');
 }
-if (commitBlock.includes("state.selected = null;\n      state.mobileToolPopoverOpen = isDesktopLayout();")) {
-  throw new Error('freehand completion must not clear the selected object');
+if (commitBlock.includes('setSelectedAnnotation(finished.index')) {
+  throw new Error('drawing completion must not expose a selection frame automatically');
 }
 
 if (!html.includes('width:min(360px,calc(100vw - 20px))')) {
@@ -58,8 +58,8 @@ const directAnnotationSelections = html.match(/state\.selected\s*=\s*\{type:'ann
 if (directAnnotationSelections.length !== 1) {
   throw new Error('all annotation selections except the stable helper must route through setSelectedAnnotation');
 }
-if (!html.includes('长图拼裁工具 v2.0.7')) {
-  throw new Error('visible application version must be v2.0.7');
+if (!html.includes('长图拼裁工具 v2.0.8')) {
+  throw new Error('visible application version must be v2.0.8');
 }
 
 console.log('annotation_selection_export_check ok');

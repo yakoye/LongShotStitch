@@ -189,6 +189,26 @@ with sync_playwright() as playwright:
     drag(page, cx, cy + 110, cx + 150, cy + 110)
     horizontal_divider = action_stats(page, start)
 
+    page.evaluate("document.querySelector('#verticalBtn')?.click()")
+    page.evaluate("document.querySelector('#fitBtn')?.click()")
+    page.evaluate("document.querySelector('.mode-btn[data-mode=\"tools\"]')?.click()")
+    page.wait_for_timeout(180)
+
+    page.evaluate("document.querySelector('[data-tool-group=\"hand\"]')?.click()")
+    start = begin_action(page)
+    drag(page, cx + 120, cy - 80, cx + 120, cy + 150)
+    annotation_hand_pan = action_stats(page, start)
+
+    page.evaluate("document.querySelector('[data-tool-group=\"pen\"]')?.click()")
+    start = begin_action(page)
+    drag(page, cx - 130, cy - 60, cx + 130, cy + 70)
+    annotation_pen = action_stats(page, start)
+
+    page.evaluate("document.querySelector('[data-tool-group=\"marquee\"]')?.click()")
+    start = begin_action(page)
+    drag(page, cx - 70, cy - 45, cx + 70, cy + 45)
+    annotation_marquee = action_stats(page, start, 500)
+
     memory = page.evaluate("""() => performance.memory ? {
       used_mb: Math.round(performance.memory.usedJSHeapSize / 1048576),
       total_mb: Math.round(performance.memory.totalJSHeapSize / 1048576)
@@ -207,6 +227,9 @@ with sync_playwright() as playwright:
         'seam_drag': seam,
         'horizontal_pan': horizontal_pan,
         'horizontal_divider_drag': horizontal_divider,
+        'annotation_hand_pan': annotation_hand_pan,
+        'annotation_pen_draw': annotation_pen,
+        'annotation_marquee_extract': annotation_marquee,
         'memory': memory,
         'preprocessing_message_visible': '优化预览中' in visible_text or '优化中' in visible_text or '排队' in visible_text,
     }

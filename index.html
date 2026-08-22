@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.7 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.8 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -319,7 +319,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.7</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.8</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -543,6 +543,7 @@
       <button class="mobile-tool-group mobile-cut-tool" data-mobile-cut-mode="extract"><span class="mi iconpack-slot" data-icon="scan-dashed"></span><span>摘取</span></button>
     </div>
     <div class="mobile-context-section mobile-annotation-tools" id="mobileAnnotationTools" data-mobile-section-panel="annotate">
+      <button class="mobile-tool-group" data-tool-group="hand"><span class="mi iconpack-slot" data-icon="hand"></span><span>移动</span></button>
       <button class="mobile-tool-group active" data-tool-group="select"><span class="mi iconpack-slot" data-icon="mouse-pointer-2"></span><span>选择</span></button>
       <button class="mobile-tool-group" data-tool-group="marquee"><span class="mi iconpack-slot" data-icon="scan-dashed"></span><span>选区</span></button>
       <button class="mobile-tool-group" data-tool-group="shape"><span class="mi iconpack-slot" data-icon="shapes"></span><span>形状</span></button>
@@ -602,6 +603,7 @@
     'scan-dashed':'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h.01M11 12h2M17 12h.01"/>',
     'shapes':'<path d="M8.3 2H3a1 1 0 0 0-1 1v5.3a1 1 0 0 0 1.7.7L9 3.7A1 1 0 0 0 8.3 2ZM21 16.7V22h-5.3a1 1 0 0 1-.7-1.7l5.3-5.3a1 1 0 0 1 1.7.7ZM10 17.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM22 8.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z"/>',
     'pencil':'<path d="M21.2 8.4 8.5 21.1 2 22l.9-6.5L15.6 2.8a2.8 2.8 0 0 1 4 0l1.6 1.6a2.8 2.8 0 0 1 0 4ZM14 4l6 6M3 15l6 6"/>',
+    'hand':'<path d="M18 11V6a2 2 0 0 0-4 0v5-7a2 2 0 0 0-4 0v7-5a2 2 0 0 0-4 0v8l-1.6-1.6a2 2 0 0 0-2.8 2.8l5.8 5.8A7 7 0 0 0 12.3 23H16a6 6 0 0 0 6-6v-6a2 2 0 0 0-4 0Z"/>',
     'highlighter':'<path d="m9 11-6 6v3h9l3-3M22 12l-9-9-4 4 9 9Z"/><path d="m16 11 4-4M6 20h14"/>',
     'arrow-up-right':'<path d="M7 17 17 7M7 7h10v10"/>',
     'type':'<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
@@ -632,7 +634,7 @@
     const body = iconPack[name] || iconPack.info;
     return `<svg class="iconpack-icon${className ? ` ${className}` : ''}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
   }
-  const svgIcon = name => icon(({select:'mouse-pointer-2',shape:'shapes',pen:'pencil',arrow:'arrow-up-right',text:'type',badge:'badge-1',marquee:'scan-dashed',mosaic:'mosaic-pixels',watermark:'stamp',doubleArrow:'double-arrow',rect:'rectangle',freeSelect:'lasso-select'})[name] || name);
+  const svgIcon = name => icon(({hand:'hand',select:'mouse-pointer-2',shape:'shapes',pen:'pencil',arrow:'arrow-up-right',text:'type',badge:'badge-1',marquee:'scan-dashed',mosaic:'mosaic-pixels',watermark:'stamp',doubleArrow:'double-arrow',rect:'rectangle',freeSelect:'lasso-select'})[name] || name);
   function hydrateIcons(root=document){
     root.querySelectorAll('[data-icon]').forEach(slot => { slot.innerHTML = icon(slot.dataset.icon); });
   }
@@ -697,7 +699,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.0.7';
+  const APP_VERSION = 'v2.0.8';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -705,8 +707,10 @@
     mobileFileBytes: 5 * 1024 * 1024,
     pixels: 8_000_000,
     mobilePixels: 5_000_000,
-    maxSide: 2400,
-    mobileMaxSide: 1800
+    maxSide: 2048,
+    mobileMaxSide: 1536,
+    maxPixels: 2_500_000,
+    mobileMaxPixels: 1_250_000
   };
   const IMPORT_PIPELINE = {
     desktopConcurrency: 2,
@@ -811,6 +815,9 @@
   let tileGeneration = 0;
   let miniMapPaintSignature = '';
   let miniMapPaintAt = 0;
+  let renderAssetRevision = 0;
+  let annotationBaseCache = null;
+  let annotationBaseSignature = '';
   let viewportInteractionRevision = 0;
   let seamLoupe = {index:-1, ratio:.5};
   let floatingLoupeState = {open:false,left:0,top:0,initialized:false};
@@ -1145,6 +1152,7 @@
           return;
         }
         im.proxyStatus = im.previewImg ? 'ready' : 'none';
+        renderAssetRevision++;
       }).catch(() => {
         im.proxyStatus = 'error';
       }).finally(() => {
@@ -1160,7 +1168,12 @@
   async function createPreviewProxy(im){
     const mobile = isMobileLayout();
     const maxSide = mobile ? PROXY_LIMITS.mobileMaxSide : PROXY_LIMITS.maxSide;
-    const scale = Math.min(1, maxSide / Math.max(im.width, im.height));
+    const maxPixels = mobile ? PROXY_LIMITS.mobileMaxPixels : PROXY_LIMITS.maxPixels;
+    const scale = Math.min(
+      1,
+      maxSide / Math.max(im.width, im.height),
+      Math.sqrt(maxPixels / Math.max(1, im.width * im.height))
+    );
     if(scale >= 1){
       im.proxyStatus = 'none';
       return;
@@ -1290,6 +1303,7 @@
       Promise.resolve(createTileBitmap(job)).then(bitmap => {
         if(bitmap && job.generation === tileGeneration){
           tileCache.set(job.key,{bitmap,bytes:Math.max(1,bitmap.width)*Math.max(1,bitmap.height)*4,lastUsed:++tileClock});
+          renderAssetRevision++;
           enforceTileCacheBudget();
           requestRender();
         } else bitmap?.close?.();
@@ -1772,7 +1786,29 @@
     c.restore();
   }
 
-  function drawHighResolutionSeamLoupe(c,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification){
+  function drawHighResolutionCompositionSample(c,sample,destination){
+    if(!layoutCache || sample.w <= 0 || sample.h <= 0 || destination.w <= 0 || destination.h <= 0) return;
+    c.save();
+    c.beginPath();
+    c.rect(destination.x,destination.y,destination.w,destination.h);
+    c.clip();
+    c.translate(destination.x,destination.y);
+    c.scale(destination.w/sample.w,destination.h/sample.h);
+    c.translate(-sample.x,-sample.y);
+    for(const item of layoutCache.items){
+      if(item.dx+item.dw <= sample.x || item.dy+item.dh <= sample.y || item.dx >= sample.x+sample.w || item.dy >= sample.y+sample.h) continue;
+      drawImageItem(c,item,true);
+    }
+    for(const dv of layoutCache.dividers || []){
+      if(dv.x+dv.w <= sample.x || dv.y+dv.h <= sample.y || dv.x >= sample.x+sample.w || dv.y >= sample.y+sample.h) continue;
+      c.fillStyle = dv.divider?.background || '#ffffff';
+      c.fillRect(dv.x,dv.y,dv.w,dv.h);
+    }
+    drawAnnotations(c,layoutCache,true);
+    c.restore();
+  }
+
+  function drawHighResolutionSeamLoupe(c,pixelWidth,pixelHeight,focusX,focusY,cssWidth,cssHeight,magnification,drawContent=true){
     if(!layoutCache?.seams?.length) return null;
     const crop = layoutCache.crop || {left:0,top:0};
     const vertical = state.orientation === 'vertical';
@@ -1795,6 +1831,7 @@
     if(!closest) return null;
     const track = seamLoupeTrack(layoutCache,closest.seam);
     if(!track) return null;
+    if(!drawContent) return {...closest,vertical};
 
     const z = Math.max(.0001,state.zoom);
     const point = screenToWorld(focusX,focusY);
@@ -1811,10 +1848,10 @@
       const beforeHeight = closest.localLine/(mag*z);
       const afterHeight = (cssHeight-closest.localLine)/(mag*z);
       if(linePixel > 0 && beforeHeight > 0){
-        drawLoupeImageSample(c,track.before,{x:fullFocusX-sampleWidth/2,y:track.before.dy+track.before.dh-beforeHeight,w:sampleWidth,h:beforeHeight},{x:0,y:0,w:pixelWidth,h:linePixel},true);
+        drawHighResolutionCompositionSample(c,{x:fullFocusX-sampleWidth/2,y:closest.seam.y-beforeHeight,w:sampleWidth,h:beforeHeight},{x:0,y:0,w:pixelWidth,h:linePixel});
       }
       if(linePixel < pixelHeight && afterHeight > 0){
-        drawLoupeImageSample(c,track.after,{x:fullFocusX-sampleWidth/2,y:track.after.dy,w:sampleWidth,h:afterHeight},{x:0,y:linePixel,w:pixelWidth,h:pixelHeight-linePixel},true);
+        drawHighResolutionCompositionSample(c,{x:fullFocusX-sampleWidth/2,y:closest.seam.y,w:sampleWidth,h:afterHeight},{x:0,y:linePixel,w:pixelWidth,h:pixelHeight-linePixel});
       }
     } else {
       const linePixel = closest.localLine/cssWidth*pixelWidth;
@@ -1822,10 +1859,10 @@
       const beforeWidth = closest.localLine/(mag*z);
       const afterWidth = (cssWidth-closest.localLine)/(mag*z);
       if(linePixel > 0 && beforeWidth > 0){
-        drawLoupeImageSample(c,track.before,{x:track.before.dx+track.before.dw-beforeWidth,y:fullFocusY-sampleHeight/2,w:beforeWidth,h:sampleHeight},{x:0,y:0,w:linePixel,h:pixelHeight},true);
+        drawHighResolutionCompositionSample(c,{x:closest.seam.x-beforeWidth,y:fullFocusY-sampleHeight/2,w:beforeWidth,h:sampleHeight},{x:0,y:0,w:linePixel,h:pixelHeight});
       }
       if(linePixel < pixelWidth && afterWidth > 0){
-        drawLoupeImageSample(c,track.after,{x:track.after.dx,y:fullFocusY-sampleHeight/2,w:afterWidth,h:sampleHeight},{x:linePixel,y:0,w:pixelWidth-linePixel,h:pixelHeight},true);
+        drawHighResolutionCompositionSample(c,{x:closest.seam.x,y:fullFocusY-sampleHeight/2,w:afterWidth,h:sampleHeight},{x:linePixel,y:0,w:pixelWidth-linePixel,h:pixelHeight});
       }
     }
     c.restore();
@@ -1877,8 +1914,8 @@
     } else {
       const guide = seamSample.localLine/(seamSample.vertical ? cssHeight : cssWidth)*(seamSample.vertical ? pixelHeight : pixelWidth);
       lctx.save();
-      lctx.strokeStyle = 'rgba(47,128,237,.96)';
-      lctx.lineWidth = Math.max(1,dpr);
+      lctx.strokeStyle = '#2f80ed';
+      lctx.lineWidth = Math.max(1.5,dpr*1.5);
       lctx.setLineDash([5*dpr,4*dpr]);
       lctx.beginPath();
       if(seamSample.vertical){ lctx.moveTo(0,guide); lctx.lineTo(pixelWidth,guide); }
@@ -1886,6 +1923,44 @@
       lctx.stroke();
       lctx.restore();
     }
+  }
+
+  function annotationBaseFrameSignature(layout, rect){
+    return [
+      canvas.width, canvas.height, Math.round(rect.width), Math.round(rect.height),
+      state.orientation, state.canvasBackground, renderAssetRevision,
+      state.zoom.toFixed(5), state.pan.x.toFixed(2), state.pan.y.toFixed(2),
+      Math.round(layout.fullWidth), Math.round(layout.fullHeight),
+      ...layout.items.map(item => `${item.img.id}:${item.img.proxyStatus}:${item.sx},${item.sy},${item.sw},${item.sh},${item.dx},${item.dy},${item.dw},${item.dh}`),
+      ...layout.dividers.map(item => `${item.index}:${item.x},${item.y},${item.w},${item.h}:${JSON.stringify(item.divider || {})}`)
+    ].join('|');
+  }
+
+  function drawCachedAnnotationBase(layout, rect){
+    const signature = annotationBaseFrameSignature(layout, rect);
+    if(!annotationBaseCache) annotationBaseCache = document.createElement('canvas');
+    const resized = annotationBaseCache.width !== canvas.width || annotationBaseCache.height !== canvas.height;
+    if(resized){
+      annotationBaseCache.width = canvas.width;
+      annotationBaseCache.height = canvas.height;
+    }
+    if(resized || signature !== annotationBaseSignature){
+      const dpr = window.devicePixelRatio || 1;
+      const base = annotationBaseCache.getContext('2d');
+      base.setTransform(1,0,0,1,0,0);
+      base.clearRect(0,0,annotationBaseCache.width,annotationBaseCache.height);
+      base.setTransform(dpr,0,0,dpr,0,0);
+      base.save();
+      base.translate(state.pan.x,state.pan.y);
+      base.scale(state.zoom,state.zoom);
+      drawComposition(base,layout,false,true,false,true);
+      base.restore();
+      annotationBaseSignature = signature;
+    }
+    ctx.save();
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.drawImage(annotationBaseCache,0,0);
+    ctx.restore();
   }
 
   function render(){
@@ -1906,12 +1981,22 @@
     }
     if(!shouldFreezeViewportForActiveEdit()) clampPanToLayout(layoutCache);
 
-    ctx.save();
-    ctx.translate(state.pan.x, state.pan.y);
-    ctx.scale(state.zoom, state.zoom);
-    drawComposition(ctx, layoutCache, false, !state.preview);
-    if(!state.preview) drawOverlays(ctx, layoutCache);
-    ctx.restore();
+    if(state.mode === 'tools' && !state.preview){
+      drawCachedAnnotationBase(layoutCache,rect);
+      ctx.save();
+      ctx.translate(state.pan.x,state.pan.y);
+      ctx.scale(state.zoom,state.zoom);
+      drawAnnotations(ctx,layoutCache,false);
+      drawOverlays(ctx,layoutCache);
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.translate(state.pan.x, state.pan.y);
+      ctx.scale(state.zoom, state.zoom);
+      drawComposition(ctx, layoutCache, false, !state.preview);
+      if(!state.preview) drawOverlays(ctx, layoutCache);
+      ctx.restore();
+    }
     renderFloatingLoupe();
 
     const finalLayout = computeLayout(false);
@@ -2237,7 +2322,7 @@
   }
 
 
-  function drawComposition(c, layout, exportMode=false, withUncroppedCanvas=false){
+  function drawComposition(c, layout, exportMode=false, withUncroppedCanvas=false, includeAnnotations=true, allowTiles=c === ctx){
     const crop = withUncroppedCanvas ? {left:0,top:0} : layout.crop || {left:0,top:0};
     c.save();
     if(!withUncroppedCanvas){ c.translate(-crop.left, -crop.top); }
@@ -2248,7 +2333,7 @@
       const visibleDx = item.dx - (withUncroppedCanvas ? 0 : crop.left);
       const visibleDy = item.dy - (withUncroppedCanvas ? 0 : crop.top);
       if(visible && (visibleDx + item.dw <= visible.x || visibleDy + item.dh <= visible.y || visibleDx >= visible.x + visible.w || visibleDy >= visible.y + visible.h)) continue;
-      drawImageItem(c, item, exportMode);
+      drawImageItem(c, item, exportMode, allowTiles);
     }
     for(const dv of layout.dividers){
       const d = dv.divider;
@@ -2270,7 +2355,7 @@
       c.stroke();
       c.setLineDash([]);
     }
-    drawAnnotations(c, layout, exportMode);
+    if(includeAnnotations) drawAnnotations(c, layout, exportMode);
     c.restore();
   }
 
@@ -2278,7 +2363,7 @@
     return exportMode ? im.img : (im.previewImg || im.img);
   }
 
-  function drawImageItem(c, item, exportMode=false){
+  function drawImageItem(c, item, exportMode=false, allowTiles=c === ctx){
     const im = item.img;
     const source = imageSourceForDraw(im, exportMode);
     if(!source) return;
@@ -2287,7 +2372,7 @@
     try{
       c.drawImage(source, item.sx * sxScale, item.sy * syScale, item.sw * sxScale, item.sh * syScale, item.dx, item.dy, item.dw, item.dh);
     }catch(e){}
-    if(!exportMode && c === ctx && im.useProxy) drawImageTiles(c, item);
+    if(!exportMode && allowTiles && im.useProxy) drawImageTiles(c, item);
   }
 
   function drawImageTiles(c, item){
@@ -3176,6 +3261,7 @@
   }
   function activeToolFromSettings(){
     const s = state.toolSettings;
+    if(s.group === 'hand') return 'hand';
     if(s.group === 'select') return 'select';
     if(s.group === 'marquee') return 'marquee';
     if(s.group === 'shape') return s.shapeKind === 'circle' ? (s.shapeFill ? 'circleFill' : 'circle') : (s.shapeFill ? 'boxFill' : 'box');
@@ -3362,6 +3448,7 @@
       return;
     }
     const groups = [
+      ['hand','hand','移动画布'],
       ['select','select','选择 / 变换'],
       ['marquee','marquee','选区'],
       ['shape','shape','几何图形'],
@@ -3438,7 +3525,7 @@
     let html = a ? annotationPopover(a) : groupPopover();
     if(!html){ toolPopover.innerHTML = ''; toolPopover.classList.remove('show'); return; }
     toolPopover.innerHTML = html;
-    toolPopover.classList.toggle('compact', !a && ['select','eraser'].includes(state.toolSettings.group));
+    toolPopover.classList.toggle('compact', !a && ['hand','select','eraser'].includes(state.toolSettings.group));
     toolPopover.onpointerdown = e => e.stopPropagation();
     bindToolPopoverEvents();
     toolPopover.classList.add('show');
@@ -3587,7 +3674,7 @@
 
   function groupPopover(){
     const s = state.toolSettings, g = s.group || 'select';
-    if(g === 'select') return '';
+    if(g === 'hand' || g === 'select') return '';
     if(g === 'marquee'){
       const shape = s.selectionShape || 'rect';
       return compactPanel(
@@ -4180,6 +4267,17 @@
     return `#${[median(0),median(1),median(2)].map(value=>value.toString(16).padStart(2,'0')).join('')}`;
   }
 
+  function canvasToDataUrlAsync(canvasEl, mime='image/webp', quality=.92){
+    return new Promise(resolve => {
+      if(!canvasEl.toBlob){ resolve(canvasEl.toDataURL('image/png')); return; }
+      canvasEl.toBlob(async blob => {
+        if(!blob){ resolve(canvasEl.toDataURL('image/png')); return; }
+        try{ resolve(await fileToDataUrl(blob)); }
+        catch(error){ resolve(canvasEl.toDataURL('image/png')); }
+      },mime,quality);
+    });
+  }
+
   async function captureSelectionBitmap(selection=state.selectionDraft){
     const bounds = normalizedSelectionBounds(selection);
     if(!bounds || !selection?.ready) return null;
@@ -4197,14 +4295,23 @@
       const oc = out.getContext('2d');
       if(!oc) throw new Error('canvas unavailable');
       const full = computeLayout(true);
+      const intersects = item => item.dx < bounds.x+bounds.w && item.dy < bounds.y+bounds.h && item.dx+item.dw > bounds.x && item.dy+item.dh > bounds.y;
+      const captureLayout = {
+        ...full,
+        items: full.items.filter(intersects),
+        dividers: (full.dividers || []).filter(intersects)
+      };
       oc.save();
       selectionPath(oc, selection, bounds.x, bounds.y);
       oc.clip();
       oc.translate(-bounds.x, -bounds.y);
-      drawComposition(oc, full, true, true);
+      drawComposition(oc, captureLayout, true, true);
       oc.restore();
       const points = (selection.points || []).map(point=>({x:Math.round(point.x-bounds.x), y:Math.round(point.y-bounds.y)}));
-      return {kind:'bitmap', dataUrl:out.toDataURL('image/png'), width:bounds.w, height:bounds.h, sourceX:bounds.x, sourceY:bounds.y, shape:selection.shape || 'rect', points, edgeColor:selectionEdgeColor(out), pasteCount:0};
+      const edgeColor = selectionEdgeColor(out);
+      let dataUrl = await canvasToDataUrlAsync(out,'image/webp',.92);
+      if(!dataUrl.startsWith('data:image/webp') && !dataUrl.startsWith('data:image/png')) dataUrl = out.toDataURL('image/png');
+      return {kind:'bitmap', dataUrl, width:bounds.w, height:bounds.h, sourceX:bounds.x, sourceY:bounds.y, shape:selection.shape || 'rect', points, edgeColor, pasteCount:0};
     }catch(e){
       toast('选区提取失败，请缩小选区后重试');
       return null;
@@ -5382,15 +5489,12 @@ if(a.type === 'cutout'){
     if(history.length > 80) history.shift();
     future = [];
     updateUndoRedo();
-    if(['pen','highlight','mosaicPen'].includes(finished.tool)){
-      setSelectedAnnotation(finished.index, isDesktopLayout());
-      applyActiveTool();
-      renderProps();
-      renderToolDock();
-      requestRender();
-      return;
-    }
-    switchToTransformTool(finished.index);
+    state.selected = null;
+    state.mobileToolPopoverOpen = isDesktopLayout();
+    applyActiveTool();
+    renderProps();
+    renderToolDock();
+    requestRender();
   }
 
   function cancelToolDraft(finished){
@@ -5429,8 +5533,14 @@ if(a.type === 'cutout'){
         renderProps(); requestRender();
         if(isMobileLayout()) openMobileTextEditor(idx, true, true);
         else openInlineTextEditor(idx, true, true);
+      } else if(type === 'badge'){
+        state.selected = null;
+        state.mobileToolPopoverOpen = isDesktopLayout();
+        applyActiveTool();
+        renderProps(); renderToolDock(); requestRender();
       } else {
-        switchToTransformTool(idx);
+        applyActiveTool();
+        renderProps(); renderToolDock(); requestRender();
       }
       return true;
     }
@@ -5719,6 +5829,11 @@ if(a.type === 'cutout'){
       beginEraserStroke(w);
       return;
     }
+    if(!state.preview && state.mode === 'tools' && state.toolArmed === 'hand'){
+      drag = { type:'pan', startX:p.x, startY:p.y, pan:{...state.pan} };
+      stage.classList.add('dragging');
+      return;
+    }
     if(!state.preview && state.mode === 'tools' && state.toolArmed === 'select'){
       if(h) handleHitDown(h, w, e);
       else {
@@ -5913,7 +6028,7 @@ if(a.type === 'cutout'){
     if(!drag){
       const h = hitTest(w.x,w.y);
       stage.style.cursor = state.mode === 'tools'
-        ? (state.toolArmed === 'select' ? (h?.cursor || 'grab') : 'crosshair')
+        ? (state.toolArmed === 'hand' ? 'grab' : state.toolArmed === 'select' ? (h?.cursor || 'default') : 'crosshair')
         : (h?.cursor || 'grab');
       return;
     }

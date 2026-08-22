@@ -3,13 +3,13 @@ const path = require('path');
 
 const html = fs.readFileSync(path.resolve(__dirname, '..', 'LongShotStitch.html'), 'utf8');
 
-const groups = ['select','marquee','shape','pen','arrow','text','badge','mosaic','eraser','watermark'];
+const groups = ['hand','select','marquee','shape','pen','arrow','text','badge','mosaic','eraser','watermark'];
 for (const group of groups) {
   if (!html.includes(`['${group}'`) && !html.includes(`data-tool-group="${group}"`)) {
     throw new Error(`missing annotation group: ${group}`);
   }
 }
-for (const mobileGroup of ['select','marquee','shape','pen','arrow','text','badge','mosaic','eraser','watermark']) {
+for (const mobileGroup of ['hand','select','marquee','shape','pen','arrow','text','badge','mosaic','eraser','watermark']) {
   if (!html.includes(`class="mobile-tool-group`) || !html.includes(`data-tool-group="${mobileGroup}"`)) {
     throw new Error(`mobile annotation group missing: ${mobileGroup}`);
   }
@@ -23,7 +23,8 @@ for (const type of createdTypes) {
 }
 
 const requiredBehavior = [
-  'switchToTransformTool(finished.index)',
+  'function commitToolDraft',
+  'applyActiveTool()',
   "if(type === 'text')",
   'openInlineTextEditor',
   'openMobileTextEditor',

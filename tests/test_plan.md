@@ -1,4 +1,15 @@
-# LongShotStitch v2.0.7 Test Plan
+# LongShotStitch v2.0.8 Test Plan
+
+## v2.0.8 放大镜、工具锁定与大图标注性能回归
+
+- 两张图拼接后，对其中一张插入分割线并把中间分片裁到不可见；开启放大镜，镜内不得出现无来源的半幅白色。
+- 放大镜蓝色虚线与当前最终合成画面的接缝保持同一屏幕坐标，竖向、横向均检查。
+- 标注工具栏中手型位于选择左侧；手型只能平移画布，不得选中、移动或修改标注对象。
+- 铅笔完成一笔后仍保持铅笔激活，不显示对象选择框；将粗细改为 11 后，下一笔必须继续使用 11。
+- 形状、箭头、马赛克和橡皮均保持当前工具，只有选择工具可以移动已存在对象。
+- 选区提取只渲染相交图片并异步编码；20 张、218MB 大图在桌面和手机下，手型平移、画笔、选区提取不得出现超过 50ms 的长任务。
+- 标注模式使用轻量预览作为静态底图，放大后高清瓦片应逐步替换预览；PNG/JPEG/WEBP/SVG 导出仍读取原图。
+- 自动检查：`python tests/browser_collapsed_segment_loupe_check.py`、`python tests/browser_annotation_tool_lock_check.py`、`python tests/browser_real_large_image_performance_check.py --all --mobile`。
 
 ## v2.0.7 接缝放大镜、长图适配与紧凑属性回归
 

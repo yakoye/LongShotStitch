@@ -146,7 +146,7 @@ const historyBlock = blockBetween('function pushHistory', 'function updateUndoRe
 if (!historyBlock.includes('snapshot(true)')) throw new Error('undo history must use lightweight snapshots');
 
 const pointerDownBlock = blockBetween('function onPointerDown', 'function handleHitDown');
-if (!pointerDownBlock.includes("state.toolArmed === 'select'")) {
+if (!pointerDownBlock.includes("state.toolArmed === 'select'") || !pointerDownBlock.includes("state.toolArmed === 'hand'")) {
   throw new Error('only the select tool may manipulate an existing annotation');
 }
 const drawDispatchStart = pointerDownBlock.indexOf("state.toolArmed && !['select','marquee','eraser'].includes(state.toolArmed)");
@@ -163,7 +163,7 @@ if (drawDispatch.includes('handleHitDown(h, w, e)')) {
   throw new Error('drawing tools must not move or resize existing annotations');
 }
 const pointerMoveBlock = blockBetween('function onPointerMove', 'function onPointerUp');
-if (!pointerMoveBlock.includes("state.toolArmed === 'select' ? (h?.cursor || 'grab') : 'crosshair'")) {
+if (!pointerMoveBlock.includes("state.toolArmed === 'hand' ? 'grab'") || !pointerMoveBlock.includes("state.toolArmed === 'select' ? (h?.cursor || 'default') : 'crosshair'")) {
   throw new Error('only the select tool may show existing-object move and resize cursors');
 }
 
@@ -270,8 +270,8 @@ for (const token of ["type:'patch'", "type:'cutout'", 'switchToTransformTool']) 
 }
 
 const toolCommitBlock = blockBetween('function commitToolDraft', 'function cancelToolDraft');
-if (!toolCommitBlock.includes('switchToTransformTool')) {
-  throw new Error('committed annotations must automatically enter select/transform mode');
+if (!toolCommitBlock.includes('applyActiveTool()') || !toolCommitBlock.includes('state.selected = null') || toolCommitBlock.includes('switchToTransformTool')) {
+  throw new Error('committed annotations must keep the drawing tool active without entering transform mode');
 }
 
 const pasteExternalBlock = blockBetween('async function pasteExternalImageAsAnnotation', 'function inferAutoOrientation');

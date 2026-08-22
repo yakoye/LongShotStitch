@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'mobile-test-base.png'
-SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v2.0.7.png'
-PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v2.0.7.png'
+SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v2.0.8.png'
+PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v2.0.8.png'
 
 img = Image.new('RGB', (900, 640), 'white')
 d = ImageDraw.Draw(img)
@@ -45,10 +45,10 @@ with sync_playwright() as p:
     order = page.locator('#mobileAnnotationTools [data-tool-group]').evaluate_all(
         "els => els.map(el => el.dataset.toolGroup)"
     )
-    expected = ['select','marquee','shape','pen','arrow','text','badge','mosaic','eraser','watermark']
+    expected = ['hand','select','marquee','shape','pen','arrow','text','badge','mosaic','eraser','watermark']
     assert_true(order == expected, f'mobile tool order mismatch: {order}')
 
-    for group in expected[1:]:
+    for group in expected[2:]:
         btn = page.locator(f'#mobileAnnotationTools [data-tool-group="{group}"]')
         btn.click()
         btn.click()
