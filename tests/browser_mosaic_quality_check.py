@@ -17,7 +17,7 @@ ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'mosaic-quality-base.png'
 PREVIEW = ARTIFACT_DIR / 'mosaic-quality-preview.png'
 EXPORTED = ARTIFACT_DIR / 'mosaic-quality-export.png'
-BRUSH_UI = ARTIFACT_DIR / 'mosaic-brush-properties-v2.0.15.png'
+BRUSH_UI = ARTIFACT_DIR / 'mosaic-brush-properties-v2.0.16.png'
 HTML = (ROOT / 'LongShotStitch.html').read_text(encoding='utf-8')
 
 
@@ -122,9 +122,10 @@ with sync_playwright() as playwright:
 
     page.locator('#toolDock [data-tool-group="mosaic"]').click()
     page.locator('[data-tool-setting="mosaicKind"][data-value="free"]').click()
-    brush_size = page.locator('input[data-tool-setting="mosaicBrushWidth"]')
-    check(brush_size.is_visible(), 'brush mosaic size control is missing')
-    brush_size.fill('84')
+    brush_size = page.locator('[data-width-picker][data-width-key="mosaicBrushWidth"]')
+    check(brush_size.is_visible(), 'brush mosaic size menu is missing')
+    brush_size.click()
+    page.locator('body > .width-picker-menu .width-picker-option', has_text='96').click()
     page.screenshot(path=str(BRUSH_UI), full_page=True)
     free_before = hashlib.sha256(canvas.screenshot()).hexdigest()
     drag(page, stage['x'] + stage['width'] * .24, stage['y'] + stage['height'] * .24,
@@ -135,7 +136,7 @@ with sync_playwright() as playwright:
     page.mouse.click(stage['x'] + stage['width'] * .49, stage['y'] + stage['height'] * .41)
     page.wait_for_timeout(120)
     check(page.locator('[data-ann-mosaic-preset]').count() == 3, 'free mosaic lost its editable privacy presets')
-    check(page.locator('input[data-ann="lineWidth"]').input_value() == '84', 'free mosaic did not preserve its brush size')
+    check(page.locator('[data-width-picker][data-width-scope="annotation"] .width-menu-value').text_content() == '96', 'free mosaic did not preserve its brush size')
 
     page.locator('#toolDock [data-tool-group="eraser"]').click()
     erase_before = hashlib.sha256(canvas.screenshot()).hexdigest()

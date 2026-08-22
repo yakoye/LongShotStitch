@@ -66,17 +66,16 @@ with sync_playwright() as playwright:
     page.locator('#toolDock [data-tool-group="pen"]').click()
     drag(page, x-130, y-55, x+130, y+35)
     check(page.locator('#toolDock [data-tool-group="pen"]').evaluate("el=>el.classList.contains('active')"), 'pen tool did not stay active')
-    check(page.locator('#toolPopover [data-tool-setting="penWidth"]').count() > 0, 'pen defaults were replaced by selected-object properties')
-    check(page.locator('#toolPopover [data-ann="lineWidth"]').count() == 0, 'finished pen stroke still shows a selection frame/property panel')
+    check(page.locator('#toolPopover [data-width-picker][data-width-key="penWidth"]').count() > 0, 'pen defaults were replaced by selected-object properties')
+    check(page.locator('#toolPopover [data-width-picker][data-width-scope="annotation"]').count() == 0, 'finished pen stroke still shows a selection frame/property panel')
 
-    width = page.locator('#toolPopover input[data-tool-setting="penWidth"]')
-    width.fill('11')
-    width.dispatch_event('input')
+    page.locator('#toolPopover [data-width-picker][data-width-key="penWidth"]').click()
+    page.locator('body > .width-picker-menu .width-picker-option', has_text='12').click()
     drag(page, x-130, y+75, x+130, y+145)
     project = save_project(page, 'annotation-tool-lock.json')
     pen_widths = [item.get('lineWidth') for item in project['annotations'] if item.get('type') == 'pen']
-    check(pen_widths == [4, 11], f'pen width default did not persist: {pen_widths}')
-    check(project['toolSettings']['penWidth'] == 11 and project['toolArmed'] == 'pen', 'saved sticky pen state is incorrect')
+    check(pen_widths == [4, 12], f'pen width default did not persist: {pen_widths}')
+    check(project['toolSettings']['penWidth'] == 12 and project['toolArmed'] == 'pen', 'saved sticky pen state is incorrect')
 
     before = [(item.get('id'), item.get('x'), item.get('y')) for item in project['annotations']]
     page.locator('#toolDock [data-tool-group="hand"]').click()

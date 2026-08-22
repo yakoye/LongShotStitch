@@ -105,17 +105,17 @@ with sync_playwright() as p:
     # Shape
     boot(page); before = digest_canvas(page); group(page, 'shape'); drag(page, 80, 350, 225, 430)
     check(digest_canvas(page) != before, 'shape: drawing did not change Canvas')
-    open_selected_properties(page, 150, 390, '[data-ann="lineWidth"]', 'shape')
+    open_selected_properties(page, 150, 390, '[data-width-picker][data-width-scope="annotation"][data-width-key="lineWidth"]', 'shape')
 
     # Pen
     boot(page); before = digest_canvas(page); group(page, 'pen'); drag(page, 75, 390, 250, 475)
     check(digest_canvas(page) != before, 'pen: drawing did not change Canvas')
-    open_selected_properties(page, 165, 433, '[data-ann="lineWidth"]', 'pen')
+    open_selected_properties(page, 165, 433, '[data-width-picker][data-width-scope="annotation"][data-width-key="lineWidth"]', 'pen')
 
     # Arrow
     boot(page); before = digest_canvas(page); group(page, 'arrow'); drag(page, 85, 360, 260, 470)
     check(digest_canvas(page) != before, 'arrow: drawing did not change Canvas')
-    open_selected_properties(page, 170, 415, '[data-ann="lineWidth"]', 'arrow')
+    open_selected_properties(page, 170, 415, '[data-width-picker][data-width-scope="annotation"][data-width-key="lineWidth"]', 'arrow')
 
     # Badge
     boot(page); before = digest_canvas(page); group(page, 'badge'); page.mouse.click(180, 420); page.wait_for_timeout(180)

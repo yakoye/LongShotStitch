@@ -10,9 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'mobile-test-base.png'
-SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v2.0.15.png'
-PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v2.0.15.png'
-MOSAIC_SCREENSHOT = ARTIFACT_DIR / 'mobile-mosaic-brush-v2.0.15.png'
+SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v2.0.16.png'
+PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v2.0.16.png'
+MOSAIC_SCREENSHOT = ARTIFACT_DIR / 'mobile-mosaic-brush-v2.0.16.png'
+WIDTH_MENU_SCREENSHOT = ARTIFACT_DIR / 'mobile-width-menu-v2.0.16.png'
 
 img = Image.new('RGB', (900, 640), 'white')
 d = ImageDraw.Draw(img)
@@ -63,6 +64,51 @@ with sync_playwright() as p:
         assert_true(rect['height'] <= 236, f'{group} popover too tall: {rect}')
         btn.click()
 
+    for group, key in (('shape', 'lineWidth'), ('pen', 'penWidth'), ('arrow', 'lineWidth')):
+        btn = page.locator(f'#mobileAnnotationTools [data-tool-group="{group}"]')
+        btn.click()
+        if not page.locator('#toolPopover').is_visible():
+            btn.click()
+        trigger = page.locator(f'#toolPopover [data-width-picker][data-width-key="{key}"]')
+        assert_true(trigger.count() == 1 and trigger.is_visible(), f'{group} width menu trigger is missing')
+        assert_true(page.locator('#toolPopover .line-chip').count() == 0, f'{group} still lays out width presets horizontally')
+        trigger.click()
+        menu = page.locator('body > .width-picker-menu')
+        assert_true(menu.is_visible(), f'{group} width menu did not open')
+        assert_true(menu.locator('.width-picker-option').count() == 6, f'{group} width menu must expose six presets')
+        menu_rect = menu.bounding_box()
+        assert_true(menu_rect is not None and menu_rect['x'] >= 7 and menu_rect['x'] + menu_rect['width'] <= 383,
+                    f'{group} width menu overflows horizontally: {menu_rect}')
+        assert_true(menu_rect['y'] >= 7 and menu_rect['y'] + menu_rect['height'] <= 837,
+                    f'{group} width menu overflows vertically: {menu_rect}')
+        menu.locator('.width-picker-option', has_text='12').click()
+        assert_true(not menu.is_visible(), f'{group} width menu did not close after selection')
+        assert_true(page.locator(f'#toolPopover [data-width-picker][data-width-key="{key}"] .width-menu-value').text_content() == '12',
+                    f'{group} width selection did not persist')
+        btn.click()
+
+    for width, height in ((360, 800), (390, 844), (430, 932)):
+        page.set_viewport_size({'width': width, 'height': height})
+        page.wait_for_timeout(80)
+        shape_btn = page.locator('#mobileAnnotationTools [data-tool-group="shape"]')
+        shape_btn.click()
+        if not page.locator('#toolPopover').is_visible():
+            shape_btn.click()
+        page.locator('#toolPopover [data-width-picker][data-width-key="lineWidth"]').click()
+        menu = page.locator('body > .width-picker-menu')
+        menu_rect = menu.bounding_box()
+        assert_true(menu_rect is not None and menu_rect['x'] >= 7 and menu_rect['x'] + menu_rect['width'] <= width - 7,
+                    f'{width}x{height} width menu overflows horizontally: {menu_rect}')
+        assert_true(menu_rect['y'] >= 7 and menu_rect['y'] + menu_rect['height'] <= height - 7,
+                    f'{width}x{height} width menu overflows vertically: {menu_rect}')
+        if width == 360:
+            page.screenshot(path=str(WIDTH_MENU_SCREENSHOT), full_page=True)
+        menu.locator('.width-picker-option', has_text='6').click()
+        shape_btn.click()
+
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.wait_for_timeout(80)
+
     mosaic_btn = page.locator('#mobileAnnotationTools [data-tool-group="mosaic"]')
     mosaic_btn.click()
     mosaic_btn.click()
@@ -73,7 +119,12 @@ with sync_playwright() as p:
                 f'mobile brush mosaic popover overflows horizontally: {mosaic_rect}')
     assert_true(mosaic_rect['y'] >= 0 and mosaic_rect['y'] + mosaic_rect['height'] <= 844,
                 f'mobile brush mosaic popover overflows vertically: {mosaic_rect}')
-    assert_true(page.locator('input[data-tool-setting="mosaicBrushWidth"]').is_visible(), 'mobile brush size control is missing')
+    mosaic_width = page.locator('[data-width-picker][data-width-key="mosaicBrushWidth"]')
+    assert_true(mosaic_width.is_visible(), 'mobile brush size menu is missing')
+    mosaic_width.click()
+    mosaic_menu = page.locator('body > .width-picker-menu')
+    assert_true(mosaic_menu.locator('.width-picker-option').count() == 4, 'mosaic brush menu must expose four presets')
+    mosaic_menu.locator('.width-picker-option', has_text='96').click()
     page.screenshot(path=str(MOSAIC_SCREENSHOT), full_page=True)
     mosaic_btn.click()
 

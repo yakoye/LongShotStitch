@@ -14,7 +14,7 @@ function blockBetween(startToken, endToken) {
   return html.slice(start, end);
 }
 
-if (!html.includes("const APP_VERSION = 'v2.0.15'")) throw new Error('version must be v2.0.15');
+if (!html.includes("const APP_VERSION = 'v2.0.16'")) throw new Error('version must be v2.0.16');
 for (const token of ['function enhanceMobileNumberInputs', 'function bindMobileNumberSteppers', 'mobile-number-stepper', 'data-mobile-number-step']) {
   if (!html.includes(token)) throw new Error(`mobile numeric stepper contract missing: ${token}`);
 }

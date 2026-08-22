@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'mobile-number-stepper-base.png'
-SCREENSHOT = ARTIFACT_DIR / 'mobile-number-stepper-v2.0.15.png'
+SCREENSHOT = ARTIFACT_DIR / 'mobile-number-stepper-v2.0.16.png'
 HTML = (ROOT / 'LongShotStitch.html').read_text(encoding='utf-8')
 
 
@@ -82,17 +82,20 @@ with sync_playwright() as playwright:
     page.wait_for_timeout(120)
     for group in ('shape', 'pen', 'arrow', 'text', 'badge', 'mosaic', 'eraser', 'watermark'):
         open_group(page, group)
-        if group == 'mosaic' and page.locator('#toolPopover input[type="number"]').count() == 0:
-            page.locator('[data-tool-setting="mosaicKind"][data-value="free"]').click()
-            page.wait_for_timeout(80)
+        if group == 'mosaic':
+            page.locator('#toolPopover [data-tool-setting="mosaicKind"][data-value="free"]').click()
+            page.wait_for_timeout(60)
         inputs = page.locator('#toolPopover input[type="number"]')
-        check(inputs.count() > 0, f'{group}: expected at least one numeric input')
-        coverage = inputs.evaluate_all("""inputs => inputs.map(input => ({
-          wrapped: !!input.closest('.mobile-number-stepper'),
-          buttons: input.closest('.mobile-number-stepper')?.querySelectorAll('[data-mobile-number-step]').length || 0
-        }))""")
-        check(all(item['wrapped'] and item['buttons'] == 2 for item in coverage),
-              f'{group}: numeric stepper coverage incomplete: {coverage}')
+        if inputs.count():
+            coverage = inputs.evaluate_all("""inputs => inputs.map(input => ({
+              wrapped: !!input.closest('.mobile-number-stepper'),
+              buttons: input.closest('.mobile-number-stepper')?.querySelectorAll('[data-mobile-number-step]').length || 0
+            }))""")
+            check(all(item['wrapped'] and item['buttons'] == 2 for item in coverage),
+                  f'{group}: numeric stepper coverage incomplete: {coverage}')
+        else:
+            check(page.locator('#toolPopover [data-width-picker]').count() == 1,
+                  f'{group}: expected a numeric stepper or compact width menu')
 
     page.locator('#toolPopover').screenshot(path=str(SCREENSHOT))
     check(not errors, f'page errors: {errors}')

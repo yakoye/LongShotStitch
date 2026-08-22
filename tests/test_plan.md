@@ -1,4 +1,14 @@
-# LongShotStitch v2.0.15 Test Plan
+# LongShotStitch v2.0.16 Test Plan
+
+## v2.0.16 紧凑线宽菜单回归
+
+- 画笔、荧光笔、形状和箭头属性中只显示一个当前线宽按钮，不得继续横排粗细按钮。
+- 点击线宽按钮显示 6 档纵向菜单；马赛克画笔和橡皮显示各自的 4 档菜单。
+- 在 `360×800`、`390×844`、`430×932` 三档触控视口中，按钮、属性面板和线宽菜单均不得横向或纵向越界。
+- 选择预设后菜单立即收起、当前数值更新，并持续应用于后续新绘制对象。
+- 选中已有对象后可通过同一菜单修改线宽；撤销、重做及工程恢复不得丢失对象粗细。
+- 桌面端继续支持在线宽按钮上滚轮微调，菜单开合和浮层定位不得影响画布操作。
+- 自动检查：`python tests/browser_mobile_annotation_check.py`、`python tests/browser_mobile_numeric_stepper_check.py`、`python tests/browser_annotation_tool_lock_check.py`、`python tests/browser_annotation_matrix_check.py`、`python tests/browser_desktop_annotation_check.py`、`python tests/browser_mosaic_quality_check.py`。
 
 ## v2.0.15 手机放大镜越界回归
 

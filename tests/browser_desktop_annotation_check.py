@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'desktop-test-base.png'
-SCREENSHOT = ARTIFACT_DIR / 'desktop-annotation-v2.0.15.png'
+SCREENSHOT = ARTIFACT_DIR / 'desktop-annotation-v2.0.16.png'
 
 img = Image.new('RGB', (1000, 680), 'white')
 d = ImageDraw.Draw(img)
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(120)
     pop = page.locator('#toolPopover')
     check(pop.is_visible(), 'desktop selected shape properties missing')
-    check(pop.locator('[data-ann="lineWidth"]').count() > 0, 'desktop selected shape has wrong properties')
+    check(pop.locator('[data-width-picker][data-width-scope="annotation"][data-width-key="lineWidth"]').count() > 0, 'desktop selected shape has wrong properties')
     pop_rect = pop.bounding_box()
     check(pop_rect is not None and pop_rect['x'] + pop_rect['width'] <= stage['x'] + 2, f'desktop properties cover canvas: {pop_rect}, stage={stage}')
 
