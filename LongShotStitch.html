@@ -1572,6 +1572,20 @@
     return {x:r.x + r.w / 2, y:r.y + r.h / 2};
   }
 
+  function visibleLineCenter(start, end, axis){
+    const view = visibleWorldRect();
+    const viewStart = axis === 'x' ? view.x : view.y;
+    const viewEnd = axis === 'x' ? view.x+view.w : view.y+view.h;
+    const overlapStart = Math.max(start,viewStart);
+    const overlapEnd = Math.min(end,viewEnd);
+    if(overlapEnd < overlapStart) return (start+end)/2;
+    const margin = 48/Math.max(.03,state.zoom || 1);
+    const safeStart = overlapStart+margin;
+    const safeEnd = overlapEnd-margin;
+    const target = (viewStart+viewEnd)/2;
+    return safeStart <= safeEnd ? clamp(target,safeStart,safeEnd) : (overlapStart+overlapEnd)/2;
+  }
+
   function clampPanToLayout(layout){
     if(!layout) return;
     const rect = stageWrap.getBoundingClientRect();
@@ -1752,11 +1766,19 @@
     miniMap.classList.toggle('show', showMap);
     if(!showMap) return;
 
-    const maxW = window.matchMedia('(max-width: 760px)').matches ? 62 : 84;
-    const maxH = Math.max(96, rect.height - 150);
-    const mmW = maxW;
-    const mmH = clamp(layout.fullHeight / Math.max(1, layout.fullWidth) * mmW, 96, maxH);
+    const mobileMap = window.matchMedia('(max-width: 760px)').matches;
+    const framePad = mobileMap ? 4 : 5;
+    const frameTop = mobileMap ? 10 : 14;
+    const maxW = mobileMap ? 62 : 84;
+    const maxH = Math.max(48, rect.height - frameTop * 2 - framePad * 2 - 2);
+    const mapScale = Math.min(
+      maxW / Math.max(1, layout.fullWidth),
+      maxH / Math.max(1, layout.fullHeight)
+    );
+    const mmW = Math.max(1, layout.fullWidth * mapScale);
+    const mmH = Math.max(1, layout.fullHeight * mapScale);
     const dpr = window.devicePixelRatio || 1;
+    miniMap.style.width = mmW + 'px';
     miniMapCanvas.style.width = mmW + 'px';
     miniMapCanvas.style.height = mmH + 'px';
     miniMapCanvas.width = Math.max(1, Math.floor(mmW * dpr));
@@ -1776,8 +1798,8 @@
     const fy = clamp(vw.y * sy, 0, mmH);
     const fw = clamp(vw.w * sx, 8, mmW - fx);
     const fh = clamp(vw.h * sy, 14, mmH - fy);
-    miniViewport.style.left = (5 + fx) + 'px';
-    miniViewport.style.top = (5 + fy) + 'px';
+    miniViewport.style.left = (framePad + fx) + 'px';
+    miniViewport.style.top = (framePad + fy) + 'px';
     miniViewport.style.width = fw + 'px';
     miniViewport.style.height = fh + 'px';
   }
@@ -2026,12 +2048,12 @@
     }
 
     if(verticalMove){
-      const cx = (line.x1+line.x2)/2;
+      const cx = visibleLineCenter(line.x1,line.x2,'x');
       if(arrowMode === 'both' || arrowMode === 'down') drawDoubleChevron(c, cx, line.y - 42 / state.zoom, 'down', .62);
       if(arrowMode === 'both' || arrowMode === 'up') drawDoubleChevron(c, cx, line.y + 42 / state.zoom, 'up', .62);
       drawPill(c, cx, line.y, '✓', {type:'activeDone', cursor:'pointer'}, true);
     } else {
-      const cy = (line.y1+line.y2)/2;
+      const cy = visibleLineCenter(line.y1,line.y2,'y');
       if(arrowMode === 'both' || arrowMode === 'left') drawDoubleChevron(c, line.x - 42 / state.zoom, cy, 'left', .62);
       if(arrowMode === 'both' || arrowMode === 'right') drawDoubleChevron(c, line.x + 42 / state.zoom, cy, 'right', .62);
       drawPill(c, line.x, cy, '✓', {type:'activeDone', cursor:'pointer'}, true);
@@ -2100,16 +2122,25 @@
     c.strokeRect(item.dx, item.dy, item.dw, item.dh);
     for(let i=0; i<lines.x.length; i++){
       const x = item.dx + item.dw * lines.x[i];
+      const active = drag?.type === 'cutLine' && drag.axis === 'x' && drag.index === i;
+      c.strokeStyle = active ? 'rgba(47,128,237,.94)' : '#ef4444';
+      c.lineWidth = (active ? 1 : 3) / state.zoom;
+      c.setLineDash(active ? [7/state.zoom,6/state.zoom] : [8/state.zoom,6/state.zoom]);
       c.beginPath(); c.moveTo(x, item.dy); c.lineTo(x, item.dy + item.dh); c.stroke();
       hitAreas.push({type:'cutLine', axis:'x', index:i, x:x - 12/state.zoom, y:item.dy, w:24/state.zoom, h:item.dh, cursor:'ew-resize'});
     }
     for(let i=0; i<lines.y.length; i++){
       const y = item.dy + item.dh * lines.y[i];
+      const active = drag?.type === 'cutLine' && drag.axis === 'y' && drag.index === i;
+      c.strokeStyle = active ? 'rgba(47,128,237,.94)' : '#ef4444';
+      c.lineWidth = (active ? 1 : 3) / state.zoom;
+      c.setLineDash(active ? [7/state.zoom,6/state.zoom] : [8/state.zoom,6/state.zoom]);
       c.beginPath(); c.moveTo(item.dx, y); c.lineTo(item.dx + item.dw, y); c.stroke();
       hitAreas.push({type:'cutLine', axis:'y', index:i, x:item.dx, y:y - 12/state.zoom, w:item.dw, h:24/state.zoom, cursor:'ns-resize'});
     }
     c.setLineDash([]);
     c.restore();
+    drawCutLineLoupe(c, layout, item, lines);
   }
 
   function extractSourcePoint(item, wx, wy){
@@ -2194,8 +2225,8 @@
         }
         drawSeamLoupe(c, layout, sv);
       } else {
-        if(vertical) drawSeamPill(c, layout.fullWidth/2, sv.y, true, {type:'seamCenter', index:sv.index, cursor:'pointer'}, true);
-        else drawSeamPill(c, sv.x, layout.fullHeight/2, false, {type:'seamCenter', index:sv.index, cursor:'pointer'}, true);
+        if(vertical) drawSeamPill(c, visibleLineCenter(0,layout.fullWidth,'x'), sv.y, true, {type:'seamCenter', index:sv.index, cursor:'pointer'}, true);
+        else drawSeamPill(c, sv.x, visibleLineCenter(0,layout.fullHeight,'y'), false, {type:'seamCenter', index:sv.index, cursor:'pointer'}, true);
       }
     }
   }
@@ -2249,19 +2280,20 @@
   function drawSeamLoupe(c, layout, sv, options={}){
     const track = options.track || seamLoupeTrack(layout, sv);
     if(!track) return;
+    const vertical = options.orientation ? options.orientation === 'vertical' : state.orientation === 'vertical';
     const interactive = options.interactive !== false;
     if(interactive) seamLoupe.index = sv.index;
     const ratio = clamp(Number.isFinite(options.ratio) ? options.ratio : (Number.isFinite(seamLoupe.ratio) ? seamLoupe.ratio : .5), 0, 1);
     const metrics = seamLoupeMetrics();
     const view = visibleWorldRect();
     const focus = track.start + (track.end - track.start) * ratio;
-    const line = Number.isFinite(options.line) ? options.line : (state.orientation === 'vertical' ? sv.y : sv.x);
-    const beforeEdge = Number.isFinite(options.beforeEdge) ? options.beforeEdge : (state.orientation === 'vertical' ? track.before.dy + track.before.dh : track.before.dx + track.before.dw);
-    const afterEdge = Number.isFinite(options.afterEdge) ? options.afterEdge : (state.orientation === 'vertical' ? track.after.dy : track.after.dx);
+    const line = Number.isFinite(options.line) ? options.line : (vertical ? sv.y : sv.x);
+    const beforeEdge = Number.isFinite(options.beforeEdge) ? options.beforeEdge : (vertical ? track.before.dy + track.before.dh : track.before.dx + track.before.dw);
+    const afterEdge = Number.isFinite(options.afterEdge) ? options.afterEdge : (vertical ? track.after.dy : track.after.dx);
     const w = metrics.width;
     const h = metrics.height;
     let x, y;
-    if(state.orientation === 'vertical'){
+    if(vertical){
       x = clamp(focus - w/2, view.x + metrics.inset, Math.max(view.x + metrics.inset, view.x + view.w - w - metrics.inset));
       const above = line - metrics.gap - h;
       const below = line + metrics.gap;
@@ -2292,7 +2324,7 @@
     c.clip();
     c.fillStyle = state.canvasBackground || '#ffffff';
     c.fillRect(inner.x,inner.y,inner.w,inner.h);
-    if(state.orientation === 'vertical'){
+    if(vertical){
       const halfH = inner.h/2;
       const sampleW = inner.w/mag;
       const sampleH = halfH/mag;
@@ -2316,7 +2348,7 @@
       c.lineWidth = 1/metrics.z;
       c.setLineDash([6/metrics.z,5/metrics.z]);
       c.beginPath();
-      if(state.orientation === 'vertical'){
+      if(vertical){
         c.moveTo(inner.x,inner.y+inner.h/2);
         c.lineTo(inner.x+inner.w,inner.y+inner.h/2);
       } else {
@@ -2374,6 +2406,97 @@
     drawSeamLoupe(c,layout,sv,{track,ratio,line:pos,beforeEdge:track.beforeEdge,afterEdge:track.afterEdge,interactive:false,showPlacementGuide:true});
   }
 
+  function syntheticUncroppedImageItem(item){
+    if(!item?.img) return item;
+    const scaleX = item.dw / Math.max(1,item.sw);
+    const scaleY = item.dh / Math.max(1,item.sh);
+    return {
+      ...item,
+      sx:0, sy:0, sw:item.img.width, sh:item.img.height,
+      dx:item.dx-item.sx*scaleX,
+      dy:item.dy-item.sy*scaleY,
+      dw:item.img.width*scaleX,
+      dh:item.img.height*scaleY,
+      scale:Math.max(scaleX,scaleY)
+    };
+  }
+
+  function nearestLoupeItem(layout, axis, line, focus){
+    let best = null;
+    let bestScore = Infinity;
+    for(const item of layout.items){
+      const crossStart = axis === 'y' ? item.dx : item.dy;
+      const crossEnd = axis === 'y' ? item.dx+item.dw : item.dy+item.dh;
+      const lineStart = axis === 'y' ? item.dy : item.dx;
+      const lineEnd = axis === 'y' ? item.dy+item.dh : item.dx+item.dw;
+      const crossDistance = focus < crossStart ? crossStart-focus : focus > crossEnd ? focus-crossEnd : 0;
+      const lineDistance = line < lineStart ? lineStart-line : line > lineEnd ? line-lineEnd : 0;
+      const score = lineDistance*1000+crossDistance;
+      if(score < bestScore){ best = item; bestScore = score; }
+    }
+    return best;
+  }
+
+  function drawPrecisionEdgeLoupe(c, layout, {axis,line,focus,item,uncropped=false}){
+    if(!item) return;
+    const sampleItem = uncropped ? syntheticUncroppedImageItem(item) : item;
+    const start = axis === 'y' ? sampleItem.dx : sampleItem.dy;
+    const end = axis === 'y' ? sampleItem.dx+sampleItem.dw : sampleItem.dy+sampleItem.dh;
+    if(end <= start) return;
+    const safeFocus = clamp(Number.isFinite(focus) ? focus : (start+end)/2,start,end);
+    const ratio = clamp((safeFocus-start)/Math.max(1,end-start),0,1);
+    const vertical = axis === 'y';
+    const sv = vertical ? {index:-1,y:line} : {index:-1,x:line};
+    drawSeamLoupe(c,layout,sv,{
+      track:{before:sampleItem,after:sampleItem,start,end},
+      ratio,line,beforeEdge:line,afterEdge:line,
+      orientation:vertical?'vertical':'horizontal',
+      interactive:false,showPlacementGuide:true
+    });
+  }
+
+  function drawPrecisionPlacementGuide(c, axis, line, start, end){
+    c.save();
+    c.strokeStyle = 'rgba(47,128,237,.94)';
+    c.lineWidth = 1/state.zoom;
+    c.setLineDash([7/state.zoom,6/state.zoom]);
+    c.beginPath();
+    if(axis === 'y'){ c.moveTo(start,line); c.lineTo(end,line); }
+    else { c.moveTo(line,start); c.lineTo(line,end); }
+    c.stroke();
+    c.restore();
+  }
+
+  function drawCanvasCropLoupe(c, layout, bounds){
+    if(drag?.type !== 'canvasCrop') return;
+    const edge = drag.edge;
+    const axis = edge === 'top' || edge === 'bottom' ? 'y' : 'x';
+    const line = edge === 'top' ? bounds.y : edge === 'bottom' ? bounds.y+bounds.h : edge === 'left' ? bounds.x : bounds.x+bounds.w;
+    const focus = Number.isFinite(drag.loupeFocus) ? drag.loupeFocus : (axis === 'y' ? bounds.x+bounds.w/2 : bounds.y+bounds.h/2);
+    const item = nearestLoupeItem(layout,axis,line,focus);
+    drawPrecisionPlacementGuide(c,axis,line,axis === 'y' ? bounds.x : bounds.y,axis === 'y' ? bounds.x+bounds.w : bounds.y+bounds.h);
+    drawPrecisionEdgeLoupe(c,layout,{axis,line,focus,item});
+  }
+
+  function drawImageCropLoupe(c, layout, bounds, index){
+    if(drag?.type !== 'imageCrop' || drag.index !== index) return;
+    const edge = drag.edge;
+    const axis = edge === 'top' || edge === 'bottom' ? 'y' : 'x';
+    const line = edge === 'top' ? bounds.y : edge === 'bottom' ? bounds.y+bounds.h : edge === 'left' ? bounds.x : bounds.x+bounds.w;
+    const focus = Number.isFinite(drag.loupeFocus) ? drag.loupeFocus : (axis === 'y' ? bounds.x+bounds.w/2 : bounds.y+bounds.h/2);
+    const item = layout.items.find(value => value.index === index);
+    drawPrecisionPlacementGuide(c,axis,line,axis === 'y' ? bounds.x : bounds.y,axis === 'y' ? bounds.x+bounds.w : bounds.y+bounds.h);
+    drawPrecisionEdgeLoupe(c,layout,{axis,line,focus,item,uncropped:true});
+  }
+
+  function drawCutLineLoupe(c, layout, item, lines){
+    if(drag?.type !== 'cutLine') return;
+    const axis = drag.axis;
+    const line = axis === 'x' ? item.dx+item.dw*lines.x[drag.index] : item.dy+item.dh*lines.y[drag.index];
+    const focus = Number.isFinite(drag.loupeFocus) ? drag.loupeFocus : (axis === 'x' ? item.dy+item.dh/2 : item.dx+item.dw/2);
+    drawPrecisionEdgeLoupe(c,layout,{axis:axis === 'x'?'x':'y',line,focus,item});
+  }
+
   function drawCanvasCropOverlay(c, layout){
     const cc = state.canvasCrop;
     const x = cc.left, y = cc.top;
@@ -2392,7 +2515,8 @@
     c.strokeRect(x,y,w,h);
     c.restore();
 
-    const midX = x + w/2, midY = y + h/2;
+    const midX = visibleLineCenter(x,x+w,'x');
+    const midY = visibleLineCenter(y,y+h,'y');
     const active = state.activeHandle?.kind === 'canvasCrop';
     if(active){
       const edge = state.activeHandle.edge;
@@ -2401,6 +2525,7 @@
       else if(edge === 'bottom') drawActiveGuide(c, {x1:x,x2:x+w,y:y+h}, 'vertical', area, 'down');
       else if(edge === 'left') drawActiveGuide(c, {x:x,y1:y,y2:y+h}, 'horizontal', area, 'left');
       else if(edge === 'right') drawActiveGuide(c, {x:x+w,y1:y,y2:y+h}, 'horizontal', area, 'right');
+      drawCanvasCropLoupe(c,layout,area);
     } else {
       drawArrowPill(c, midX, y, 'up', {type:'canvasCrop', edge:'top', cursor:'pointer'}, true);
       drawArrowPill(c, midX, y+h, 'down', {type:'canvasCrop', edge:'bottom', cursor:'pointer'}, true);
@@ -2441,6 +2566,7 @@
         else if(edge === 'bottom') drawActiveGuide(c, {x1:b.x,x2:b.x+b.w,y:b.y+b.h}, 'vertical', area, 'down');
         else if(edge === 'left') drawActiveGuide(c, {x:b.x,y1:b.y,y2:b.y+b.h}, 'horizontal', area, 'left');
         else if(edge === 'right') drawActiveGuide(c, {x:b.x+b.w,y1:b.y,y2:b.y+b.h}, 'horizontal', area, 'right');
+        drawImageCropLoupe(c,layout,b,activeHandle.index);
       }
       return;
     }
@@ -2457,23 +2583,25 @@
       // 相邻两图交界处不再显示两个单向箭头，改为下方 seam 控件直接复用拼接线能力。
       const isFirst = b.index === 0;
       const isLast = b.index === state.images.length - 1;
+      const midX = visibleLineCenter(b.x,b.x+b.w,'x');
+      const midY = visibleLineCenter(b.y,b.y+b.h,'y');
       if(vertical){
-        if(isFirst) drawArrowPill(c, b.x+b.w/2, b.y, 'up', {type:'imageCrop', index:b.index, edge:'top', cursor:'pointer'}, true);
-        if(isLast) drawArrowPill(c, b.x+b.w/2, b.y+b.h, 'down', {type:'imageCrop', index:b.index, edge:'bottom', cursor:'pointer'}, true);
-        drawArrowPill(c, b.x, b.y+b.h/2, 'left', {type:'imageCrop', index:b.index, edge:'left', cursor:'pointer'}, true);
-        drawArrowPill(c, b.x+b.w, b.y+b.h/2, 'right', {type:'imageCrop', index:b.index, edge:'right', cursor:'pointer'}, true);
+        if(isFirst) drawArrowPill(c, midX, b.y, 'up', {type:'imageCrop', index:b.index, edge:'top', cursor:'pointer'}, true);
+        if(isLast) drawArrowPill(c, midX, b.y+b.h, 'down', {type:'imageCrop', index:b.index, edge:'bottom', cursor:'pointer'}, true);
+        drawArrowPill(c, b.x, midY, 'left', {type:'imageCrop', index:b.index, edge:'left', cursor:'pointer'}, true);
+        drawArrowPill(c, b.x+b.w, midY, 'right', {type:'imageCrop', index:b.index, edge:'right', cursor:'pointer'}, true);
       } else {
-        drawArrowPill(c, b.x+b.w/2, b.y, 'up', {type:'imageCrop', index:b.index, edge:'top', cursor:'pointer'}, true);
-        drawArrowPill(c, b.x+b.w/2, b.y+b.h, 'down', {type:'imageCrop', index:b.index, edge:'bottom', cursor:'pointer'}, true);
-        if(isFirst) drawArrowPill(c, b.x, b.y+b.h/2, 'left', {type:'imageCrop', index:b.index, edge:'left', cursor:'pointer'}, true);
-        if(isLast) drawArrowPill(c, b.x+b.w, b.y+b.h/2, 'right', {type:'imageCrop', index:b.index, edge:'right', cursor:'pointer'}, true);
+        drawArrowPill(c, midX, b.y, 'up', {type:'imageCrop', index:b.index, edge:'top', cursor:'pointer'}, true);
+        drawArrowPill(c, midX, b.y+b.h, 'down', {type:'imageCrop', index:b.index, edge:'bottom', cursor:'pointer'}, true);
+        if(isFirst) drawArrowPill(c, b.x, midY, 'left', {type:'imageCrop', index:b.index, edge:'left', cursor:'pointer'}, true);
+        if(isLast) drawArrowPill(c, b.x+b.w, midY, 'right', {type:'imageCrop', index:b.index, edge:'right', cursor:'pointer'}, true);
       }
     }
 
     // 两张图交界处直接使用拼接线控件：纵向是 上图底部/下图顶部，横向是 左图右侧/右图左侧。
     for(const sv of layout.seams){
-      if(vertical) drawSeamPill(c, layout.fullWidth/2, sv.y, true, {type:'seamCenter', index:sv.index, cursor:'pointer'}, true);
-      else drawSeamPill(c, sv.x, layout.fullHeight/2, false, {type:'seamCenter', index:sv.index, cursor:'pointer'}, true);
+      if(vertical) drawSeamPill(c, visibleLineCenter(0,layout.fullWidth,'x'), sv.y, true, {type:'seamCenter', index:sv.index, cursor:'pointer'}, true);
+      else drawSeamPill(c, sv.x, visibleLineCenter(0,layout.fullHeight,'y'), false, {type:'seamCenter', index:sv.index, cursor:'pointer'}, true);
     }
   }
 
@@ -2514,10 +2642,10 @@
     const pad = splitDraftHitPad();
     if(vertical){
       hitAreas.push({type:'splitDraftDrag', x:0, y:pos-pad, w:layout.fullWidth, h:pad*2, cursor:'ns-resize'});
-      drawPill(c, layout.fullWidth/2, pos, '+', {type:'splitDraftCommit', cursor:'pointer'}, true);
+      drawPill(c, visibleLineCenter(0,layout.fullWidth,'x'), pos, '+', {type:'splitDraftCommit', cursor:'pointer'}, true);
     } else {
       hitAreas.push({type:'splitDraftDrag', x:pos-pad, y:0, w:pad*2, h:layout.fullHeight, cursor:'ew-resize'});
-      drawPill(c, pos, layout.fullHeight/2, '+', {type:'splitDraftCommit', cursor:'pointer'}, true);
+      drawPill(c, pos, visibleLineCenter(0,layout.fullHeight,'y'), '+', {type:'splitDraftCommit', cursor:'pointer'}, true);
     }
     drawSplitDraftLoupe(c,layout);
   }
@@ -4915,7 +5043,7 @@ if(a.type === 'cutout'){
     if(h.type === 'cutLine'){
       const lines = ensureCutLines(false);
       const historyTransaction = beginHistoryTransaction('cut-line');
-      drag = {type:'cutLine', axis:h.axis, index:h.index, start:w, lines:{x:[...lines.x], y:[...lines.y]}, historyTransaction};
+      drag = {type:'cutLine', axis:h.axis, index:h.index, start:w, lines:{x:[...lines.x], y:[...lines.y]}, loupeFocus:h.axis === 'x' ? w.y : w.x, historyTransaction};
       return;
     }
     if(h.type === 'canvasCrop'){ state.selected = {type:'canvasCrop'}; state.activeHandle = {kind:'canvasCrop', edge:h.edge}; renderProps(); requestRender(); return; }
@@ -4930,7 +5058,7 @@ if(a.type === 'cutout'){
     if(h.kind === 'canvasCrop'){
       const layout = computeLayout(true);
       state.selected = {type:'canvasCrop'};
-      drag = { type:'canvasCrop', edge:h.edge, start:w, startScreen: sp || {x:0,y:0}, startCrop:{...state.canvasCrop}, pan:{...state.pan}, fullWidth:layout.fullWidth, fullHeight:layout.fullHeight, historyTransaction };
+      drag = { type:'canvasCrop', edge:h.edge, start:w, startScreen: sp || {x:0,y:0}, startCrop:{...state.canvasCrop}, pan:{...state.pan}, fullWidth:layout.fullWidth, fullHeight:layout.fullHeight, loupeFocus:(h.edge === 'top' || h.edge === 'bottom') ? w.x : w.y, historyTransaction };
       return;
     }
     if(h.kind === 'imageCrop'){
@@ -4941,7 +5069,7 @@ if(a.type === 'cutout'){
       const scaleY = item ? (item.dh / Math.max(1, item.sh)) : 1;
       state.selected = {type:'image', index:idx};
       const frame = layout.imageBounds.find(v => v.index === idx) || {x:0,y:0,w:1,h:1};
-      drag = { type:'imageCrop', index:idx, edge:h.edge, start:w, startScreen: sp || {x:0,y:0}, startCrop:{...state.images[idx].crop}, scaleX, scaleY, pan:{...state.pan}, frame:{...frame}, historyTransaction };
+      drag = { type:'imageCrop', index:idx, edge:h.edge, start:w, startScreen: sp || {x:0,y:0}, startCrop:{...state.images[idx].crop}, scaleX, scaleY, pan:{...state.pan}, frame:{...frame}, loupeFocus:(h.edge === 'top' || h.edge === 'bottom') ? w.x : w.y, historyTransaction };
       return;
     }
     if(['seamBefore','seamAfter','seamCenter'].includes(h.kind)){
@@ -5054,11 +5182,13 @@ if(a.type === 'cutout'){
       if(!item) return;
       const lines = ensureCutLines(false);
       if(drag.axis === 'x'){
+        drag.loupeFocus = w.y;
         const ratio = clamp((w.x - item.dx) / Math.max(1, item.dw), 0.01, 0.99);
         const prev = drag.index > 0 ? lines.x[drag.index - 1] + 0.01 : 0.01;
         const next = drag.index < lines.x.length - 1 ? lines.x[drag.index + 1] - 0.01 : 0.99;
         lines.x[drag.index] = clamp(ratio, prev, next);
       } else {
+        drag.loupeFocus = w.x;
         const ratio = clamp((w.y - item.dy) / Math.max(1, item.dh), 0.01, 0.99);
         const prev = drag.index > 0 ? lines.y[drag.index - 1] + 0.01 : 0.01;
         const next = drag.index < lines.y.length - 1 ? lines.y[drag.index + 1] - 0.01 : 0.99;
@@ -5092,6 +5222,7 @@ if(a.type === 'cutout'){
       renderProps(); requestRender(); return;
     }
     if(drag.type === 'canvasCrop'){
+      drag.loupeFocus = (drag.edge === 'top' || drag.edge === 'bottom') ? w.x : w.y;
       const dx = Math.round((p.x - drag.startScreen.x) / Math.max(0.0001, state.zoom));
       const dy = Math.round((p.y - drag.startScreen.y) / Math.max(0.0001, state.zoom));
       const layout = computeLayout(true);
@@ -5123,6 +5254,7 @@ if(a.type === 'cutout'){
       renderProps(); requestRender(); return;
     }
     if(drag.type === 'imageCrop'){
+      drag.loupeFocus = (drag.edge === 'top' || drag.edge === 'bottom') ? w.x : w.y;
       const im = state.images[drag.index];
       const dxWorld = (p.x - drag.startScreen.x) / Math.max(0.0001, state.zoom);
       const dyWorld = (p.y - drag.startScreen.y) / Math.max(0.0001, state.zoom);
@@ -5315,6 +5447,7 @@ if(a.type === 'cutout'){
       renderProps();
       requestRender();
     }
+    if(finished && ['canvasCrop','imageCrop','cutLine'].includes(finished.type)) requestRender();
     if(finished?.type === 'annotationMove' && isMobileLayout() && !finished.moved && finished.wasSelected && !finished.createdByAlt){
       toggleSelectedAnnotationProperties(!finished.propertiesWereOpen);
     }

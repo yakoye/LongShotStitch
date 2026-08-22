@@ -119,4 +119,36 @@ if (!html.includes('showPlacementGuide:true') || !html.includes("draggingSplit ?
   throw new Error('divider drag must show a thin dashed placement guide on the canvas and inside the loupe');
 }
 
+if (!html.includes('function drawCanvasCropLoupe') || !html.includes("drag?.type !== 'canvasCrop'")) {
+  throw new Error('overall crop must show a temporary precision loupe only while its edge is dragged');
+}
+
+if (!html.includes('function drawImageCropLoupe') || !html.includes("drag?.type !== 'imageCrop'")) {
+  throw new Error('single-image crop must show a temporary precision loupe only while its edge is dragged');
+}
+
+if (!html.includes('syntheticUncroppedImageItem') || !html.includes('uncropped:true')) {
+  throw new Error('single-image crop loupe must sample the original pixels outside the current crop');
+}
+
+if (!html.includes('function drawCutLineLoupe') || !html.includes("drag?.type !== 'cutLine'")) {
+  throw new Error('row and column cut lines must show a temporary precision loupe while dragged');
+}
+
+if (!html.includes("orientation:vertical?'vertical':'horizontal'")) {
+  throw new Error('precision loupe orientation must follow the dragged edge instead of the stitch direction');
+}
+
+if (!html.includes("['canvasCrop','imageCrop','cutLine'].includes(finished.type)")) {
+  throw new Error('crop and cut loupes must request a clean frame immediately after pointer release');
+}
+
+if (!html.includes('function visibleLineCenter') || !html.includes("visibleLineCenter(line.x1,line.x2,'x')") || !html.includes("visibleLineCenter(line.y1,line.y2,'y')")) {
+  throw new Error('active crop and seam controls must follow the visible part of long edges');
+}
+
+if (!html.includes("drawSeamPill(c, visibleLineCenter(0,layout.fullWidth,'x')") || !html.includes("drawPill(c, pos, visibleLineCenter(0,layout.fullHeight,'y')")) {
+  throw new Error('seam and divider buttons must remain in the current long-image viewport');
+}
+
 console.log('drag_math_check ok');
