@@ -2294,9 +2294,6 @@
       const sampleH = halfH/mag;
       drawLoupeImageSample(c, track.before, {x:focus-sampleW/2,y:track.before.dy+track.before.dh-sampleH,w:sampleW,h:sampleH}, {x:inner.x,y:inner.y,w:inner.w,h:halfH});
       drawLoupeImageSample(c, track.after, {x:focus-sampleW/2,y:track.after.dy,w:sampleW,h:sampleH}, {x:inner.x,y:inner.y+halfH,w:inner.w,h:halfH});
-      c.strokeStyle = 'rgba(246,183,0,.78)';
-      c.lineWidth = 2/metrics.z;
-      c.beginPath(); c.moveTo(inner.x,inner.y+halfH); c.lineTo(inner.x+inner.w,inner.y+halfH); c.stroke();
       c.strokeStyle = 'rgba(15,23,42,.34)';
       c.lineWidth = 1/metrics.z;
       c.beginPath(); c.moveTo(inner.x+inner.w/2,inner.y); c.lineTo(inner.x+inner.w/2,inner.y+inner.h); c.stroke();
@@ -2306,9 +2303,6 @@
       const sampleH = inner.h/mag;
       drawLoupeImageSample(c, track.before, {x:track.before.dx+track.before.dw-sampleW,y:focus-sampleH/2,w:sampleW,h:sampleH}, {x:inner.x,y:inner.y,w:halfW,h:inner.h});
       drawLoupeImageSample(c, track.after, {x:track.after.dx,y:focus-sampleH/2,w:sampleW,h:sampleH}, {x:inner.x+halfW,y:inner.y,w:halfW,h:inner.h});
-      c.strokeStyle = 'rgba(246,183,0,.78)';
-      c.lineWidth = 2/metrics.z;
-      c.beginPath(); c.moveTo(inner.x+halfW,inner.y); c.lineTo(inner.x+halfW,inner.y+inner.h); c.stroke();
       c.strokeStyle = 'rgba(15,23,42,.34)';
       c.lineWidth = 1/metrics.z;
       c.beginPath(); c.moveTo(inner.x,inner.y+inner.h/2); c.lineTo(inner.x+inner.w,inner.y+inner.h/2); c.stroke();
