@@ -86,6 +86,20 @@ with sync_playwright() as playwright:
         peak = gold_peak_row(page)
         check(peak['count'] > 20, f'{mode} long-image controls are outside the viewport: {peak}')
         page.screenshot(path=str(ARTIFACT_DIR / f'long-image-{mode}-visible-controls.png'), full_page=True)
+    page.locator('.mode-btn[data-mode="canvasCrop"]').click()
+    page.wait_for_timeout(2200)
+    page.evaluate("""() => {
+      const stage=document.querySelector('#stage');
+      for(let i=0;i<5;i++) stage.dispatchEvent(new WheelEvent('wheel', {
+        deltaY:1000, clientX:760, clientY:620, bubbles:true, cancelable:true
+      }));
+    }""")
+    page.wait_for_timeout(180)
+    viewport_height = page.evaluate('window.innerHeight')
+    stage_bottom = page.locator('#stageWrap').bounding_box()
+    check(stage_bottom is not None and stage_bottom['y'] + stage_bottom['height'] <= viewport_height + 1,
+          f'overall crop sidebar expanded the stage beyond the viewport: {stage_bottom}/{viewport_height}')
+    page.screenshot(path=str(ARTIFACT_DIR / 'long-image-canvasCrop-bottom-control.png'), full_page=True)
     page.locator('#fitBtn').click()
     page.wait_for_timeout(180)
 

@@ -50,7 +50,7 @@
     .danger{color:var(--danger)}
     .spacer{flex:1}
     #fileInput,#projectInput{display:none}
-    .sidebar{grid-row:2;grid-column:1;min-width:0;display:grid;grid-template-rows:auto 1fr;border-right:1px solid var(--line);background:var(--panel);z-index:3}
+    .sidebar{grid-row:2;grid-column:1;min-width:0;min-height:0;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);border-right:1px solid var(--line);background:var(--panel);z-index:3}
     .mode-panel{padding:10px;border-bottom:1px solid var(--line);background:#fff}
     .mode-title{font-size:12px;color:var(--muted);margin:0 0 6px 2px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
     .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -767,6 +767,7 @@
   let drag = null;
   let navDrag = null;
   let canvasCropCommitBusy = false;
+  let clipboardReadPending = false;
   const activePointers = new Map();
   let pinchState = null;
   let inlineTextIndex = -1;
@@ -1288,7 +1289,10 @@
   }
 
   async function addClipboardImages(){
+    if(clipboardReadPending) return;
+    clipboardReadPending = true;
     try{
+      if(!navigator.clipboard?.read) throw new DOMException('Clipboard read is unavailable', 'NotSupportedError');
       const items = await navigator.clipboard.read();
       const files = [];
       for(const item of items){
@@ -1302,7 +1306,12 @@
       if(files.length) await routePastedImages(files);
       else toast('剪贴板里没有图片。也可以直接 Ctrl+V 粘贴。');
     }catch(e){
-      toast('浏览器未允许读取剪贴板，请试试 Ctrl+V');
+      console.warn('Clipboard image read failed', e);
+      if(e?.name === 'NotAllowedError' || e?.name === 'SecurityError') toast('请允许读取剪贴板，或按 Ctrl+V');
+      else if(e?.name === 'NotSupportedError') toast('当前浏览器请使用 Ctrl+V 粘贴');
+      else toast('读取剪贴板失败，请按 Ctrl+V 重试');
+    }finally{
+      clipboardReadPending = false;
     }
   }
 
@@ -7525,9 +7534,10 @@ if(a.type === 'cutout'){
   dropHint.addEventListener('click', e => {
     e.stopPropagation();
     dropHint.focus({preventScroll:true});
-    if(e.target?.id === 'openImageEmpty') $('#fileInput').click();
-    if(e.target?.id === 'openProjectEmpty') $('#projectInput').click();
-    if(e.target?.id === 'pasteEmpty') addClipboardImages();
+    const button = e.target.closest('button');
+    if(button?.id === 'openImageEmpty') $('#fileInput').click();
+    if(button?.id === 'openProjectEmpty') $('#projectInput').click();
+    if(button?.id === 'pasteEmpty') void addClipboardImages();
   });
   stage.addEventListener('pointerdown', onPointerDown);
   stage.addEventListener('pointermove', onPointerMove);

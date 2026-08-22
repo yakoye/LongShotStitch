@@ -12,7 +12,9 @@
 8. 裁切中的横向、纵向分割线拖动时显示对应方向的放大镜，松手隐藏；比例裁剪复用单图裁剪行为。
 9. 900×7000 超长图右侧预览保持原始宽高比，随工作区高度缩放，顶部、底部和视口框均不越界。
 10. 长图中段的整体裁剪、单图裁剪按钮保持可见；两张超长图横向拼接时，拼接线按钮跟随当前可视高度。
-11. 执行 `node tests/drag_math_check.js`、`python tests/browser_seam_loupe_check.py`、`python tests/browser_crop_loupe_check.py` 与全部既有回归。
+11. 整体裁剪属性区内部滚动，不得把桌面画布撑出 `window.innerHeight`；滚到底部时底边按钮完整可见。
+12. localhost 安全上下文中写入真实 PNG，空状态图标、文件菜单粘贴和 `Ctrl+V` 依次导入三张图片。
+13. 执行 `node tests/drag_math_check.js`、`python tests/browser_seam_loupe_check.py`、`python tests/browser_crop_loupe_check.py`、`python tests/browser_clipboard_check.py` 与全部既有回归。
 
 ## v1.51.0 接缝放大镜回归
 

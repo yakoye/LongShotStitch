@@ -28,6 +28,8 @@ LongShotStitch 是一个网页版本的长截图拼接与裁剪工具。
 - 整体裁剪、单图裁剪和裁切分割线使用相同的临时 3 倍放大镜与 1px 蓝色虚线，松手后立即隐藏。
 - 超长图右侧预览改为按工作区高度等比缩放，始终显示完整顶部与底部，不再压扁或截断。
 - 超长图放大或滚动后，整体裁剪、单图裁剪、拼接线和分割线按钮沿可见线段自动跟随，不再停留在整图中心之外。
+- 修复整体裁剪属性撑高桌面工作区导致底边落到屏幕外；侧栏改为内部滚动，画布严格保持在窗口内。
+- 修复空状态点击粘贴图标无响应，并增加真实 PNG 剪贴板按钮与 `Ctrl+V` 浏览器回归。
 
 完整范围见 `docs/v2.0.0-rc1修改记录.md` 与 `docs/测试规则.md`。
 
@@ -179,6 +181,7 @@ python tests/browser_large_image_history_check.py
 python tests/browser_combination_workflows_check.py
 python tests/browser_seam_loupe_check.py
 python tests/browser_crop_loupe_check.py
+python tests/browser_clipboard_check.py
 ```
 
 这些脚本用于确认：

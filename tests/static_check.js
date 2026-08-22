@@ -195,9 +195,13 @@ const emptyDropRequired = [
   'id="dropHint" tabindex="0"',
   'id="pasteEmpty"',
   '.drop-actions .mini-btn{min-width:0;flex:1 1 0',
-  "if(e.target?.id === 'openImageEmpty')",
-  "if(e.target?.id === 'openProjectEmpty')",
-  "if(e.target?.id === 'pasteEmpty')",
+  "const button = e.target.closest('button');",
+  "if(button?.id === 'openImageEmpty')",
+  "if(button?.id === 'openProjectEmpty')",
+  "if(button?.id === 'pasteEmpty')",
+  'clipboardReadPending',
+  'navigator.clipboard?.read',
+  '.sidebar{grid-row:2;grid-column:1;min-width:0;min-height:0;overflow:hidden',
   'dropHint.focus({preventScroll:true})'
 ];
 for (const token of emptyDropRequired) {
