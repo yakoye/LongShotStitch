@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.17 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.18 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -95,7 +95,9 @@
     .image-list{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
     .image-item{border:1px solid var(--line);border-radius:10px;padding:6px;background:#fff;display:grid;grid-template-columns:38px 1fr auto;gap:7px;align-items:center}
     .image-item.selected{border-color:var(--accent-strong);box-shadow:0 0 0 3px rgba(255,204,51,.18)}
+    .thumb-wrap{width:38px;height:38px;position:relative}
     .thumb{width:38px;height:38px;border-radius:7px;object-fit:cover;background:#eef2f7;border:1px solid #e5e7eb}
+    .image-order{position:absolute;left:-4px;top:-4px;min-width:17px;height:17px;padding:0 4px;border:1px solid #fff;border-radius:9px;background:#111827;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 1px 4px rgba(15,23,42,.28)}
     .image-name{font-size:12px;font-weight:720;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
     .image-meta{font-size:11px;color:var(--muted);margin-top:2px}
     .tiny-actions{display:flex;gap:4px;flex-direction:column}
@@ -324,7 +326,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.17</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.18</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -705,7 +707,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.0.17';
+  const APP_VERSION = 'v2.0.18';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -836,6 +838,7 @@
   const imageElementStore = new Map();
   const previewImageStore = new Map();
   const patchDataStore = new Map();
+  let imageImportChain = Promise.resolve();
 
   function toast(msg){
     toastEl.textContent = msg;
@@ -858,6 +861,7 @@
       if(im.id && im.dataUrl) imageDataStore.set(im.id, im.dataUrl);
       const record = {
         id: im.id, sourceToken:im.sourceToken, name: im.name, fileSize: im.fileSize || 0,
+        importBatchId: im.importBatchId || '', importOrder: im.importOrder || 0, importSequence: im.importSequence || 0,
         width: im.width, height: im.height, sourceWidth: im.sourceWidth || im.width, sourceHeight: im.sourceHeight || im.height,
         crop: {...im.crop}
       };
@@ -1015,7 +1019,10 @@
         dataUrl,
         fileSize: raw.fileSize || 0,
         img,
-        crop: raw.crop || {top:0,right:0,bottom:0,left:0}
+        crop: raw.crop || {top:0,right:0,bottom:0,left:0},
+        importBatchId: raw.importBatchId || '',
+        importOrder: raw.importOrder || 0,
+        importSequence: raw.importSequence || 0
       });
       imgs.push(record);
       if(record.useProxy) schedulePreviewProxy(record);
@@ -1104,7 +1111,7 @@
     return (file?.size || 0) > fileLimit || pixels > pixelLimit || Math.max(width,height) > 3000;
   }
 
-  function makeImageRecord({id, sourceToken, name, dataUrl, fileSize=0, img, crop}){
+  function makeImageRecord({id, sourceToken, name, dataUrl, fileSize=0, img, crop, importBatchId='', importOrder=0, importSequence=0}){
     const recordId = id || uid('img');
     const preview = previewImageStore.get(recordId);
     const useProxy = shouldUseProxy({size:fileSize}, img);
@@ -1115,6 +1122,9 @@
       width: sourceWidth, height: sourceHeight,
       sourceWidth, sourceHeight,
       fileSize,
+      importBatchId,
+      importOrder:Math.max(0,Math.round(+importOrder||0)),
+      importSequence:Math.max(0,Math.round(+importSequence||0)),
       useProxy,
       proxyStatus: useProxy ? (preview?.img ? 'ready' : 'queued') : 'none',
       previewDataUrl: preview?.dataUrl || '',
@@ -1327,17 +1337,25 @@
     }
   }
 
-  async function readImageFileRecord(file){
+  async function readImageFileRecord(file, importMeta={}){
     const dataUrlPromise = fileToDataUrl(file);
     const [dataUrl,img] = await Promise.all([dataUrlPromise, decodeImageFile(file,dataUrlPromise)]);
-    return makeImageRecord({name:file.name || 'clipboard.png', dataUrl, fileSize:file.size || 0, img});
+    return makeImageRecord({name:file.name || 'clipboard.png', dataUrl, fileSize:file.size || 0, img, ...importMeta});
   }
 
   async function addFiles(files){
     const list = Array.from(files).filter(f => f.type.startsWith('image/'));
     if(!list.length){ toast('没有找到图片文件'); return; }
+    const queued = imageImportChain.then(()=>addFileListInSelectionOrder(list));
+    imageImportChain = queued.catch(()=>{});
+    return queued;
+  }
+
+  async function addFileListInSelectionOrder(list){
     if(state.mode === 'canvasCrop' && hasCanvasCrop()) await commitCanvasCrop();
     pushHistory();
+    const importBatchId = uid('import');
+    const firstImportSequence = state.images.reduce((max,image,index)=>Math.max(max,+image.importSequence||index+1),0)+1;
     const importViewportRevision = viewportInteractionRevision;
     const records = new Array(list.length);
     let cursor = 0;
@@ -1367,7 +1385,13 @@
     const worker = async () => {
       while(cursor < list.length){
         const index = cursor++;
-        try{ records[index] = await readImageFileRecord(list[index]); }
+        try{
+          records[index] = await readImageFileRecord(list[index],{
+            importBatchId,
+            importOrder:index+1,
+            importSequence:firstImportSequence+index
+          });
+        }
         catch(error){ records[index] = {failed:true}; }
         commitReady();
       }
@@ -1386,7 +1410,7 @@
     else clampPanToLayout(computeLayout(true));
     renderProps();
     requestRender();
-    toast(failedCount ? `已添加 ${addedCount} 张图片，${failedCount} 张失败` : `已添加 ${addedCount} 张图片`);
+    toast(failedCount ? `已按选择顺序添加 ${addedCount} 张图片，${failedCount} 张失败` : `已按选择顺序添加 ${addedCount} 张图片`);
   }
 
   function shouldPasteAsAnnotation(){
@@ -6937,7 +6961,7 @@ if(a.type === 'cutout'){
   function imageListCard(){
     return `<div class="prop-card"><div class="image-list">${state.images.map((im,i)=>`
       <div class="image-item ${state.selected?.type==='image'&&state.selected.index===i?'selected':''}" data-select-image="${i}" data-proxy-status="${im.proxyStatus || 'none'}">
-        <img class="thumb" src="${thumbSrc(im)}" alt="">
+        <div class="thumb-wrap"><img class="thumb" src="${thumbSrc(im)}" alt=""><span class="image-order" title="当前第 ${i+1} 张${im.importOrder ? `，本批选择第 ${im.importOrder} 张` : ''}">${i+1}</span></div>
         <div><div class="image-name">${escapeHtml(im.name)}</div><div class="image-meta">${im.width}×${im.height}px</div></div>
         <div class="tiny-actions">
           <button title="上移" aria-label="上移" data-move-up="${i}">${icon('arrow-up')}</button>

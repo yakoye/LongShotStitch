@@ -5,7 +5,7 @@ const html = fs.readFileSync(file, 'utf8');
 const versionArchives = fs.readdirSync(path.resolve(__dirname, '..')).filter(name => /^LongShotStitch_v.*\.html$/.test(name));
 if (versionArchives.length) throw new Error(`version archive html files should not remain: ${versionArchives.join(', ')}`);
 const required = [
-  'LongShotStitch v2.0.17',
+  'LongShotStitch v2.0.18',
   'rel="icon"',
   'data-icon="scissors"',
   'autoStitchEnabled',
@@ -55,6 +55,13 @@ const required = [
   'proxyStatus',
   'sourceWidth',
   'sourceHeight',
+  'imageImportChain',
+  'addFileListInSelectionOrder',
+  'importBatchId',
+  'importOrder',
+  'importSequence',
+  '已按选择顺序添加',
+  'class="image-order"',
   'exportMode ? im.img : (im.previewImg || im.img)',
   'mobileFileBtn',
   'mobilePrimaryNav',
@@ -94,7 +101,7 @@ const required = [
   'data-mobile-file="paste"',
   'toggleOrientation',
   'showAbout',
-  'LongShotStitch v2.0.17',
+  'LongShotStitch v2.0.18',
   '<span class="mode-label">标注',
   "['select','select','选择 / 变换']",
   "['marquee','marquee','选区']",

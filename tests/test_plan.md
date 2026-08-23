@@ -1,4 +1,15 @@
-# LongShotStitch v2.0.17 Test Plan
+# LongShotStitch v2.0.18 Test Plan
+
+## v2.0.18 图片导入顺序回归
+
+- 一次批量选择后，`state.images`、属性列表、拼接画布和导出顺序必须与浏览器 `FileList` 返回顺序一致。
+- 将第一张图片解码故意延迟，后续图片先完成时也不得越过第一张提交。
+- 第一批仍在处理时立即选择第二批，第二批必须整体追加到第一批之后，不得交错。
+- 每张图片保存 `importBatchId`、`importOrder` 和 `importSequence`；同批批次号一致，不同批次号不同。
+- 保存工程并重新打开后，图片数组、批次信息和三个序号字段必须保持一致。
+- 手机端按照文件选择器显示的选择序号导入，任意文件排列均须原样保留。
+- 图片列表显示连续的当前拼接序号；手动移动图片时只改变当前序号，不覆盖原始导入记录。
+- 自动检查：`python tests/browser_import_order_check.py`、`python tests/browser_real_large_image_performance_check.py --all --mobile`、`python tests/browser_combination_workflows_check.py`。
 
 ## v2.0.17 水印创建与放置回归
 
