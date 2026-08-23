@@ -14,11 +14,13 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLES = [ARTIFACT_DIR / f'watermark-layout-base-{index}.png' for index in range(1, 4)]
+MOBILE_LARGE_SAMPLE = ARTIFACT_DIR / 'watermark-mobile-large-base.jpg'
 EXPORT_A = ARTIFACT_DIR / 'watermark-random-a.png'
 EXPORT_B = ARTIFACT_DIR / 'watermark-random-b.png'
 DESKTOP_PANEL = ARTIFACT_DIR / 'watermark-random-properties-desktop.png'
 MOBILE_PANEL_TOP = ARTIFACT_DIR / 'watermark-random-properties-mobile-top.png'
 MOBILE_PANEL_BOTTOM = ARTIFACT_DIR / 'watermark-random-properties-mobile-bottom.png'
+MOBILE_VISIBLE = ARTIFACT_DIR / 'watermark-visible-mobile-v2.0.17.png'
 HTML = (ROOT / 'LongShotStitch.html').read_text(encoding='utf-8')
 
 
@@ -52,7 +54,8 @@ def set_number(page: Page, selector: str, value: int) -> None:
 
 
 def read_project(page: Page) -> dict:
-    page.locator('#fileMenuBtn').click()
+    menu_button = page.locator('#mobileFileBtn') if page.locator('#mobileFileBtn').is_visible() else page.locator('#fileMenuBtn')
+    menu_button.click()
     with page.expect_download(timeout=10000) as download:
         page.locator('[data-mobile-file="saveProject"]').click()
     return json.loads(Path(download.value.path()).read_text(encoding='utf-8'))
@@ -66,6 +69,14 @@ for index, (height, color) in enumerate(((420, '#f7fafc'), (560, '#eff6ff'), (36
         draw.line((90, y, 910, y), fill='#94a3b8', width=2)
     draw.text((80, 52), f'WATERMARK MULTI IMAGE {index + 1}', fill='#0f172a')
     image.save(SAMPLES[index])
+
+mobile_large = Image.new('RGB', (2400, 3200), '#e2e8f0')
+mobile_draw = ImageDraw.Draw(mobile_large)
+mobile_draw.rectangle((120, 120, 2280, 3080), fill='#f8fafc', outline='#475569', width=10)
+for y in range(260, 3000, 120):
+    mobile_draw.line((220, y, 2180, y), fill='#94a3b8', width=5)
+mobile_draw.text((260, 180), 'HIGH RESOLUTION WATERMARK VISIBILITY', fill='#0f172a')
+mobile_large.save(MOBILE_LARGE_SAMPLE, quality=88)
 
 with sync_playwright() as playwright:
     browser = launch_chromium(playwright, ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'])
@@ -83,6 +94,22 @@ with sync_playwright() as playwright:
     check(len(project['images']) == 3, 'watermark regression must run on a multi-image composition')
     check(len([item for item in project['annotations'] if item.get('type') == 'watermark']) == 1,
           'choosing watermark must immediately create one canvas-level watermark')
+    first_desktop_watermark = next(item for item in project['annotations'] if item.get('type') == 'watermark')
+    desktop_canvas = page.locator('#editorCanvas').bounding_box()
+    check(desktop_canvas is not None, 'desktop editor canvas is missing')
+    page.mouse.click(desktop_canvas['x'] + desktop_canvas['width'] * .68,
+                     desktop_canvas['y'] + desktop_canvas['height'] * .34)
+    moved_desktop_project = read_project(page)
+    moved_desktop_watermark = next(item for item in moved_desktop_project['annotations'] if item.get('type') == 'watermark')
+    check((moved_desktop_watermark.get('x'), moved_desktop_watermark.get('y')) !=
+          (first_desktop_watermark.get('x'), first_desktop_watermark.get('y')),
+          'desktop single watermark did not move to the clicked canvas position')
+    page.locator('#undoBtn').click()
+    restored_desktop_project = read_project(page)
+    restored_desktop_watermark = next(item for item in restored_desktop_project['annotations'] if item.get('type') == 'watermark')
+    check((restored_desktop_watermark.get('x'), restored_desktop_watermark.get('y')) ==
+          (first_desktop_watermark.get('x'), first_desktop_watermark.get('y')),
+          'watermark placement was not restored by one undo step')
 
     check(page.locator('[data-ann="layoutMode"]').count() == 3,
           'selected watermark must expose single, grid and random layouts')
@@ -157,12 +184,37 @@ with sync_playwright() as playwright:
                                          has_touch=True, is_mobile=True)
     mobile = mobile_context.new_page()
     mobile.set_content(HTML, wait_until='load')
-    mobile.locator('#fileInput').set_input_files([str(path) for path in SAMPLES])
+    mobile.locator('#fileInput').set_input_files(str(MOBILE_LARGE_SAMPLE))
     mobile.wait_for_function("document.querySelector('#dropHint').style.display === 'none'", timeout=10000)
     mobile.locator('[data-mobile-section="annotate"]').click()
     watermark_button = mobile.locator('#mobileAnnotationTools [data-tool-group="watermark"]')
     watermark_button.click()
+    mobile.wait_for_timeout(120)
+    mobile_project = read_project(mobile)
+    mobile_watermarks = [item for item in mobile_project['annotations'] if item.get('type') == 'watermark']
+    check(len(mobile_watermarks) == 1, 'first mobile watermark tap must add one watermark')
+    first_watermark = mobile_watermarks[0]
+    check(first_watermark.get('fontSize', 0) >= 100,
+          f'high-resolution mobile watermark is too small to see: {first_watermark.get("fontSize")}')
+    check(first_watermark.get('sizeMin', 0) >= 70 and first_watermark.get('sizeMax', 0) >= 100,
+          'repeated watermark defaults were not scaled for the visible preview')
+    canvas_box = mobile.locator('#editorCanvas').bounding_box()
+    check(canvas_box is not None, 'mobile editor canvas is missing')
+    mobile.mouse.click(canvas_box['x'] + canvas_box['width'] * .72,
+                       canvas_box['y'] + canvas_box['height'] * .38)
+    mobile.wait_for_timeout(120)
+    moved_project = read_project(mobile)
+    moved_watermarks = [item for item in moved_project['annotations'] if item.get('type') == 'watermark']
+    check(len(moved_watermarks) == 1, 'placing a watermark must preserve the single canvas-level object')
+    moved_watermark = moved_watermarks[0]
+    check((moved_watermark.get('x'), moved_watermark.get('y')) !=
+          (first_watermark.get('x'), first_watermark.get('y')),
+          'clicking the canvas in single-watermark mode did not place the watermark')
+    mobile.screenshot(path=str(MOBILE_VISIBLE), full_page=True)
     watermark_button.click()
+    size_control = mobile.locator('input[data-ann="fontSize"]')
+    check(size_control.count() == 1 and int(size_control.get_attribute('max')) >= first_watermark.get('fontSize', 0),
+          'watermark size control cannot represent the adaptive visible size')
     mobile.locator('[data-ann="layoutMode"][data-value="random"]').click()
     popover = mobile.locator('#toolPopover')
     box = popover.bounding_box()

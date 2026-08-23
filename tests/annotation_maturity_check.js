@@ -12,7 +12,7 @@ function blockBetween(startToken, endToken) {
 }
 
 const required = [
-  "const APP_VERSION = 'v2.0.16'",
+  "const APP_VERSION = 'v2.0.17'",
   'snapVectorToAngle',
   'constrainBoxFromStart',
   'applyShiftPenConstraint',

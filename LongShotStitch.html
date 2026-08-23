@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.16 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.0.17 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -324,7 +324,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.16</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.0.17</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -705,7 +705,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.0.16';
+  const APP_VERSION = 'v2.0.17';
   const TOOL_DRAG_THRESHOLD = 6;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
@@ -3502,6 +3502,28 @@
     return state.annotations.findIndex(a => a && a.type === 'watermark');
   }
 
+  function visibleWatermarkFontSize(value=34){
+    const targetScreenSize = isMobileLayout() ? 26 : 28;
+    const adaptive = targetScreenSize / Math.max(.03,state.zoom || 1);
+    return clamp(Math.round(Math.max(+value || 34,adaptive)),8,240);
+  }
+
+  function singleWatermarkPosition(a, center, layout=computeLayout(true)){
+    const measured = measureTextAnnotation(a);
+    return {
+      x:Math.round(clamp(center.x-measured.contentWidth/2,0,Math.max(0,layout.fullWidth-measured.contentWidth))),
+      y:Math.round(clamp(center.y-measured.contentHeight/2,0,Math.max(0,layout.fullHeight-measured.contentHeight)))
+    };
+  }
+
+  function placeSingleWatermark(a, center, layout=computeLayout(true)){
+    const next = singleWatermarkPosition(a,center,layout);
+    const changed = Math.round(a.x||0) !== next.x || Math.round(a.y||0) !== next.y;
+    a.x = next.x;
+    a.y = next.y;
+    return changed;
+  }
+
   function selectOrCreateWatermark(openProperties){
     let index = findExistingWatermarkIndex();
     if(index < 0 && state.images.length){
@@ -3513,11 +3535,13 @@
         y:clamp(visible.y + visible.h / 2, 0, layout.fullHeight)
       };
       const watermark = makeAnnotation('watermark', center);
-      const measured = measureTextAnnotation(watermark);
-      watermark.x = Math.round(clamp(center.x - measured.contentWidth / 2, 0, Math.max(0, layout.fullWidth - measured.contentWidth)));
-      watermark.y = Math.round(clamp(center.y - measured.contentHeight / 2, 0, Math.max(0, layout.fullHeight - measured.contentHeight)));
+      watermark.fontSize = visibleWatermarkFontSize(watermark.fontSize);
+      watermark.sizeMin = clamp(Math.round(Math.max(watermark.sizeMin||24,watermark.fontSize*.72)),8,240);
+      watermark.sizeMax = clamp(Math.round(Math.max(watermark.sizeMax||48,watermark.fontSize)),watermark.sizeMin,240);
+      placeSingleWatermark(watermark,center,layout);
       state.annotations.push(watermark);
       index = state.annotations.length - 1;
+      rememberWatermarkSettings(watermark);
     }
     if(index >= 0) setSelectedAnnotation(index, openProperties);
     else state.selected = null;
@@ -4080,7 +4104,7 @@
       return compactPanel(
         propertySection('type','水印文字',textInput('watermarkText',s.watermarkText||'水印',false,'水印'))+
         propertySection('stamp','布局方式',watermarkLayoutButtons(s,false))+
-        propertySection('sliders-horizontal','字号与透明度',`${sizeButtons('watermarkSize',s.watermarkSize||34,8,180)}${opacityControl('watermarkOpacity',s.watermarkOpacity||.22)}`)+
+        propertySection('sliders-horizontal','字号与透明度',`${sizeButtons('watermarkSize',s.watermarkSize||34,8,240)}${opacityControl('watermarkOpacity',s.watermarkOpacity||.22)}`)+
         propertySection('palette','水印颜色',colorPalette('watermarkColor',s.watermarkColor||'#111827'))+
         advanced
       );
@@ -4150,7 +4174,7 @@
       const mode = watermarkLayoutMode(a,false);
       html += propertySection('type','水印文字',textInput('text',a.text||'',true,'文字'));
       html += propertySection('stamp','布局方式',watermarkLayoutButtons(a,true));
-      html += propertySection('sliders-horizontal','字号与透明度',`${sizeButtons('fontSize',a.fontSize||34,8,180,true)}${opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true)}`);
+      html += propertySection('sliders-horizontal','字号与透明度',`${sizeButtons('fontSize',a.fontSize||34,8,240,true)}${opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true)}`);
       if(mode !== 'single'){
         html += propertySection('scan','作用区域',watermarkAreaButtons(a,true));
         html += propertySection('grid-3x3','水印数量',repeatControl('repeatCount',a.repeatCount||9,true));
@@ -5912,7 +5936,22 @@ if(a.type === 'cutout'){
     if(type === 'text' && inlineTextIndex >= 0) closeInlineTextEditor(true);
     if(type === 'watermark'){
       const existing = findExistingWatermarkIndex();
-      if(existing >= 0) return selectAnnotationForEdit(existing);
+      if(existing >= 0){
+        const watermark = state.annotations[existing];
+        if(watermarkLayoutMode(watermark,false) === 'single'){
+          const bounds = annotationBounds(watermark);
+          const inside = pt.x>=bounds.x && pt.x<=bounds.x+bounds.w && pt.y>=bounds.y && pt.y<=bounds.y+bounds.h;
+          if(!inside){
+            const next = singleWatermarkPosition(watermark,pt);
+            if(Math.round(watermark.x||0) !== next.x || Math.round(watermark.y||0) !== next.y){
+              pushHistory();
+              watermark.x = next.x;
+              watermark.y = next.y;
+            }
+          }
+        }
+        return selectAnnotationForEdit(existing);
+      }
     }
     const pointTool = ['text','watermark','badge'].includes(type);
     const historySnapshot = pointTool ? null : snapshot(true);

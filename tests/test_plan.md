@@ -1,4 +1,15 @@
-# LongShotStitch v2.0.16 Test Plan
+# LongShotStitch v2.0.17 Test Plan
+
+## v2.0.17 水印创建与放置回归
+
+- 在手机端导入 `2400×3200` 高分辨率图片，第一次点击水印必须立即创建且屏幕字号清晰可见。
+- 自适应字号、随机最小字号和最大字号均须写入工程；属性控件的最大值不得小于当前字号。
+- 单水印模式点击画布空白位置，应把现有水印中心放到点击位置，不得静默无响应或创建第二个水印。
+- 点击水印自身只选中对象，不应产生位置跳变；一次撤销必须恢复重新放置前的位置。
+- 铺满和随机模式继续使用唯一的画布级水印对象，区域、数量、角度、随机字号和种子均须生效。
+- 手机端第一次点击显示水印效果，第二次点击打开属性；属性面板不得越出 `390×844` 视口。
+- PNG 导出必须包含与预览一致的水印，同一随机种子的重复导出字节一致。
+- 自动检查：`python tests/browser_watermark_layout_check.py`、`node tests/watermark_layout_check.js`、`python tests/browser_mobile_annotation_check.py`、`python tests/browser_combination_workflows_check.py`。
 
 ## v2.0.16 紧凑线宽菜单回归
 
