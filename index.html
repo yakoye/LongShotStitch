@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.0.18 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.1.0 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -326,7 +326,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.0.18</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.1.0</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -707,8 +707,12 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.0.18';
+  const APP_VERSION = 'v2.1.0';
   const TOOL_DRAG_THRESHOLD = 6;
+  const OVERLAP_COLUMNS = 32;
+  const OVERLAP_MIN = 24;
+  const OVERLAP_MAX = 6000;
+  const MAX_EXPORT_PIXELS = 268_000_000;
   const MAX_SELECTION_PIXELS = 16_000_000;
   const PROXY_LIMITS = {
     fileBytes: 8 * 1024 * 1024,
@@ -839,6 +843,9 @@
   const previewImageStore = new Map();
   const patchDataStore = new Map();
   let imageImportChain = Promise.resolve();
+  let pasteChain = Promise.resolve();
+  let anchorBaseline = null;
+  const imageLineage = new Map();
 
   function toast(msg){
     toastEl.textContent = msg;
@@ -857,6 +864,7 @@
   }
 
   function snapshot(forHistory=false){
+    syncAnnotationAnchors();
     const snapshotImages = state.images.map(im => {
       if(im.id && im.dataUrl) imageDataStore.set(im.id, im.dataUrl);
       const record = {
@@ -945,7 +953,7 @@
     if(!transaction?.active) return false;
     transaction.active = false;
     if(snapshot(true) === transaction.before) return false;
-    await restoreFromSnapshot(transaction.before, {preserveViewport:true});
+    await restoreFromSnapshot(transaction.before, {preserveViewport:true, keepTools:true});
     return true;
   }
 
@@ -956,32 +964,60 @@
     ['#redoBtn','#mobileRedoBtn'].forEach(selector => { const button=$(selector); if(button) button.disabled=redoDisabled; });
   }
 
-  async function restoreFromSnapshot(str, options={}){
-    const viewport = {zoom:state.zoom, pan:{...state.pan}};
+  // Reads and decodes everything first, so a broken project never touches the current work.
+  async function readSnapshot(str){
     const data = JSON.parse(str);
-    patchImageCache.clear();
-    state.orientation = data.orientation || 'vertical';
+    if(!data || typeof data !== 'object' || !Array.isArray(data.images)) throw new Error('not a LongShotStitch project');
+    if(data.annotations != null && !Array.isArray(data.annotations)) throw new Error('invalid annotations');
+    const images = [];
+    for(const raw of data.images){
+      const dataUrl = raw?.dataUrl || imageDataStore.get(raw?.id);
+      if(!raw?.id || typeof dataUrl !== 'string' || !/^data:image\//i.test(dataUrl)) throw new Error(`missing image data: ${raw?.id || 'unknown'}`);
+      const stored = imageElementStore.get(raw.id);
+      const img = stored?.dataUrl === dataUrl ? stored.img : await loadImage(dataUrl);
+      images.push({raw,dataUrl,img});
+    }
+    const annotations = (data.annotations || []).filter(raw => raw && typeof raw === 'object').map(raw => {
+      const a = {...raw};
+      if(a.type === 'patch'){
+        const ref = a.dataRef || a.id;
+        const dataUrl = a.dataUrl || patchDataStore.get(ref);
+        if(dataUrl){ a.dataUrl = dataUrl; a.dataRef = ref; }
+      }
+      if(Array.isArray(a.erasures) && a.erasures.length && !a.eraseFrame) a.eraseFrame = annotationEraseFrame(a);
+      return a;
+    });
+    await Promise.all(annotations.filter(a => a.type === 'patch').map(ensurePatchImage));
+    return {data, images, annotations};
+  }
+
+  async function restoreFromSnapshot(str, options={}){
+    const {data, images, annotations} = await readSnapshot(str);
+    const viewport = {zoom:state.zoom, pan:{...state.pan}};
+    const keepTools = !!options.keepTools;
+    state.orientation = data.orientation === 'horizontal' ? 'horizontal' : 'vertical';
     state.mode = data.mode || 'seam';
     state.selected = data.selected || null;
     state.autoStitchEnabled = !!data.autoStitchEnabled;
     state.canvasCrop = data.canvasCrop || {top:0,right:0,bottom:0,left:0};
     state.canvasPadding = data.canvasPadding || {top:0,right:0,bottom:0,left:0};
-    state.canvasBackground = data.canvasBackground || '#ffffff';
+    state.canvasBackground = safeColor(data.canvasBackground, '#ffffff');
     state.canvasExpandLockRatio = !!data.canvasExpandLockRatio;
     state.canvasExpandAnchor = data.canvasExpandAnchor || 'center';
     state.seams = data.seams || [];
-    state.annotations = (data.annotations || []).map(raw => {
-      const a = {...raw};
-      if(a.type === 'patch'){
-        const ref = a.dataRef || a.id;
-        const dataUrl = a.dataUrl || patchDataStore.get(ref);
-        if(dataUrl){ a.dataUrl = dataUrl; a.dataRef = ref; patchDataStore.set(ref,dataUrl); }
-      }
-      return a;
-    });
+    annotations.forEach(a => { if(a.type === 'patch' && a.dataUrl) patchDataStore.set(a.dataRef,a.dataUrl); });
+    state.annotations = annotations;
     state.selectionDraft = data.selectionDraft || null;
-    state.toolSettings = {...state.toolSettings, ...(data.toolSettings || {})};
-    state.toolArmed = data.toolArmed || null;
+    if(keepTools){
+      // Undo and redo change the picture, not the tool in the user's hand.
+      if(data.toolSettings?.badgeNumber) state.toolSettings.badgeNumber = data.toolSettings.badgeNumber;
+      applyActiveTool();
+      if(state.selected?.type === 'annotation' && !['select','watermark'].includes(state.toolArmed)) state.selected = null;
+      if(state.toolArmed !== 'marquee') state.selectionDraft = null;
+    } else {
+      state.toolSettings = {...state.toolSettings, ...(data.toolSettings || {})};
+      state.toolArmed = data.toolArmed || null;
+    }
     state.splitDraft = data.splitDraft || null;
     state.splitDraftManual = !!data.splitDraftManual;
     state.subtitleRegion = data.subtitleRegion || {heightRatio:0.22,yRatio:0.76};
@@ -992,26 +1028,23 @@
     state.customCropRatio = data.customCropRatio || '1:3';
     state.extractRegions = (data.extractRegions || []).map(region => ({...region}));
     state.extractLockWidth = data.extractLockWidth !== false;
-    state.exportFormat = data.exportFormat || state.exportFormat || 'png';
-    state.exportQuality = clamp(Number(data.exportQuality || state.exportQuality || 0.92), 0.5, 1);
-    state.exportQualityAuto = data.exportQualityAuto !== undefined ? !!data.exportQualityAuto : true;
-    state.exportResizeEnabled = !!data.exportResizeEnabled;
-    state.exportResizeWidth = Math.max(0, Math.round(data.exportResizeWidth || 0));
-    state.exportResizeHeight = Math.max(0, Math.round(data.exportResizeHeight || 0));
-    state.exportResizeLockRatio = data.exportResizeLockRatio !== undefined ? !!data.exportResizeLockRatio : true;
-    state.exportResizeFit = data.exportResizeFit || 'contain';
-    state.exportPhotoMmWidth = Number(data.exportPhotoMmWidth || 25);
-    state.exportPhotoMmHeight = Number(data.exportPhotoMmHeight || 35);
-    state.exportPhotoDpi = Math.max(72, Math.round(data.exportPhotoDpi || 300));
+    if(!keepTools){
+      state.exportFormat = data.exportFormat || state.exportFormat || 'png';
+      state.exportQuality = clamp(Number(data.exportQuality || state.exportQuality || 0.92), 0.5, 1);
+      state.exportQualityAuto = data.exportQualityAuto !== undefined ? !!data.exportQualityAuto : true;
+      state.exportResizeEnabled = !!data.exportResizeEnabled;
+      state.exportResizeWidth = Math.max(0, Math.round(data.exportResizeWidth || 0));
+      state.exportResizeHeight = Math.max(0, Math.round(data.exportResizeHeight || 0));
+      state.exportResizeLockRatio = data.exportResizeLockRatio !== undefined ? !!data.exportResizeLockRatio : true;
+      state.exportResizeFit = data.exportResizeFit || 'contain';
+      state.exportPhotoMmWidth = Number(data.exportPhotoMmWidth || 25);
+      state.exportPhotoMmHeight = Number(data.exportPhotoMmHeight || 35);
+      state.exportPhotoDpi = Math.max(72, Math.round(data.exportPhotoDpi || 300));
+    }
     state.mobileSection = data.mobileSection || sectionForMode(state.mode);
     state.activeHandle = null;
-    const imgs = [];
-    for(const raw of data.images || []){
-      const dataUrl = raw.dataUrl || imageDataStore.get(raw.id);
-      if(!dataUrl) throw new Error(`missing image data: ${raw.id || 'unknown'}`);
+    state.images = images.map(({raw,dataUrl,img}) => {
       imageDataStore.set(raw.id,dataUrl);
-      const stored = imageElementStore.get(raw.id);
-      const img = stored?.dataUrl === dataUrl ? stored.img : await loadImage(dataUrl);
       const record = makeImageRecord({
         id: raw.id,
         sourceToken: raw.sourceToken,
@@ -1024,12 +1057,11 @@
         importOrder: raw.importOrder || 0,
         importSequence: raw.importSequence || 0
       });
-      imgs.push(record);
       if(record.useProxy) schedulePreviewProxy(record);
-    }
-    state.images = imgs;
-    await ensurePatchImagesReady();
+      return record;
+    });
     syncSeams(false);
+    syncAnnotationAnchors(true);
     updateModeButtons();
     updateToolbarButtons();
     renderProps();
@@ -1048,7 +1080,7 @@
     const current = snapshot(true);
     const last = history.pop();
     try{
-      await restoreFromSnapshot(last, {preserveViewport:true});
+      await restoreFromSnapshot(last, {preserveViewport:true, keepTools:true});
       future.push(current);
     }catch(error){
       history.push(last);
@@ -1065,7 +1097,7 @@
     const current = snapshot(true);
     const next = future.pop();
     try{
-      await restoreFromSnapshot(next, {preserveViewport:true});
+      await restoreFromSnapshot(next, {preserveViewport:true, keepTools:true});
       history.push(current);
     }catch(error){
       future.push(next);
@@ -1343,8 +1375,12 @@
     return makeImageRecord({name:file.name || 'clipboard.png', dataUrl, fileSize:file.size || 0, img, ...importMeta});
   }
 
+  function isImageFile(file){
+    return !!file && (/^image\//i.test(file.type || '') || (!file.type && /\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(file.name || '')));
+  }
+
   async function addFiles(files){
-    const list = Array.from(files).filter(f => f.type.startsWith('image/'));
+    const list = Array.from(files).filter(isImageFile);
     if(!list.length){ toast('没有找到图片文件'); return; }
     const queued = imageImportChain.then(()=>addFileListInSelectionOrder(list));
     imageImportChain = queued.catch(()=>{});
@@ -1353,7 +1389,6 @@
 
   async function addFileListInSelectionOrder(list){
     if(state.mode === 'canvasCrop' && hasCanvasCrop()) await commitCanvasCrop();
-    pushHistory();
     const importBatchId = uid('import');
     const firstImportSequence = state.images.reduce((max,image,index)=>Math.max(max,+image.importSequence||index+1),0)+1;
     const importViewportRevision = viewportInteractionRevision;
@@ -1368,6 +1403,7 @@
       while(committed < records.length && records[committed] !== undefined){
         const record = records[committed++];
         if(record?.failed){ failedCount++; continue; }
+        if(!addedCount) pushHistory();
         state.images.push(record);
         addedCount++;
         if(record.useProxy) schedulePreviewProxy(record);
@@ -1399,12 +1435,14 @@
     const concurrency = Math.min(list.length, isMobileLayout() ? IMPORT_PIPELINE.mobileConcurrency : IMPORT_PIPELINE.desktopConcurrency);
     await Promise.all(Array.from({length:concurrency}, () => worker()));
     commitReady();
+    if(!addedCount){
+      toast(`图片导入失败：${failedCount} 张无法识别，当前内容没有改变`);
+      return;
+    }
     state.exportQualityAuto = true;
     syncSeams(false);
     if(state.autoStitchEnabled && state.images.length > 1){
-      state.orientation = inferAutoOrientation(state.images);
-      syncSeams(true);
-      autoAllSeams();
+      runAutoStitch(false);
     }
     if(viewportInteractionRevision === importViewportRevision) fitToView(false);
     else clampPanToLayout(computeLayout(true));
@@ -1420,15 +1458,21 @@
   async function pasteExternalImageAsAnnotation(files){
     const list = Array.from(files || []).filter(file=>file?.type?.startsWith('image/'));
     if(!list.length) return false;
+    const loaded = [];
+    for(const file of list){
+      try{
+        const dataUrl = await fileToDataUrl(file);
+        loaded.push({file, dataUrl, img:await loadImage(dataUrl)});
+      }catch(error){ console.warn('Pasted image could not be decoded', error); }
+    }
+    if(!loaded.length){ toast('粘贴失败：图片无法识别'); return false; }
     pushHistory();
     const rect = stageWrap.getBoundingClientRect();
     const center = screenToWorld(rect.width/2, rect.height/2);
     const layout = computeLayout(true);
     let lastIndex = -1;
-    for(let i=0;i<list.length;i++){
-      const file = list[i];
-      const dataUrl = await fileToDataUrl(file);
-      const img = await loadImage(dataUrl);
+    for(let i=0;i<loaded.length;i++){
+      const {file, dataUrl, img} = loaded[i];
       const maxW = Math.max(120, layout.fullWidth * .72);
       const maxH = Math.max(120, layout.fullHeight * .72);
       const scale = Math.min(1, maxW/Math.max(1,img.naturalWidth), maxH/Math.max(1,img.naturalHeight));
@@ -1445,7 +1489,7 @@
       void ensurePatchImage(patch);
     }
     switchToTransformTool(lastIndex);
-    toast(`已粘贴 ${list.length} 个可编辑对象`);
+    toast(`已粘贴 ${loaded.length} 个可编辑对象${loaded.length < list.length ? `，${list.length-loaded.length} 个失败` : ''}`);
     return true;
   }
 
@@ -1535,16 +1579,14 @@
       const formats = new Set();
       const seenSources = new Set();
       for(const item of items){
-        for(const type of item.types){
-          formats.add(type);
-          if(type.startsWith('image/')){
-            const blob = await item.getType(type);
-            files.push(await clipboardBlobToFile(blob,type,files.length));
-          }
-        }
+        item.types.forEach(type => formats.add(type));
+        // One copied picture may be offered in several formats; take the best one only.
+        const imageTypes = item.types.filter(type => type.startsWith('image/'));
+        const type = imageTypes.includes('image/png') ? 'image/png' : imageTypes[0];
+        if(type) files.push(await clipboardBlobToFile(await item.getType(type),type,files.length));
         if(!files.length) files.push(...await extractClipboardFallbackImages(item,seenSources));
       }
-      if(files.length) await routePastedImages(files);
+      if(files.length) await queuePaste(()=>pasteFilesOrOwnCopy(files));
       else {
         const exposed = [...formats].slice(0,3).join(', ') || '无可读格式';
         console.info('Clipboard contains no web-readable image', {formats:[...formats]});
@@ -1569,10 +1611,26 @@
     return widthDrift <= heightDrift ? 'vertical' : 'horizontal';
   }
 
-  function autoAllSeams(){
+  function runAutoStitch(force){
+    const orientation = inferAutoOrientation(state.images);
+    if(orientation !== state.orientation){
+      state.orientation = orientation;
+      state.seams.forEach(s => { s.beforeCrop=0; s.afterCrop=0; s.autoTried=false; });
+    }
+    syncSeams(true);
+    autoAllSeams(force);
+  }
+
+  function autoAllSeams(force=false){
     for(let i=0;i<state.seams.length;i++){
+      const seam = state.seams[i];
+      if(seam.autoTried && !force) continue;
+      const adjustedByHand = (seam.beforeCrop || seam.afterCrop) && !(seam.beforeCrop === 0 && seam.afterCrop === seam.autoCrop);
+      if(adjustedByHand) continue;
+      seam.autoTried = true;
       const best = findOverlap(i);
-      if(best) state.seams[i].afterCrop = best.overlap;
+      seam.afterCrop = best ? best.overlap : 0;
+      seam.autoCrop = seam.afterCrop;
     }
   }
 
@@ -1712,7 +1770,156 @@
     return { width: fullWidth - crop.left - crop.right, height: fullHeight - crop.top - crop.bottom, fullWidth, fullHeight, crop, items, seams: seamViews, dividers: divViews, imageBounds };
   }
 
+  // ---- Annotations belong to the picture they were drawn on -------------------------------
+  // Coordinates stay in layout space. Whenever a picture moves or is rescaled in the layout,
+  // the annotations on it are carried along by exactly the same transform.
+  function layoutAnchorTable(){
+    const layout = computeLayout(true);
+    const table = new Map();
+    for(const item of layout.items) table.set(item.img.id,{x:item.dx,y:item.dy,w:item.dw,h:item.dh,k:item.scale,sx:item.sx,sy:item.sy,sw:item.sw,sh:item.sh});
+    const key = `${state.orientation}|${layout.fullWidth}|${layout.fullHeight}|${layout.items.map(i=>`${i.img.id}:${i.dx},${i.dy},${i.scale},${i.sx},${i.sy},${i.sw},${i.sh}`).join('|')}`;
+    return {table, key, w:layout.fullWidth, h:layout.fullHeight};
+  }
+
+  function syncAnnotationAnchors(reset=false){
+    const next = layoutAnchorTable();
+    const previous = anchorBaseline;
+    anchorBaseline = next;
+    if(reset || !previous || previous.key === next.key || !previous.table.size || !next.table.size || !state.annotations.length) return;
+    state.annotations = state.annotations.flatMap(a => a ? reanchorAnnotation(a,previous,next) : []);
+  }
+
+  function anchorGeometryKey(a){
+    const last = Array.isArray(a.points) && a.points.length ? a.points[a.points.length-1] : null;
+    return [a.x,a.y,a.w,a.h,a.fontSize,a.rotation,last?.x,last?.y].map(value=>Number.isFinite(+value) ? Math.round(+value*100)/100 : '').join(',');
+  }
+
+  function anchorPoint(a){
+    if(a.type === 'arrow') return {x:(a.x||0)+(a.w||0), y:(a.y||0)+(a.h||0)};
+    const b = annotationBounds(a);
+    return {x:b.x+b.w/2, y:b.y+b.h/2};
+  }
+
+  function anchorHostAt(table, point){
+    let best = null, bestDistance = Infinity;
+    for(const [id,r] of table){
+      const distance = Math.hypot(Math.max(r.x-point.x,0,point.x-r.x-r.w),Math.max(r.y-point.y,0,point.y-r.y-r.h));
+      if(distance < bestDistance){ best = id; bestDistance = distance; }
+    }
+    return best;
+  }
+
+  function anchorTransform(from, to){
+    const k = to.k/from.k;
+    return {k, x:to.x-to.sx*to.k-k*(from.x-from.sx*from.k), y:to.y-to.sy*to.k-k*(from.y-from.sy*from.k)};
+  }
+
+  // Where did picture `id` go? Handles pictures that were split in two.
+  function anchorTarget(id, point, previous, next){
+    if(next.table.has(id)) return id;
+    const from = previous.table.get(id);
+    if(!from) return null;
+    const source = {x:from.sx+(point.x-from.x)/from.k, y:from.sy+(point.y-from.y)/from.k};
+    let best = null, bestDistance = Infinity;
+    for(const [candidate,r] of next.table){
+      if(imageLineage.get(candidate) !== id) continue;
+      const distance = Math.hypot(Math.max(r.sx-source.x,0,source.x-r.sx-r.sw),Math.max(r.sy-source.y,0,source.y-r.sy-r.sh));
+      if(distance < bestDistance){ best = candidate; bestDistance = distance; }
+    }
+    return best;
+  }
+
+  function transformAnnotation(a, t){
+    a.x = (a.x||0)*t.k+t.x;
+    a.y = (a.y||0)*t.k+t.y;
+    if(t.k !== 1){
+      for(const key of ['w','h','lineWidth','fontSize','gridSize','blurRadius','sizeMin','sizeMax']) if(Number.isFinite(a[key])) a[key] *= t.k;
+      if(Array.isArray(a.points)) a.points = a.points.map(point=>({...point,x:point.x*t.k,y:point.y*t.k}));
+    }
+    return a;
+  }
+
+  function reanchorSourceSelection(a, previous, next){
+    const s = a.sourceSelection;
+    if(!s) return;
+    const center = {x:(s.x||0)+(s.w||0)/2, y:(s.y||0)+(s.h||0)/2};
+    const host = anchorHostAt(previous.table,center);
+    const target = anchorTarget(host,center,previous,next);
+    if(!target){ delete a.sourceSelection; return; }
+    const t = anchorTransform(previous.table.get(host),next.table.get(target));
+    a.sourceSelection = {...s, x:(s.x||0)*t.k+t.x, y:(s.y||0)*t.k+t.y, w:(s.w||0)*t.k, h:(s.h||0)*t.k,
+      points:(s.points||[]).map(point=>({...point,x:point.x*t.k+t.x,y:point.y*t.k+t.y}))};
+  }
+
+  function reanchorAnnotation(a, previous, next){
+    if(a.type === 'watermark'){
+      const id = [...previous.table.keys()].find(key=>next.table.has(key));
+      const k = id ? next.table.get(id).k/previous.table.get(id).k : 1;
+      const x = (a.x||0)*next.w/previous.w, y = (a.y||0)*next.h/previous.h;
+      transformAnnotation(a,{k,x:0,y:0});
+      a.x = x; a.y = y;
+      return [a];
+    }
+    const pieces = splitCoverAcrossPictures(a,previous,next);
+    if(pieces) return pieces.flatMap(piece=>reanchorAnnotation(piece,previous,next));
+    const point = anchorPoint(a);
+    const known = a.anchor && a.anchor.g === anchorGeometryKey(a) && previous.table.has(a.anchor.id);
+    let host = known ? a.anchor.id : anchorHostAt(previous.table,point);
+    let target = anchorTarget(host,point,previous,next);
+    if(!target){
+      // Its picture is gone. Keep the object only if it also covers a remaining picture.
+      const b = annotationBounds(a);
+      host = [...previous.table].find(([id,r])=>next.table.has(id) && b.x < r.x+r.w-1 && b.x+b.w > r.x+1 && b.y < r.y+r.h-1 && b.y+b.h > r.y+1)?.[0];
+      if(!host) return [];
+      target = host;
+    }
+    transformAnnotation(a,anchorTransform(previous.table.get(host),next.table.get(target)));
+    reanchorSourceSelection(a,previous,next);
+    a.anchor = {id:target, g:anchorGeometryKey(a)};
+    return [a];
+  }
+
+  // A mosaic that covers parts of two pictures has to keep covering both when they separate.
+  function splitCoverAcrossPictures(a, previous, next){
+    if(!['mosaic','mosaicPen','redact'].includes(a.type) || a.rotation) return null;
+    if(a.anchor && a.anchor.g === anchorGeometryKey(a)) return null;
+    const vertical = previous.key.startsWith('vertical');
+    const b = a.type === 'mosaicPen' ? annotationBounds(a) : annotationTransformBounds(a);
+    const start = vertical ? b.y : b.x, end = vertical ? b.y+b.h : b.x+b.w;
+    const covered = [...previous.table].filter(([,r])=>Math.min(end,vertical?r.y+r.h:r.x+r.w)-Math.max(start,vertical?r.y:r.x) > .5);
+    if(covered.length < 2) return null;
+    const moves = covered.map(([id,r])=>{
+      const target = anchorTarget(id,{x:clamp(b.x+b.w/2,r.x,r.x+r.w),y:clamp(b.y+b.h/2,r.y,r.y+r.h)},previous,next);
+      return target ? anchorTransform(r,next.table.get(target)) : null;
+    });
+    if(moves.every(move=>move && moves[0] && Math.abs(move.k-moves[0].k)<1e-9 && Math.abs(move.x-moves[0].x)<.01 && Math.abs(move.y-moves[0].y)<.01)) return null;
+    const marks = annotationErasures(a);
+    const pieces = [];
+    covered.forEach(([id,r],i)=>{
+      const from = i ? (vertical?r.y:r.x) : start;
+      const to = i < covered.length-1 ? (vertical?r.y+r.h:r.x+r.w) : end;
+      const piece = {...cloneAnnotationForDrag(a), id:i ? uid('ann') : a.id};
+      if(a.type === 'mosaicPen'){
+        const pad = (a.lineWidth||64)/2;
+        const inside = point => { const v = vertical ? (a.y||0)+point.y : (a.x||0)+point.x; return v >= from-pad && v <= to+pad; };
+        const runs = [[]];
+        (a.points||[]).forEach(point=>{ if(inside(point)) runs[runs.length-1].push({...point}); else if(runs[runs.length-1].length) runs.push([]); });
+        runs.filter(run=>run.length).forEach((run,n)=>pieces.push({...piece, id:n ? uid('ann') : piece.id, points:run, anchor:{id}}));
+      } else {
+        Object.assign(piece, vertical ? {x:b.x,y:from,w:b.w,h:to-from} : {x:from,y:b.y,w:to-from,h:b.h});
+        piece.anchor = {id};
+        pieces.push(piece);
+      }
+    });
+    pieces.forEach(piece=>{
+      if(marks.length){ piece.erasures = marks.map(mark=>({...mark})); piece.eraseFrame = annotationEraseFrame(piece); }
+      piece.anchor.g = anchorGeometryKey(piece);
+    });
+    return pieces;
+  }
+
   function requestRender(){
+    syncAnnotationAnchors();
     if(redrawPending) return;
     redrawPending = true;
     requestAnimationFrame(() => { redrawPending = false; render(); });
@@ -4700,7 +4907,7 @@
     return `#${[median(0),median(1),median(2)].map(value=>value.toString(16).padStart(2,'0')).join('')}`;
   }
 
-  function canvasToDataUrlAsync(canvasEl, mime='image/webp', quality=.92){
+  function canvasToDataUrlAsync(canvasEl, mime='image/png', quality=undefined){
     return new Promise(resolve => {
       if(!canvasEl.toBlob){ resolve(canvasEl.toDataURL('image/png')); return; }
       canvasEl.toBlob(async blob => {
@@ -4742,8 +4949,8 @@
       oc.restore();
       const points = (selection.points || []).map(point=>({x:Math.round(point.x-bounds.x), y:Math.round(point.y-bounds.y)}));
       const edgeColor = selectionEdgeColor(out);
-      let dataUrl = await canvasToDataUrlAsync(out,'image/webp',.92);
-      if(!dataUrl.startsWith('data:image/webp') && !dataUrl.startsWith('data:image/png')) dataUrl = out.toDataURL('image/png');
+      const dataUrl = await canvasToDataUrlAsync(out,'image/png');
+      if(!dataUrl.startsWith('data:image/png')) throw new Error('selection could not be encoded');
       return {kind:'bitmap', dataUrl, width:bounds.w, height:bounds.h, sourceX:bounds.x, sourceY:bounds.y, shape:selection.shape || 'rect', points, edgeColor, pasteCount:0};
     }catch(e){
       toast('选区提取失败，请缩小选区后重试');
@@ -4751,18 +4958,103 @@
     }
   }
 
+  // ---- Copy / paste -----------------------------------------------------------------------
+  // A copy goes to two places: an editable object kept here, and a picture on the system
+  // clipboard. On paste the system clipboard decides which one is newer.
+  function bitmapFingerprint(source, width, height, background='#7f7f7f'){
+    const canvasEl = document.createElement('canvas');
+    canvasEl.width = canvasEl.height = 16;
+    const c = canvasEl.getContext('2d', {willReadFrequently:true});
+    // Canvases and images are scaled differently by browsers, so bring both to a canvas first.
+    const full = document.createElement('canvas');
+    full.width = width; full.height = height;
+    const fc = full.getContext('2d');
+    fc.fillStyle = background;
+    fc.fillRect(0,0,width,height);
+    fc.drawImage(source,0,0);
+    c.drawImage(full,0,0,16,16);
+    return {width, height, pixels:c.getImageData(0,0,16,16).data};
+  }
+
+  function sameFingerprint(a, b){
+    if(!a || !b || a.width !== b.width || a.height !== b.height) return false;
+    let total = 0;
+    for(let i=0;i<a.pixels.length;i++) total += Math.abs(a.pixels[i]-b.pixels[i]);
+    return total/a.pixels.length < 3;
+  }
+
+  async function renderClipBitmap(clip){
+    if(clip.kind === 'bitmap'){
+      const img = await loadImage(clip.dataUrl);
+      const canvasEl = document.createElement('canvas');
+      canvasEl.width = clip.width; canvasEl.height = clip.height;
+      canvasEl.getContext('2d').drawImage(img,0,0,clip.width,clip.height);
+      return canvasEl;
+    }
+    const objects = clip.annotations || [clip.annotation];
+    await Promise.all(objects.filter(a=>a.type === 'patch').map(ensurePatchImage));
+    const b = unionBounds(objects.map(annotationBounds));
+    const width = Math.max(1,Math.ceil(b.w)), height = Math.max(1,Math.ceil(b.h));
+    if(width*height > MAX_SELECTION_PIXELS) return null;
+    const canvasEl = document.createElement('canvas');
+    canvasEl.width = width; canvasEl.height = height;
+    const c = canvasEl.getContext('2d');
+    c.translate(-b.x,-b.y);
+    const layout = computeLayout(true);
+    if(objects.some(a=>a.type === 'mosaic' || a.type === 'mosaicPen')) drawComposition(c,layout,true,true,false,false);
+    objects.forEach(a=>drawAnnotationWithErasures(c,a,layout,true));
+    return canvasEl;
+  }
+
+  function publishClipboard(clip){
+    clip.published = false;
+    clip.windowLeft = false;
+    clip.publishing = (async()=>{
+      try{
+        if(!navigator.clipboard?.write || typeof ClipboardItem !== 'function') return;
+        const png = renderClipBitmap(clip).then(async canvasEl => {
+          const blob = canvasEl && await canvasToBlobAsync(canvasEl,'image/png');
+          if(!blob) throw new Error('nothing to publish');
+          // Some systems drop transparency on the clipboard, so accept white and black backgrounds too.
+          clip.fingerprints = ['#7f7f7f','#ffffff','#000000'].map(color=>bitmapFingerprint(canvasEl,canvasEl.width,canvasEl.height,color));
+          return blob;
+        });
+        await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
+        clip.published = true;
+      }catch(error){ console.info('System clipboard was not updated', error?.name || error); }
+    })();
+  }
+
+  async function isOwnClipboardImage(clip, files){
+    if(!clip || files.length !== 1) return false;
+    await clip.publishing;
+    if(!clip.published) return !clip.windowLeft;
+    try{
+      const img = await loadImage(await fileToDataUrl(files[0]));
+      if(img.naturalWidth !== clip.fingerprints?.[0]?.width || img.naturalHeight !== clip.fingerprints[0].height) return false;
+      const incoming = bitmapFingerprint(img,img.naturalWidth,img.naturalHeight);
+      return clip.fingerprints.some(own=>sameFingerprint(own,incoming));
+    }catch(error){ return false; }
+  }
+
+  function setPixelClipboard(clip){
+    state.pixelClipboard = clip;
+    publishClipboard(clip);
+  }
+
   async function copyPixelSelection(){
     if(state.selectionDraft?.ready){
       const captured = await captureSelectionBitmap();
       if(!captured) return false;
-      state.pixelClipboard = captured;
+      setPixelClipboard(captured);
       renderToolDock();
       toast('已复制选区');
       return true;
     }
-    const idx = selectedAnnotationIndex();
-    if(idx < 0 || !state.annotations[idx] || state.annotations[idx].type === 'cutout') return false;
-    state.pixelClipboard = {kind:'annotation', annotation:cloneAnnotationForDrag(state.annotations[idx]), pasteCount:0};
+    const a = selectedAnnotation();
+    if(!a || a.type === 'cutout') return false;
+    if(a.type === 'watermark'){ toast('水印整张图只有一个，不能复制'); return false; }
+    setPixelClipboard({kind:'annotation', annotation:cloneAnnotationForDrag(a), pasteCount:0});
     toast('已复制标注');
     return true;
   }
@@ -4772,7 +5064,7 @@
       const captured = await captureSelectionBitmap();
       if(!captured) return false;
       pushHistory();
-      state.pixelClipboard = captured;
+      setPixelClipboard(captured);
       state.annotations.push({id:uid('ann'), type:'cutout', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, shape:captured.shape || 'rect', points:(captured.points || []).map(point=>({...point})), fillMode:selectionFillMode(), fillColor:selectionFillColor(captured.edgeColor), opacity:1});
       state.selected = null;
       state.selectionDraft = null;
@@ -4780,29 +5072,45 @@
       toast(`已剪切，原位置填充：${selectionFillLabel()}`);
       return true;
     }
-    const idx = selectedAnnotationIndex();
-    if(idx < 0 || !state.annotations[idx] || state.annotations[idx].type === 'cutout') return false;
-    state.pixelClipboard = {kind:'annotation', annotation:cloneAnnotationForDrag(state.annotations[idx]), pasteCount:0};
+    if(!await copyPixelSelection()) return false;
     deleteSelectedAnnotation();
     toast('已剪切标注');
     return true;
   }
 
+  function unionBounds(list){
+    const x = Math.min(...list.map(b=>b.x)), y = Math.min(...list.map(b=>b.y));
+    return {x, y, w:Math.max(...list.map(b=>b.x+b.w))-x, h:Math.max(...list.map(b=>b.y+b.h))-y};
+  }
+
+  // Next to the original while that is on screen, otherwise in the middle of what the user sees.
+  function pasteOffset(bounds, count){
+    const step = 24*count;
+    const layout = computeLayout(true), view = visibleWorldRect();
+    const x1 = Math.max(0,view.x), y1 = Math.max(0,view.y);
+    const x2 = Math.min(layout.fullWidth,view.x+view.w), y2 = Math.min(layout.fullHeight,view.y+view.h);
+    const cx = bounds.x+bounds.w/2+step, cy = bounds.y+bounds.h/2+step;
+    if(x2 <= x1 || y2 <= y1 || (cx > x1 && cx < x2 && cy > y1 && cy < y2)) return {x:step,y:step};
+    return {x:Math.round((x1+x2)/2-bounds.x-bounds.w/2), y:Math.round((y1+y2)/2-bounds.y-bounds.h/2)};
+  }
+
   async function pastePixelClipboard(){
     const clip = state.pixelClipboard;
-    if(!clip) return false;
+    if(!clip || !state.images.length) return false;
     pushHistory();
     clip.pasteCount = Math.max(0, Math.round(clip.pasteCount || 0)) + 1;
-    const offset = 24 * clip.pasteCount;
     let a;
     if(clip.kind === 'annotation'){
       a = detachAnnotationSourceLink(cloneAnnotationForDrag(clip.annotation));
       a.id = uid('ann');
-      a.x = Math.round((a.x || 0) + offset);
-      a.y = Math.round((a.y || 0) + offset);
+      delete a.anchor;
+      const offset = pasteOffset(annotationBounds(a),clip.pasteCount);
+      a.x = Math.round((a.x || 0) + offset.x);
+      a.y = Math.round((a.y || 0) + offset.y);
     } else {
       const id = uid('ann');
-      a = {id, dataRef:id, type:'patch', x:Math.round((clip.sourceX || 0) + offset), y:Math.round((clip.sourceY || 0) + offset), w:clip.width, h:clip.height, dataUrl:clip.dataUrl, opacity:1};
+      const offset = pasteOffset({x:clip.sourceX||0,y:clip.sourceY||0,w:clip.width,h:clip.height},clip.pasteCount);
+      a = {id, dataRef:id, type:'patch', x:Math.round((clip.sourceX || 0) + offset.x), y:Math.round((clip.sourceY || 0) + offset.y), w:clip.width, h:clip.height, dataUrl:clip.dataUrl, opacity:1};
       patchDataStore.set(id,clip.dataUrl);
     }
     state.annotations.push(a);
@@ -4912,7 +5220,6 @@
     if(selectedPatch){
       const linkedIds = new Set([selectedPatch.id, selectedPatch.sourceCutoutId].filter(Boolean));
       state.annotations = state.annotations.filter(a => !linkedIds.has(a.id));
-      patchDataStore.delete(selectedPatch.id);
       patchImageCache.delete(selectedPatch.id);
     }
     state.selectionDraft = null;
@@ -4929,7 +5236,7 @@
       }
       const applied = applyCanvasCropToImages(full, crop);
       if(!applied){
-        await restoreFromSnapshot(rollbackSnapshot);
+        await restoreFromSnapshot(rollbackSnapshot, {preserveViewport:true, keepTools:true});
         history.pop(); updateUndoRedo();
         return false;
       }
@@ -4979,6 +5286,7 @@
     state.annotations = nextAnnotations;
     state.canvasCrop = {top:0,right:0,bottom:0,left:0};
     state.canvasPadding = {top:0,right:0,bottom:0,left:0};
+    syncAnnotationAnchors(true);
     state.splitDraft = null;
     state.cutLines = {imageId:null, rows:state.cutSettings.rows, cols:state.cutSettings.cols, x:[], y:[]};
     state.mode = 'tools';
@@ -4989,7 +5297,7 @@
       toast('已删除整条区域并收缩画布；未跨越删除带的标注保持可编辑，跨带标注转为可编辑图片片段');
       return true;
     }catch(error){
-      await restoreFromSnapshot(rollbackSnapshot);
+      await restoreFromSnapshot(rollbackSnapshot, {preserveViewport:true, keepTools:true});
       history.pop(); updateUndoRedo();
       toast('删除并收缩失败，工程已恢复');
       return false;
@@ -5000,7 +5308,6 @@
     const a = detachAnnotationSourceLink(cloneAnnotationForDrag(annotation));
     a.x = (a.x||0) + dx;
     a.y = (a.y||0) + dy;
-    if(Array.isArray(a.erasures)) a.erasures = a.erasures.map(mark=>({...mark,x:(mark.x||0)+dx,y:(mark.y||0)+dy}));
     return a;
   }
 
@@ -5365,7 +5672,7 @@
 
   function captureMosaicErasures(c, a, matrix, scale){
     const source = c.canvas;
-    return (a.erasures || []).map(mark=>{
+    return annotationErasures(a).map(mark=>{
       const center = canvasDevicePoint(matrix,{x:mark.x||0,y:mark.y||0});
       const radius = Math.max(1,(mark.r||1)*scale);
       const sx = Math.max(0,Math.floor(center.x-radius-2));
@@ -5379,6 +5686,21 @@
       patch.getContext('2d').drawImage(source,sx,sy,patch.width,patch.height,0,0,patch.width,patch.height);
       return {patch,sx,sy,center,radius};
     }).filter(Boolean);
+  }
+
+  // Halve step by step so every source pixel contributes to its cell.
+  function averageIntoCells(source, sx, sy, width, height, target, cellsX, cellsY){
+    let from = source, fx = sx, fy = sy, fw = width, fh = height;
+    while(fw > cellsX*2 || fh > cellsY*2){
+      const step = document.createElement('canvas');
+      step.width = Math.max(cellsX,Math.ceil(fw/2));
+      step.height = Math.max(cellsY,Math.ceil(fh/2));
+      const sc = step.getContext('2d');
+      sc.imageSmoothingEnabled = true;
+      sc.drawImage(from,fx,fy,fw,fh,0,0,step.width,step.height);
+      from = step; fx = 0; fy = 0; fw = step.width; fh = step.height;
+    }
+    target.drawImage(from,fx,fy,fw,fh,0,0,cellsX,cellsY);
   }
 
   function drawPixelatedMosaic(c, a){
@@ -5409,10 +5731,19 @@
       const lc = low.getContext('2d');
       lc.imageSmoothingEnabled = true;
       lc.imageSmoothingQuality = 'high';
+      averageIntoCells(c.canvas,sx,sy,width,height,lc,lowWidth,lowHeight);
+      // Blurring reads transparent pixels from outside the small canvas. Drawing the blurred
+      // copy over the unblurred one keeps every cell opaque, so nothing shines through.
       const blur = Math.max(0,a.blurRadius==null?8:a.blurRadius)*scale/cell;
-      if(blur>.05) lc.filter = `blur(${Math.min(3,Math.max(.35,blur))}px)`;
-      lc.drawImage(c.canvas,sx,sy,width,height,0,0,lowWidth,lowHeight);
-      lc.filter = 'none';
+      if(blur>.05){
+        const sharp = document.createElement('canvas');
+        sharp.width = lowWidth;
+        sharp.height = lowHeight;
+        sharp.getContext('2d').drawImage(low,0,0);
+        lc.filter = `blur(${Math.min(3,Math.max(.35,blur))}px)`;
+        lc.drawImage(sharp,0,0);
+        lc.filter = 'none';
+      }
 
       const erasures = captureMosaicErasures(c,a,matrix,scale);
       c.save();
@@ -5687,8 +6018,29 @@ if(a.type === 'cutout'){
   }
 
   function pointInsideAnnotationErasure(a, x, y){
-    const erasures = Array.isArray(a?.erasures) ? a.erasures : [];
-    return erasures.some(mark => Math.hypot(x-(mark.x||0), y-(mark.y||0)) <= Math.max(1, mark.r||1));
+    return annotationErasures(a).some(mark => Math.hypot(x-(mark.x||0), y-(mark.y||0)) <= Math.max(1, mark.r||1));
+  }
+
+  // Erased spots are stored together with the frame the object had at that moment,
+  // so they move, scale and rotate with the object.
+  function annotationEraseFrame(a){
+    const b = annotationTransformBounds(a);
+    return {x:b.x+b.w/2, y:b.y+b.h/2, w:b.w, h:b.h, r:a.rotation||0};
+  }
+
+  function annotationErasures(a){
+    const marks = Array.isArray(a?.erasures) ? a.erasures : [];
+    const from = a?.eraseFrame;
+    if(!marks.length || !from) return marks;
+    const to = annotationEraseFrame(a);
+    if(from.x === to.x && from.y === to.y && from.w === to.w && from.h === to.h && from.r === to.r) return marks;
+    const scaleX = from.w > 4 ? to.w/from.w : 1, scaleY = from.h > 4 ? to.h/from.h : 1;
+    const radius = Math.sqrt(scaleX*scaleY);
+    return marks.map(mark => {
+      const local = rotatePointAround({x:(mark.x||0)-from.x, y:(mark.y||0)-from.y},{x:0,y:0},-from.r);
+      const moved = rotatePointAround({x:local.x*scaleX, y:local.y*scaleY},{x:0,y:0},to.r);
+      return {x:to.x+moved.x, y:to.y+moved.y, r:Math.max(1,(mark.r||1)*radius)};
+    });
   }
 
   function drawAnnotationWithErasures(c, a, layout, exportMode=false){
@@ -5698,7 +6050,8 @@ if(a.type === 'cutout'){
       return;
     }
     const sourceBounds = annotationBounds(a);
-    const margin = Math.max(4, Math.ceil(Math.max(...a.erasures.map(mark=>mark.r||1))));
+    const erasures = annotationErasures(a);
+    const margin = Math.max(4, Math.ceil(Math.max(...erasures.map(mark=>mark.r||1))));
     const width = Math.max(1, Math.ceil(sourceBounds.w + margin*2));
     const height = Math.max(1, Math.ceil(sourceBounds.h + margin*2));
     if(width * height > MAX_SELECTION_PIXELS){
@@ -5715,7 +6068,7 @@ if(a.type === 'cutout'){
     lc.globalAlpha = 1;
     lc.globalCompositeOperation = 'destination-out';
     lc.fillStyle = '#000';
-    for(const mark of a.erasures){
+    for(const mark of erasures){
       lc.beginPath();
       lc.arc((mark.x||0)-sourceBounds.x+margin, (mark.y||0)-sourceBounds.y+margin, Math.max(1,mark.r||1), 0, Math.PI*2);
       lc.fill();
@@ -6051,12 +6404,24 @@ if(a.type === 'cutout'){
       b.crop.left = sourceSplit;
     }
     state.images.splice(index,1,a,b);
+    imageLineage.set(a.id,original.id);
+    imageLineage.set(b.id,original.id);
+    state.extractRegions = (state.extractRegions || []).flatMap(region => region.imageId === original.id ? splitExtractRegion(region,a,b) : [region]);
     syncSeams(true);
+    syncAnnotationAnchors();
     if(state.seams[index]) state.seams[index].locked = false;
     state.selected = {type:'seam', index};
     state.mode = 'seam';
     updateModeButtons(); renderProps(); requestRender();
     toast('已插入分割线，并把当前图片分成两段');
+  }
+
+  function splitExtractRegion(region, before, after){
+    return [before,after].map((im,i) => {
+      const x1 = Math.max(region.x,im.crop.left), y1 = Math.max(region.y,im.crop.top);
+      const x2 = Math.min(region.x+region.w,im.width-im.crop.right), y2 = Math.min(region.y+region.h,im.height-im.crop.bottom);
+      return x2-x1 >= 1 && y2-y1 >= 1 ? {...region, id:i ? uid('extract') : region.id, imageId:im.id, x:x1, y:y1, w:x2-x1, h:y2-y1} : null;
+    }).filter(Boolean);
   }
 
   function insertSeamAtDraft(){
@@ -6208,7 +6573,8 @@ if(a.type === 'cutout'){
 
   function appendAnnotationErasure(a, pt, radius){
     if(!a || a.type === 'cutout') return false;
-    const marks = Array.isArray(a.erasures) ? a.erasures : (a.erasures = []);
+    const marks = a.erasures = annotationErasures(a);
+    a.eraseFrame = annotationEraseFrame(a);
     const last = marks[marks.length-1];
     if(last && Math.hypot((last.x||0)-pt.x,(last.y||0)-pt.y) < Math.max(1,radius*.28)) return false;
     marks.push({x:Math.round(pt.x), y:Math.round(pt.y), r:Math.max(1,Math.round(radius))});
@@ -7028,16 +7394,7 @@ if(a.type === 'cutout'){
     state.canvasPadding = state.canvasPadding || {top:0,right:0,bottom:0,left:0};
     for(const edge of ['top','right','bottom','left']) state.canvasPadding[edge] = Math.max(0,Math.round((state.canvasPadding[edge]||0)+add[edge]));
     if(add.left || add.top){
-      for(const a of state.annotations){
-        a.x = Math.round((a.x||0)+add.left);
-        a.y = Math.round((a.y||0)+add.top);
-        if(Array.isArray(a.erasures)) a.erasures = a.erasures.map(mark=>({...mark,x:(mark.x||0)+add.left,y:(mark.y||0)+add.top}));
-        if(a.sourceSelection){
-          a.sourceSelection.x = Math.round((a.sourceSelection.x||0)+add.left);
-          a.sourceSelection.y = Math.round((a.sourceSelection.y||0)+add.top);
-          if(Array.isArray(a.sourceSelection.points)) a.sourceSelection.points = a.sourceSelection.points.map(point=>({...point,x:(point.x||0)+add.left,y:(point.y||0)+add.top}));
-        }
-      }
+      syncAnnotationAnchors();
       if(state.splitDraft){
         if(state.orientation === 'vertical') state.splitDraft.pos = Math.round((state.splitDraft.pos||0)+add.top);
         else state.splitDraft.pos = Math.round((state.splitDraft.pos||0)+add.left);
@@ -7202,10 +7559,15 @@ if(a.type === 'cutout'){
       pushHistory();
       const [obj, edge] = inp.dataset.crop.split('.');
       const v = Math.max(0, Math.round(+inp.value || 0));
-      if(obj === 'canvas') state.canvasCrop[edge] = v;
+      if(obj === 'canvas'){
+        const layout = computeLayout(true);
+        state.canvasCrop[edge] = v;
+        limitCropEdge(state.canvasCrop,edge,Math.floor(layout.fullWidth),Math.floor(layout.fullHeight));
+      }
       if(obj === 'image'){
-        const idx = state.selected?.type==='image' ? state.selected.index : 0;
-        state.images[idx].crop[edge] = v;
+        const im = state.images[state.selected?.type==='image' ? state.selected.index : 0];
+        im.crop[edge] = v;
+        limitCropEdge(im.crop,edge,im.width,im.height);
       }
       renderProps(); requestRender();
     }));
@@ -7216,6 +7578,7 @@ if(a.type === 'cutout'){
       const s = state.seams[idx]; if(!s) return;
       const prop = inp.dataset.num.split('.')[1];
       s[prop] = Math.max(0, Math.round(+inp.value || 0));
+      limitSeam(idx,prop);
       renderProps(); requestRender();
     }));
 
@@ -7258,8 +7621,8 @@ if(a.type === 'cutout'){
       await applyCanvasExpansion({left:x.before,right:x.after,top:y.before,bottom:y.after}, $('#canvasExpandBackground')?.value || state.canvasBackground);
     });
     $('#resetImageCrop')?.addEventListener('click', () => { const idx = selectedImageIndex(); pushHistory(); state.images[idx].crop={top:0,right:0,bottom:0,left:0}; renderProps(); requestRender(); });
-    $('#copyCropNext')?.addEventListener('click', () => { const idx=selectedImageIndex(); if(!state.images[idx+1])return; pushHistory(); state.images[idx+1].crop={...state.images[idx].crop}; renderProps(); requestRender(); });
-    $('#applyCropAll')?.addEventListener('click', () => { const idx=selectedImageIndex(); pushHistory(); const c={...state.images[idx].crop}; state.images.forEach(im=>im.crop={...c}); renderProps(); requestRender(); });
+    $('#copyCropNext')?.addEventListener('click', () => { const idx=selectedImageIndex(); if(!state.images[idx+1])return; pushHistory(); state.images[idx+1].crop=limitCrop({...state.images[idx].crop},state.images[idx+1].width,state.images[idx+1].height); renderProps(); requestRender(); });
+    $('#applyCropAll')?.addEventListener('click', () => { const idx=selectedImageIndex(); pushHistory(); const c={...state.images[idx].crop}; state.images.forEach(im=>im.crop=limitCrop({...c},im.width,im.height)); renderProps(); requestRender(); });
     $('#autoWhiteImage')?.addEventListener('click', () => { autoWhiteImage(selectedImageIndex()); });
 
     $('#splitDraftPos')?.addEventListener('change', (e) => { ensureSplitDraft(); state.splitDraftManual = true; state.splitDraft.pos = Math.max(1, Math.round(+e.target.value || 1)); requestRender(); });
@@ -7305,6 +7668,9 @@ if(a.type === 'cutout'){
     }));
   }
 
+  function safeColor(value, fallback){
+    return typeof value === 'string' && /^(#[0-9a-f]{3,8}|transparent|rgba?\([\d\s.,%]+\))$/i.test(value) ? value : fallback;
+  }
   function escapeHtml(s){ return String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
   function selectedImageIndex(){
     if(state.selected?.type === 'image') return clamp(state.selected.index,0,state.images.length-1);
@@ -7375,7 +7741,10 @@ if(a.type === 'cutout'){
     if(i < 0) return;
     pushHistory();
     const removedId = state.images[i]?.id;
+    const annotationCount = state.annotations.length;
     state.images.splice(i,1);
+    syncAnnotationAnchors();
+    if(state.annotations.length < annotationCount) toast(`已删除图片和它上面的 ${annotationCount-state.annotations.length} 个标注，可撤销`);
     releaseImageRenderResources(removedId);
     if(removedId) state.extractRegions = (state.extractRegions || []).filter(region => region.imageId !== removedId);
     clearTileCache();
@@ -7474,9 +7843,7 @@ if(a.type === 'cutout'){
       if(!state.images.length){ toast('请先导入图片'); return; }
       pushHistory();
       state.autoStitchEnabled = true;
-      state.orientation = inferAutoOrientation(state.images);
-      syncSeams(true);
-      autoAllSeams();
+      runAutoStitch(true);
       fitToView(false);
       renderProps(); requestRender();
     }
@@ -7940,6 +8307,7 @@ if(a.type === 'cutout'){
 
   async function renderFinalCompositionCanvas(){
     await ensurePatchImagesReady();
+    syncAnnotationAnchors();
     const layout = computeLayout(false);
     const full = computeLayout(true);
     const out = document.createElement('canvas');
@@ -7947,7 +8315,7 @@ if(a.type === 'cutout'){
     out.height = Math.max(1,Math.round(layout.height));
     const c = out.getContext('2d');
     c.save();
-    c.translate(-state.canvasCrop.left,-state.canvasCrop.top);
+    c.translate(-layout.crop.left,-layout.crop.top);
     drawComposition(c,full,true,true);
     c.restore();
     return out;
@@ -7961,10 +8329,20 @@ if(a.type === 'cutout'){
     return {format:'png', mime:'image/png', ext:'png', label:'PNG'};
   }
 
-  function canvasToSvgBlob(canvasEl){
-    const href = canvasEl.toDataURL('image/png');
+  async function canvasToSvgBlob(canvasEl){
+    const png = await canvasToBlobAsync(canvasEl,'image/png');
+    if(!png) return null;
+    const href = await fileToDataUrl(png);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasEl.width}" height="${canvasEl.height}" viewBox="0 0 ${canvasEl.width} ${canvasEl.height}"><image href="${href}" width="${canvasEl.width}" height="${canvasEl.height}"/></svg>`;
     return new Blob([svg], {type:'image/svg+xml'});
+  }
+
+  // Resolves to null when the browser cannot encode the canvas (usually: too large).
+  function canvasToBlobAsync(canvasEl, mime, quality){
+    return new Promise(resolve => {
+      try{ canvasEl.toBlob(blob => resolve(blob && blob.size ? blob : null), mime, quality); }
+      catch(error){ resolve(null); }
+    });
   }
 
   function downloadBlob(blob, filename, delay=0){
@@ -7989,21 +8367,38 @@ if(a.type === 'cutout'){
     return out;
   }
 
-  function downloadCanvasImage(canvasEl, baseName, delay=0){
+  async function downloadCanvasImage(canvasEl, baseName, delay=0){
     const meta = exportMeta();
     const cleanBase = String(baseName || 'longshot').replace(/\.(png|jpe?g|webp|svg)$/i, '');
-    if(meta.format === 'svg'){
-      downloadBlob(canvasToSvgBlob(canvasEl), `${cleanBase}.${meta.ext}`, delay);
-      return;
+    const quality = ['jpeg','webp'].includes(meta.format) ? clamp(state.exportQuality || 0.92, 0.5, 1) : undefined;
+    const blob = meta.format === 'svg'
+      ? await canvasToSvgBlob(canvasEl)
+      : await canvasToBlobAsync(meta.format === 'jpeg' ? flattenCanvasForJpeg(canvasEl) : canvasEl, meta.mime, quality);
+    if(!blob) return false;
+    const ext = blob.type === 'image/png' && meta.format !== 'png' ? 'png' : meta.ext;
+    downloadBlob(blob, `${cleanBase}.${ext}`, delay);
+    return true;
+  }
+
+  // One picture region at source resolution, with everything that is visible on it.
+  function renderSourceRegion(index, sx, sy, sw, sh, full, background='#ffffff'){
+    const im = state.images[index];
+    const item = full.items.find(value => value.index === index);
+    const out = document.createElement('canvas');
+    out.width = Math.max(1,Math.round(sw));
+    out.height = Math.max(1,Math.round(sh));
+    const c = out.getContext('2d');
+    c.fillStyle = background;
+    c.fillRect(0,0,out.width,out.height);
+    c.drawImage(im.img, sx, sy, out.width, out.height, 0, 0, out.width, out.height);
+    if(item && state.annotations.length){
+      c.save();
+      c.scale(1/item.scale,1/item.scale);
+      c.translate(-(item.dx+(sx-item.sx)*item.scale), -(item.dy+(sy-item.sy)*item.scale));
+      drawAnnotations(c, full, true);
+      c.restore();
     }
-    setTimeout(() => {
-      const a = document.createElement('a');
-      a.download = `${cleanBase}.${meta.ext}`;
-      const q = ['jpeg','webp'].includes(meta.format) ? clamp(state.exportQuality || 0.92, 0.5, 1) : undefined;
-      const outputCanvas = meta.format === 'jpeg' ? flattenCanvasForJpeg(canvasEl) : canvasEl;
-      a.href = outputCanvas.toDataURL(meta.mime, q);
-      a.click();
-    }, delay);
+    return out;
   }
 
   async function exportImage(){
@@ -8019,14 +8414,18 @@ if(a.type === 'cutout'){
       toast('指定输出尺寸超过浏览器限制，请降低像素');
       return;
     }
+    if(Math.max(sourceSize.width*sourceSize.height,targetSize.width*targetSize.height) > MAX_EXPORT_PIXELS){
+      toast('导出失败：图片总像素超过浏览器限制，请先裁剪或分批导出');
+      return;
+    }
     const native = await renderFinalCompositionCanvas();
     const out = resizeCanvasForExport(native);
     if(out.width > maxSide || out.height > maxSide){
       toast('输出尺寸过大，建议降低指定像素或分批导出');
       return;
     }
-    downloadCanvasImage(out, `longshot_${new Date().toISOString().replace(/[:.]/g,'-')}`);
-    toast(`${exportMeta().label} 已导出 · ${out.width}×${out.height}px`);
+    const done = await downloadCanvasImage(out, `longshot_${new Date().toISOString().replace(/[:.]/g,'-')}`);
+    toast(done ? `${exportMeta().label} 已导出 · ${out.width}×${out.height}px` : '导出失败：浏览器无法生成这么大的图片，请裁剪或指定较小尺寸');
   }
 
   async function exportPng(){
@@ -8044,7 +8443,8 @@ if(a.type === 'cutout'){
   }
 
   async function canvasToImageRecord(canvasEl, name){
-    const dataUrl = canvasEl.toDataURL('image/png');
+    const dataUrl = await canvasToDataUrlAsync(canvasEl,'image/png');
+    if(!dataUrl.startsWith('data:image/png')) throw new Error('canvas could not be encoded');
     const img = await loadImage(dataUrl);
     const record = makeImageRecord({name, dataUrl, fileSize: dataUrl.length, img});
     if(record.useProxy) schedulePreviewProxy(record);
@@ -8138,16 +8538,6 @@ if(a.type === 'cutout'){
 
     state.images = nextImages;
     syncSeams(true);
-    state.annotations.forEach(a => {
-      a.x = Math.round((a.x || 0) - crop.left);
-      a.y = Math.round((a.y || 0) - crop.top);
-      if(Array.isArray(a.erasures)) a.erasures = a.erasures.map(mark=>({...mark,x:(mark.x||0)-crop.left,y:(mark.y||0)-crop.top}));
-      if(a.sourceSelection){
-        a.sourceSelection.x = Math.round((a.sourceSelection.x||0)-crop.left);
-        a.sourceSelection.y = Math.round((a.sourceSelection.y||0)-crop.top);
-        if(Array.isArray(a.sourceSelection.points)) a.sourceSelection.points = a.sourceSelection.points.map(point=>({...point,x:(point.x||0)-crop.left,y:(point.y||0)-crop.top}));
-      }
-    });
     const padding = state.canvasPadding || {top:0,right:0,bottom:0,left:0};
     state.canvasPadding = {
       top:Math.max(0,Math.round((padding.top||0)-crop.top)),
@@ -8156,6 +8546,7 @@ if(a.type === 'cutout'){
       left:Math.max(0,Math.round((padding.left||0)-crop.left))
     };
     state.canvasCrop = {top:0,right:0,bottom:0,left:0};
+    syncAnnotationAnchors();
     state.splitDraft = null;
     state.splitDraftManual = false;
     state.cutLines = {imageId:null, rows:state.cutSettings.rows, cols:state.cutSettings.cols, x:[], y:[]};
@@ -8199,7 +8590,6 @@ if(a.type === 'cutout'){
 
   async function generateSubtitleStitch(){
     if(!state.images.length){ toast('请先导入图片'); return; }
-    pushHistory();
     const rects = state.images.map(subtitleSourceRect);
     const targetW = Math.max(1, Math.max(...rects.map(r => r.w)));
     const heights = rects.map(r => Math.max(1, Math.round(r.h * targetW / Math.max(1, r.w))));
@@ -8215,12 +8605,16 @@ if(a.type === 'cutout'){
       oc.drawImage(im.img, r.x, r.y, r.w, r.h, 0, y, targetW, heights[i]);
       y += heights[i];
     });
-    const record = await canvasToImageRecord(out, 'subtitles.png');
+    let record;
+    try{ record = await canvasToImageRecord(out, 'subtitles.png'); }
+    catch(error){ toast('字幕生成失败：结果尺寸过大，当前内容没有改变'); return; }
+    pushHistory();
     state.images = [record];
     state.seams = [];
     state.annotations = [];
     state.canvasCrop = {top:0,right:0,bottom:0,left:0};
     state.canvasPadding = {top:0,right:0,bottom:0,left:0};
+    syncAnnotationAnchors(true);
     state.canvasBackground = '#ffffff';
     state.selected = {type:'image', index:0};
     state.mode = 'canvasCrop';
@@ -8369,8 +8763,11 @@ if(a.type === 'cutout'){
     requestRender();
   }
 
-  function exportCutImages(){
+  async function exportCutImages(){
     if(!state.images.length){ toast('请先导入图片'); return; }
+    await ensurePatchImagesReady();
+    syncAnnotationAnchors();
+    const full = computeLayout(true);
     const idx = selectedImageIndex();
     const im = state.images[idx];
     const c = getEffectiveCrop(idx);
@@ -8380,53 +8777,56 @@ if(a.type === 'cutout'){
     const xCuts = [0, ...lines.x, 1].sort((a,b)=>a-b);
     const yCuts = [0, ...lines.y, 1].sort((a,b)=>a-b);
     const base = imageBaseName(im.name);
-    let n = 1;
+    let n = 1, failed = 0;
     for(let row=0; row<yCuts.length-1; row++){
       for(let col=0; col<xCuts.length-1; col++){
         const sx = c.left + Math.round(xCuts[col] * sw);
         const sy = c.top + Math.round(yCuts[row] * sh);
         const sx2 = c.left + Math.round(xCuts[col + 1] * sw);
         const sy2 = c.top + Math.round(yCuts[row + 1] * sh);
-        const out = document.createElement('canvas');
-        out.width = Math.max(1, sx2 - sx);
-        out.height = Math.max(1, sy2 - sy);
-        const oc = out.getContext('2d');
-        oc.fillStyle = '#fff'; oc.fillRect(0,0,out.width,out.height);
-        oc.drawImage(im.img, sx, sy, out.width, out.height, 0, 0, out.width, out.height);
+        const out = renderSourceRegion(idx, sx, sy, Math.max(1, sx2 - sx), Math.max(1, sy2 - sy), full);
         const rowLabel = String(row + 1).padStart(2,'0');
         const colLabel = String(col + 1).padStart(2,'0');
         const resized = resizeCanvasForExport(out);
-        downloadCanvasImage(resized, `${base}_${rowLabel}_${colLabel}`, n * 140);
+        if(!await downloadCanvasImage(resized, `${base}_${rowLabel}_${colLabel}`, 140)) failed++;
+        await new Promise(resolve=>setTimeout(resolve,140));
         n++;
       }
     }
-    toast(`已导出 ${n-1} 张 ${exportMeta().label}`);
+    toast(failed ? `导出失败 ${failed} 张，成功 ${n-1-failed} 张` : `已导出 ${n-1} 张 ${exportMeta().label}`);
   }
 
-  function exportCroppedImage(){
+  async function exportCroppedImage(){
     if(!state.images.length){ toast('请先导入图片'); return; }
+    await ensurePatchImagesReady();
+    syncAnnotationAnchors();
     const idx = selectedImageIndex();
     const im = state.images[idx];
     const c = getEffectiveCrop(idx);
     const sw = Math.max(1, im.width - c.left - c.right);
     const sh = Math.max(1, im.height - c.top - c.bottom);
-    const out = document.createElement('canvas');
-    out.width = sw;
-    out.height = sh;
-    const oc = out.getContext('2d');
-    oc.fillStyle = '#fff'; oc.fillRect(0,0,out.width,out.height);
-    oc.drawImage(im.img, c.left, c.top, sw, sh, 0, 0, sw, sh);
+    const out = renderSourceRegion(idx, c.left, c.top, sw, sh, computeLayout(true));
     const resized = resizeCanvasForExport(out);
-    downloadCanvasImage(resized, `${imageBaseName(im.name)}_crop`);
-    toast(`${exportMeta().label} 已导出 · ${resized.width}×${resized.height}px`);
+    const done = await downloadCanvasImage(resized, `${imageBaseName(im.name)}_crop`);
+    toast(done ? `${exportMeta().label} 已导出 · ${resized.width}×${resized.height}px` : '导出失败：图片尺寸过大');
   }
 
+  // Regions as they are seen: limited to the visible part of their picture.
   function validExtractRegions(){
-    const imageMap = new Map(state.images.map(im=>[im.id,im]));
-    return (state.extractRegions || []).map(region=>({region,im:imageMap.get(region.imageId)})).filter(entry=>entry.im && entry.region.w>0 && entry.region.h>0);
+    return (state.extractRegions || []).map(region => {
+      const index = state.images.findIndex(im => im.id === region.imageId);
+      if(index < 0) return null;
+      const im = state.images[index], crop = getEffectiveCrop(index);
+      const x = Math.max(Math.round(region.x),crop.left), y = Math.max(Math.round(region.y),crop.top);
+      const w = Math.min(Math.round(region.x+region.w),im.width-crop.right)-x, h = Math.min(Math.round(region.y+region.h),im.height-crop.bottom)-y;
+      return w > 0 && h > 0 ? {region:{...region,x,y,w,h}, im, index} : null;
+    }).filter(Boolean);
   }
 
-  function exportExtractedImage(){
+  async function exportExtractedImage(){
+    await ensurePatchImagesReady();
+    syncAnnotationAnchors();
+    const full = computeLayout(true);
     const entries = validExtractRegions();
     if(!entries.length){ toast('请先在图片上拖出摘取区域'); return; }
     const width = Math.max(...entries.map(entry=>Math.round(entry.region.w)));
@@ -8436,24 +8836,24 @@ if(a.type === 'cutout'){
     const oc = out.getContext('2d');
     oc.fillStyle=state.canvasBackground||'#fff'; oc.fillRect(0,0,out.width,out.height);
     let y=0;
-    for(const {region,im} of entries){
-      const sx=clamp(Math.round(region.x),0,im.width-1), sy=clamp(Math.round(region.y),0,im.height-1);
-      const sw=clamp(Math.round(region.w),1,im.width-sx), sh=clamp(Math.round(region.h),1,im.height-sy);
-      const x=Math.round((out.width-sw)/2);
-      oc.drawImage(im.img,sx,sy,sw,sh,x,y,sw,sh);
-      y+=sh;
+    for(const {region,index} of entries){
+      const x=Math.round((out.width-region.w)/2);
+      oc.drawImage(renderSourceRegion(index,region.x,region.y,region.w,region.h,full,state.canvasBackground||'#ffffff'),x,y);
+      y+=region.h;
     }
     const resized=resizeCanvasForExport(out);
     const base=imageBaseName(entries[0].im.name);
-    downloadCanvasImage(resized,`${base}_extract`);
-    toast(`已按编号拼接 ${entries.length} 段 · ${resized.width}×${resized.height}px`);
+    const done = await downloadCanvasImage(resized,`${base}_extract`);
+    toast(done ? `已按编号拼接 ${entries.length} 段 · ${resized.width}×${resized.height}px` : '导出失败：摘取结果过大');
   }
 
   function exportCurrent(){
-    if(state.mode === 'extract') exportExtractedImage();
-    else if(state.mode === 'cut') exportCutImages();
-    else if(state.mobileSection === 'cut' && state.mobileCutSubmode === 'crop') exportCroppedImage();
-    else exportImage();
+    closeInlineTextEditor(true);
+    const run = state.mode === 'extract' ? exportExtractedImage
+      : state.mode === 'cut' ? exportCutImages
+      : state.mobileSection === 'cut' && state.mobileCutSubmode === 'crop' ? exportCroppedImage
+      : exportImage;
+    return run().catch(error => { console.warn('Export failed', error); toast('导出失败：图片过大或内存不足'); });
   }
 
   function openExportSettings(){
@@ -8482,10 +8882,22 @@ if(a.type === 'cutout'){
   }
 
   async function openProject(file){
-    const txt = await file.text();
-    pushHistory();
-    await restoreFromSnapshot(txt);
-    toast('工程已打开');
+    const before = snapshot(true);
+    try{
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if(!Array.isArray(parsed?.images) || !parsed.images.length) throw new Error('not a LongShotStitch project');
+      closeInlineTextEditor(true);
+      await restoreFromSnapshot(text);
+      history.push(before);
+      if(history.length > 80) history.shift();
+      future = [];
+      updateUndoRedo();
+      toast('工程已打开');
+    }catch(error){
+      console.warn('Project could not be opened', error);
+      toast('这个工程文件无法读取，当前内容没有改变');
+    }
   }
 
   function autoCurrentSeam(){
@@ -8503,88 +8915,155 @@ if(a.type === 'cutout'){
     renderProps(); requestRender();
   }
 
+  // One averaged grey profile of OVERLAP_COLUMNS values per pixel row (or column when horizontal).
+  function overlapProfile(im, region, length, fromEnd, targetLength){
+    const vertical = state.orientation === 'vertical';
+    const canvasEl = document.createElement('canvas');
+    canvasEl.width = vertical ? OVERLAP_COLUMNS : targetLength;
+    canvasEl.height = vertical ? targetLength : OVERLAP_COLUMNS;
+    const c = canvasEl.getContext('2d', {willReadFrequently:true});
+    c.fillStyle = '#ffffff';
+    c.fillRect(0,0,canvasEl.width,canvasEl.height);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    if(vertical) c.drawImage(im.img, region.x, fromEnd ? region.y+region.h-length : region.y, region.w, length, 0, 0, OVERLAP_COLUMNS, targetLength);
+    else c.drawImage(im.img, fromEnd ? region.x+region.w-length : region.x, region.y, length, region.h, 0, 0, targetLength, OVERLAP_COLUMNS);
+    const data = c.getImageData(0,0,canvasEl.width,canvasEl.height).data;
+    const rows = new Float32Array(targetLength*OVERLAP_COLUMNS);
+    const detail = new Uint8Array(targetLength);
+    for(let i=0;i<targetLength;i++){
+      let min = 255, max = 0, change = 0;
+      for(let j=0;j<OVERLAP_COLUMNS;j++){
+        const p = (vertical ? i*OVERLAP_COLUMNS+j : j*targetLength+i)*4;
+        const value = data[p]*.299 + data[p+1]*.587 + data[p+2]*.114;
+        rows[i*OVERLAP_COLUMNS+j] = value;
+        if(value<min) min=value;
+        if(value>max) max=value;
+        if(i) change = Math.max(change,Math.abs(value-rows[(i-1)*OVERLAP_COLUMNS+j]));
+      }
+      detail[i] = max-min > 10 || change > 10 ? 1 : 0;
+    }
+    return {rows,detail};
+  }
+
+  // Finds the exact overlap in pixels. Blank rows carry no evidence, so only rows with
+  // visible content count; without enough matching content nothing is cropped.
   function findOverlap(idx){
-    // lightweight pixel sampling: compare bottom/right strip of before image and top/left strip of after image
-    const a = state.images[idx], b = state.images[idx+1];
+    const a = state.images[idx], b = state.images[idx+1], seam = state.seams[idx];
     if(!a || !b) return null;
     const vertical = state.orientation === 'vertical';
-    const maxOverlap = Math.min(vertical ? a.height : a.width, vertical ? b.height : b.width, 600);
-    const minOverlap = 40;
-    const step = 8;
-    const sample = 64;
-    const ca = document.createElement('canvas'), cb = document.createElement('canvas');
-    const ac = ca.getContext('2d', {willReadFrequently:true}), bc = cb.getContext('2d', {willReadFrequently:true});
-    if(vertical){ ca.width = cb.width = sample; ca.height = cb.height = maxOverlap; }
-    else { ca.width = cb.width = maxOverlap; ca.height = cb.height = sample; }
+    const regionOf = im => ({x:im.crop.left, y:im.crop.top, w:Math.max(1,im.width-im.crop.left-im.crop.right), h:Math.max(1,im.height-im.crop.top-im.crop.bottom)});
+    const ra = regionOf(a), rb = regionOf(b);
+    if(vertical) ra.h = Math.max(1,ra.h-(seam?.beforeCrop||0));
+    else ra.w = Math.max(1,ra.w-(seam?.beforeCrop||0));
+    const crossA = vertical ? ra.w : ra.h, crossB = vertical ? rb.w : rb.h;
+    const lengthA = vertical ? ra.h : ra.w, lengthB = vertical ? rb.h : rb.w;
+    const scaleB = crossA/crossB; // B is measured in A's pixels, exactly like the layout does
+    const limit = Math.floor(Math.min(lengthA, lengthB*scaleB, OVERLAP_MAX));
+    if(limit < OVERLAP_MIN) return null;
     try{
-      if(vertical){
-        ac.drawImage(a.img, 0, a.height-maxOverlap, a.width, maxOverlap, 0, 0, sample, maxOverlap);
-        bc.drawImage(b.img, 0, 0, b.width, maxOverlap, 0, 0, sample, maxOverlap);
-      } else {
-        ac.drawImage(a.img, a.width-maxOverlap, 0, maxOverlap, a.height, 0, 0, maxOverlap, sample);
-        bc.drawImage(b.img, 0, 0, maxOverlap, b.height, 0, 0, maxOverlap, sample);
-      }
-      const ia = ac.getImageData(0,0,ca.width,ca.height).data;
-      const ib = bc.getImageData(0,0,cb.width,cb.height).data;
-      let best = {score: Infinity, overlap: 0};
-      for(let ov=minOverlap; ov<=maxOverlap; ov+=step){
-        let score=0, count=0;
-        if(vertical){
-          const startA = maxOverlap - ov;
-          for(let y=0;y<ov;y+=4){ for(let x=0;x<sample;x+=4){
-            const pa = ((startA+y)*sample+x)*4, pb=(y*sample+x)*4;
-            score += Math.abs(ia[pa]-ib[pb]) + Math.abs(ia[pa+1]-ib[pb+1]) + Math.abs(ia[pa+2]-ib[pb+2]); count++;
-          }}
-        } else {
-          const startA = maxOverlap - ov;
-          for(let x=0;x<ov;x+=4){ for(let y=0;y<sample;y+=4){
-            const pa = (y*maxOverlap+startA+x)*4, pb=(y*maxOverlap+x)*4;
-            score += Math.abs(ia[pa]-ib[pb]) + Math.abs(ia[pa+1]-ib[pb+1]) + Math.abs(ia[pa+2]-ib[pb+2]); count++;
-          }}
+      const pa = overlapProfile(a, ra, limit, true, limit);
+      const pb = overlapProfile(b, rb, limit/scaleB, false, limit);
+      const compare = (overlap, step) => {
+        const start = limit-overlap;
+        let total = 0, evidence = 0;
+        for(let row=0;row<overlap;row+=step){
+          if(!pa.detail[start+row] && !pb.detail[row]) continue;
+          const oa = (start+row)*OVERLAP_COLUMNS, ob = row*OVERLAP_COLUMNS;
+          let diff = 0;
+          for(let j=0;j<OVERLAP_COLUMNS;j++) diff += Math.abs(pa.rows[oa+j]-pb.rows[ob+j]);
+          total += diff/OVERLAP_COLUMNS;
+          evidence++;
         }
-        score /= Math.max(1,count);
-        if(score < best.score) best = {score, overlap: ov};
-      }
-      return best.score < 38 ? best : null;
+        return {overlap, evidence, score:evidence ? total/evidence : Infinity};
+      };
+      const coarse = [];
+      for(let overlap=OVERLAP_MIN;overlap<=limit;overlap++) coarse.push(compare(overlap,Math.max(1,Math.floor(overlap/160))));
+      const best = coarse.filter(value => value.evidence >= 6).sort((x,y)=>x.score-y.score).slice(0,24)
+        .map(value => compare(value.overlap,1))
+        .filter(value => value.evidence >= 10 && value.score <= 7)
+        .sort((x,y)=>x.score-y.score || y.evidence-x.evidence)[0];
+      if(!best) return null;
+      return {score:best.score, overlap:clamp(Math.round(best.overlap/scaleB),1,Math.max(1,Math.floor(lengthB)-1))};
     }catch(e){ return null; }
   }
 
   function autoWhiteImage(idx){
     const im = state.images[idx]; if(!im) return;
+    const crop = im.crop;
+    const border = detectWhiteBorder(im.img, {x:crop.left, y:crop.top, w:im.width-crop.left-crop.right, h:im.height-crop.top-crop.bottom});
+    if(!border || !Object.values(border).some(Boolean)){ toast(border ? '没有找到可去除的白边' : '整张图片都是空白，没有裁剪'); return; }
     pushHistory();
-    const c = detectWhiteBorder(im.img);
-    im.crop = c;
-    renderProps(); requestRender(); toast('已尝试去除当前图片白边');
+    for(const edge of ['top','right','bottom','left']) crop[edge] += border[edge];
+    renderProps(); requestRender(); toast('已去除当前图片白边');
   }
 
-  function autoWhiteCanvas(){
+  async function autoWhiteCanvas(){
     if(!state.images.length) return;
-    pushHistory();
+    await ensurePatchImagesReady();
     const layout = computeLayout(true);
-    const out = document.createElement('canvas'); out.width = layout.fullWidth; out.height = layout.fullHeight;
-    const oc = out.getContext('2d'); drawComposition(oc, layout, true, true);
-    state.canvasCrop = detectWhiteBorder(out);
-    renderProps(); requestRender(); toast('已尝试去除整体白边');
+    const out = document.createElement('canvas');
+    out.width = Math.max(1,Math.round(layout.fullWidth));
+    out.height = Math.max(1,Math.round(layout.fullHeight));
+    const crop = normalizedCanvasCrop(layout);
+    let border = null;
+    try{
+      if(out.width*out.height > MAX_EXPORT_PIXELS) throw new Error('canvas too large');
+      drawComposition(out.getContext('2d'), layout, true, true);
+      border = detectWhiteBorder(out, {x:crop.left, y:crop.top, w:out.width-crop.left-crop.right, h:out.height-crop.top-crop.bottom});
+    }catch(error){ toast('画布太大，无法自动去白边，请手动裁剪'); return; }
+    if(!border || !Object.values(border).some(Boolean)){ toast(border ? '没有找到可去除的白边' : '整个画布都是空白，没有裁剪'); return; }
+    pushHistory();
+    state.canvasCrop = {top:crop.top+border.top, right:crop.right+border.right, bottom:crop.bottom+border.bottom, left:crop.left+border.left};
+    renderProps(); requestRender(); toast('已去除整体白边');
   }
 
-  function detectWhiteBorder(imgOrCanvas){
-    const maxSample = 1200;
-    const scale = Math.min(1, maxSample / Math.max(imgOrCanvas.width || imgOrCanvas.naturalWidth, imgOrCanvas.height || imgOrCanvas.naturalHeight));
-    const w = Math.max(1, Math.round((imgOrCanvas.width || imgOrCanvas.naturalWidth) * scale));
-    const h = Math.max(1, Math.round((imgOrCanvas.height || imgOrCanvas.naturalHeight) * scale));
-    const c = document.createElement('canvas'); c.width=w; c.height=h;
-    const g = c.getContext('2d', {willReadFrequently:true});
-    g.drawImage(imgOrCanvas, 0,0,w,h);
-    const data = g.getImageData(0,0,w,h).data;
-    const isWhite = (x,y) => { const p=(y*w+x)*4; return data[p]>245 && data[p+1]>245 && data[p+2]>245; };
-    const rowWhite = y => { let cnt=0; for(let x=0;x<w;x+=4) if(isWhite(x,y)) cnt++; return cnt >= Math.ceil(w/4)*0.96; };
-    const colWhite = x => { let cnt=0; for(let y=0;y<h;y+=4) if(isWhite(x,y)) cnt++; return cnt >= Math.ceil(h/4)*0.96; };
-    let top=0,bottom=0,left=0,right=0;
-    while(top<h-1 && rowWhite(top)) top++;
-    while(bottom<h-top-1 && rowWhite(h-1-bottom)) bottom++;
-    while(left<w-1 && colWhite(left)) left++;
-    while(right<w-left-1 && colWhite(w-1-right)) right++;
-    return {top:Math.round(top/scale), bottom:Math.round(bottom/scale), left:Math.round(left/scale), right:Math.round(right/scale)};
+  // Works on original pixels, in strips from each side, and stops at the first line with content.
+  // Returns the number of blank pixels per edge, or null when everything is blank.
+  function detectWhiteBorder(source, region=null){
+    const fullW = source.naturalWidth || source.width, fullH = source.naturalHeight || source.height;
+    const area = region || {x:0,y:0,w:fullW,h:fullH};
+    const canvasEl = document.createElement('canvas');
+    const strip = (x,y,w,h) => {
+      canvasEl.width = w; canvasEl.height = h;
+      const c = canvasEl.getContext('2d', {willReadFrequently:true});
+      c.fillStyle = '#ffffff';
+      c.fillRect(0,0,w,h);
+      c.drawImage(source,x,y,w,h,0,0,w,h);
+      return c.getImageData(0,0,w,h).data;
+    };
+    const blankLines = (length, breadth, read) => {
+      const size = 64, tolerance = Math.floor(breadth*.001);
+      for(let done=0;done<length;done+=size){
+        const count = Math.min(size,length-done);
+        const pixel = read(done,count);
+        for(let line=0;line<count;line++){
+          let marks = 0;
+          for(let i=0;i<breadth;i++) if(pixel(line,i) && ++marks > tolerance) return done+line;
+        }
+      }
+      return length;
+    };
+    const marked = (data,p) => data[p] < 242 || data[p+1] < 242 || data[p+2] < 242;
+    const top = blankLines(area.h, area.w, (done,count) => {
+      const data = strip(area.x,area.y+done,area.w,count);
+      return (line,i) => marked(data,(line*area.w+i)*4);
+    });
+    if(top >= area.h) return null;
+    const bottom = blankLines(area.h-top, area.w, (done,count) => {
+      const data = strip(area.x,area.y+area.h-done-count,area.w,count);
+      return (line,i) => marked(data,((count-1-line)*area.w+i)*4);
+    });
+    const innerY = area.y+top, innerH = area.h-top-bottom;
+    const left = blankLines(area.w, innerH, (done,count) => {
+      const data = strip(area.x+done,innerY,count,innerH);
+      return (line,i) => marked(data,(i*count+line)*4);
+    });
+    const right = left >= area.w ? 0 : blankLines(area.w-left, innerH, (done,count) => {
+      const data = strip(area.x+area.w-done-count,innerY,count,innerH);
+      return (line,i) => marked(data,(i*count+count-1-line)*4);
+    });
+    return {top, right, bottom, left:left >= area.w ? 0 : left};
   }
 
   async function setOrientation(o){
@@ -8602,9 +9081,7 @@ if(a.type === 'cutout'){
     pushHistory();
     state.autoStitchEnabled = !state.autoStitchEnabled;
     if(state.autoStitchEnabled && state.images.length > 1){
-      state.orientation = inferAutoOrientation(state.images);
-      syncSeams(true);
-      autoAllSeams();
+      runAutoStitch(true);
       fitToView(false);
     }
     updateToolbarButtons(); renderProps(); requestRender();
@@ -8649,9 +9126,11 @@ if(a.type === 'cutout'){
       if(state.selectionDraft?.ready || selectAnnotationActive){ e.preventDefault(); void cutPixelSelection(); }
     }
     else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='v'){
-      if(state.pixelClipboard){ e.preventDefault(); void pastePixelClipboard(); }
+      // The paste event does the work. Some browsers send none when nothing is focused.
+      clearTimeout(pasteFallbackTimer);
+      if(state.pixelClipboard && shouldPasteAsAnnotation()) pasteFallbackTimer = setTimeout(()=>void queuePaste(pastePixelClipboard),300);
     }
-    else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); exportPng(); }
+    else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); exportCurrent(); }
     else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Delete','Backspace'].includes(e.key)){
       if(!state.images.length) return;
       e.preventDefault();
@@ -8670,40 +9149,56 @@ if(a.type === 'cutout'){
 
   function nudge(delta, key){
     const verticalKey = key === 'ArrowUp' || key === 'ArrowDown';
+    const edge = {ArrowUp:'top',ArrowDown:'bottom',ArrowLeft:'left',ArrowRight:'right'}[key];
+    const amount = Math.abs(delta);
+    const transaction = beginHistoryTransaction('nudge');
     if(state.mode === 'seam' && state.selected?.type === 'seam'){
-      const s = state.seams[state.selected.index]; if(!s) return;
-
-      pushHistory();
-      if((state.orientation === 'vertical' && verticalKey) || (state.orientation === 'horizontal' && !verticalKey)){
-        if(key==='ArrowUp' || key==='ArrowLeft') s.beforeCrop = Math.max(0, s.beforeCrop + Math.abs(delta));
-        if(key==='ArrowDown' || key==='ArrowRight') s.afterCrop = Math.max(0, s.afterCrop + Math.abs(delta));
+      const s = state.seams[state.selected.index];
+      if(s && (state.orientation === 'vertical') === verticalKey){
+        const prop = key === 'ArrowUp' || key === 'ArrowLeft' ? 'beforeCrop' : 'afterCrop';
+        s[prop] += amount;
+        limitSeam(state.selected.index,prop);
       }
     } else if(state.mode === 'canvasCrop'){
-      pushHistory();
-      if(key==='ArrowUp') state.canvasCrop.top = Math.max(0,state.canvasCrop.top+amountSign(delta));
-      if(key==='ArrowDown') state.canvasCrop.bottom = Math.max(0,state.canvasCrop.bottom+Math.abs(delta));
-      if(key==='ArrowLeft') state.canvasCrop.left = Math.max(0,state.canvasCrop.left+amountSign(delta));
-      if(key==='ArrowRight') state.canvasCrop.right = Math.max(0,state.canvasCrop.right+Math.abs(delta));
+      const layout = computeLayout(true);
+      state.canvasCrop[edge] = (state.canvasCrop[edge]||0)+amount;
+      limitCropEdge(state.canvasCrop,edge,Math.floor(layout.fullWidth),Math.floor(layout.fullHeight));
     } else if(state.mode === 'imageCrop' && state.selected?.type === 'image'){
-      pushHistory();
-      const c = state.images[state.selected.index].crop;
-      const amt = Math.abs(delta);
-      if(key==='ArrowUp') c.top = Math.max(0,c.top+amt);
-      if(key==='ArrowDown') c.bottom = Math.max(0,c.bottom+amt);
-      if(key==='ArrowLeft') c.left = Math.max(0,c.left+amt);
-      if(key==='ArrowRight') c.right = Math.max(0,c.right+amt);
+      const im = state.images[state.selected.index];
+      im.crop[edge] += amount;
+      limitCropEdge(im.crop,edge,im.width,im.height);
     } else if(state.mode === 'tools' && state.toolArmed === 'select' && state.selected?.type === 'annotation'){
-      pushHistory();
       const a = selectedAnnotation();
-      if(!a) return;
-      if(key==='ArrowUp') a.y = Math.max(0,(a.y||0)-Math.abs(delta));
-      if(key==='ArrowDown') a.y = Math.max(0,(a.y||0)+Math.abs(delta));
-      if(key==='ArrowLeft') a.x = Math.max(0,(a.x||0)-Math.abs(delta));
-      if(key==='ArrowRight') a.x = Math.max(0,(a.x||0)+Math.abs(delta));
+      if(a && verticalKey) a.y = (a.y||0)+(key === 'ArrowUp' ? -amount : amount);
+      else if(a) a.x = (a.x||0)+(key === 'ArrowLeft' ? -amount : amount);
     }
+    if(!commitHistoryTransaction(transaction)) return;
     renderProps(); requestRender();
   }
-  function amountSign(delta){ return Math.abs(delta); }
+  // Keep every crop inside its picture so at least one pixel stays visible.
+  function limitCrop(crop, width, height){
+    crop.top = clamp(Math.round(crop.top||0),0,Math.max(0,height-1));
+    crop.bottom = clamp(Math.round(crop.bottom||0),0,Math.max(0,height-crop.top-1));
+    crop.left = clamp(Math.round(crop.left||0),0,Math.max(0,width-1));
+    crop.right = clamp(Math.round(crop.right||0),0,Math.max(0,width-crop.left-1));
+    return crop;
+  }
+
+  function limitCropEdge(crop, edge, width, height){
+    const opposite = {top:'bottom',bottom:'top',left:'right',right:'left'}[edge];
+    const size = edge === 'top' || edge === 'bottom' ? height : width;
+    crop[edge] = clamp(Math.round(crop[edge]||0),0,Math.max(0,size-(crop[opposite]||0)-1));
+  }
+
+  function limitSeam(index, prop){
+    const seam = state.seams[index];
+    const im = state.images[prop === 'beforeCrop' ? index : index+1];
+    if(!seam || !im) return;
+    const vertical = state.orientation === 'vertical';
+    const other = prop === 'beforeCrop' ? state.seams[index-1]?.afterCrop : state.seams[index+1]?.beforeCrop;
+    const visible = (vertical ? im.height-im.crop.top-im.crop.bottom : im.width-im.crop.left-im.crop.right)-(other||0);
+    seam[prop] = clamp(Math.round(seam[prop]||0),0,Math.max(0,visible-1));
+  }
 
 
   function beginMiniMapNav(e){
@@ -8981,29 +9476,63 @@ if(a.type === 'cutout'){
     if(state.mobileFileOpen || state.mobileInfoOpen || state.exportMenuOpen || state.mobileStitchMenuOpen || state.mobileCutPopoverOpen) closeTopMenus();
   });
 
-  document.addEventListener('paste', async e => {
-    const files = [];
-    for(const item of e.clipboardData?.items || []){
-      if(item.type.startsWith('image/')) files.push(item.getAsFile());
+  let pasteFallbackTimer = 0;
+  window.addEventListener('blur', () => { if(state.pixelClipboard) state.pixelClipboard.windowLeft = true; });
+
+  function isEditableElement(node){
+    return !!node && (node.isContentEditable || node.tagName === 'TEXTAREA' || (node.tagName === 'INPUT' && !/^(button|checkbox|radio|file|color|range)$/.test(node.type)));
+  }
+
+  // Pastes run strictly one after another, so order and undo steps match the key presses.
+  function queuePaste(job){
+    const run = pasteChain.then(job);
+    pasteChain = run.catch(error => { console.warn('Paste failed', error); toast('粘贴失败，请重试'); });
+    return pasteChain;
+  }
+
+  async function pasteFilesOrOwnCopy(files){
+    if(shouldPasteAsAnnotation() && await isOwnClipboardImage(state.pixelClipboard,files)) return pastePixelClipboard();
+    return routePastedImages(files);
+  }
+
+  function clipboardEventFiles(data){
+    const files = Array.from(data?.items || []).filter(item => item.type?.startsWith('image/')).map(item => item.getAsFile()).filter(Boolean);
+    // Browsers name copied bitmaps "image.*"; several of those are one picture in several formats.
+    if(files.length > 1 && files.every(file => /^image(\.\w+)?$/i.test(file.name || 'image'))) return [files.find(file => file.type === 'image/png') || files[0]];
+    return files;
+  }
+
+  document.addEventListener('paste', e => {
+    clearTimeout(pasteFallbackTimer);
+    const files = clipboardEventFiles(e.clipboardData);
+    const html = e.clipboardData?.getData('text/html') || '';
+    const text = e.clipboardData?.getData('text/plain') || '';
+    if(isEditableElement(e.target) || isEditableElement(document.activeElement)){
+      if(!files.length || text.trim()) return;
+      closeInlineTextEditor(true);
     }
-    if(!files.length){
-      const html = e.clipboardData?.getData('text/html') || '';
-      const text = e.clipboardData?.getData('text/plain') || '';
-      files.push(...await extractClipboardTextImages(html,text,new Set()));
-    }
-    if(files.length){
-      e.preventDefault();
-      await routePastedImages(files);
-    }
+    e.preventDefault();
+    void queuePaste(async () => {
+      if(files.length) return pasteFilesOrOwnCopy(files);
+      const linked = await extractClipboardTextImages(html,text,new Set());
+      if(linked.length) return routePastedImages(linked);
+      if(shouldPasteAsAnnotation()) return pastePixelClipboard();
+    });
   });
   function handleDroppedFiles(files){
     const list = Array.from(files || []);
     const project = list.find(f => /\.json$/i.test(f.name || '') || f.type === 'application/json');
     if(project && list.length === 1) openProject(project);
-    else addFiles(list.filter(f => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name || '')));
+    else addFiles(list);
   }
-  stage.addEventListener('dragover', e => { e.preventDefault(); });
-  stage.addEventListener('drop', e => { e.preventDefault(); handleDroppedFiles(e.dataTransfer.files); });
+  // The whole page accepts files; otherwise a drop next to the canvas replaces the page.
+  const isTextDrop = e => !e.dataTransfer?.types?.includes?.('Files') && /^(INPUT|TEXTAREA)$/.test(e.target?.tagName || '');
+  document.addEventListener('dragover', e => { if(!isTextDrop(e)) e.preventDefault(); });
+  document.addEventListener('drop', e => {
+    if(isTextDrop(e)) return;
+    e.preventDefault();
+    if(e.dataTransfer?.files?.length) handleDroppedFiles(e.dataTransfer.files);
+  });
   dropHint.addEventListener('pointerdown', e => e.stopPropagation());
   dropHint.addEventListener('click', e => {
     e.stopPropagation();

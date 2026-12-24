@@ -1,4 +1,4 @@
-# LongShotStitch v2.0.18 Test Plan
+# LongShotStitch v2.1.0 Test Plan
 
 ## v2.0.18 图片导入顺序回归
 

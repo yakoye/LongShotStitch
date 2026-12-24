@@ -4,7 +4,7 @@ const path = require('path');
 const html = fs.readFileSync(path.resolve(__dirname, '..', 'LongShotStitch.html'), 'utf8');
 
 const required = [
-  "const APP_VERSION = 'v2.0.18'",
+  "const APP_VERSION = 'v2.1.0'",
   'const IMPORT_PIPELINE = {',
   'desktopConcurrency: 2',
   'mobileConcurrency: 1',
@@ -42,7 +42,7 @@ const required = [
   "data-mode=\"extract\"",
   'function drawExtractOverlay(',
   'function exportExtractedImage(',
-  "if(state.mode === 'extract') exportExtractedImage()"
+  "state.mode === 'extract' ? exportExtractedImage"
 ];
 
 for (const token of required) {

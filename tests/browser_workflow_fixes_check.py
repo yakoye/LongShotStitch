@@ -73,7 +73,10 @@ def c05_ctrl_s_exports_current_mode(app):
     app.mode('cut')
     start = len(app.downloads)
     app.key('Control+s')
-    app.settle(900)
+    for _ in range(40):
+        app.settle(100)
+        if len(app.downloads) - start >= 3:
+            break
     check(len(app.downloads) - start == 3, f'Ctrl+S in cut mode exported {len(app.downloads) - start} file(s) instead of 3')
 
 

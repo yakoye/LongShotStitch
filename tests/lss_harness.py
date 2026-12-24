@@ -9,6 +9,8 @@ from __future__ import annotations
 import base64
 import io
 import json
+import os
+import subprocess
 import sys
 import traceback
 from pathlib import Path
@@ -167,16 +169,33 @@ class App:
         return self.page.locator('#toast').inner_text()
 
 
+def run_shards(title: str, total=3) -> None:
+    """The cases are independent, so run them in a few processes at once."""
+    jobs = [subprocess.Popen([sys.executable, *sys.argv], env={**os.environ, 'LSS_SHARD': f'{part}/{total}', 'PYTHONIOENCODING': 'utf-8'},
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for part in range(total)]
+    output = [job.communicate()[0].decode('utf-8', 'replace') for job in jobs]
+    lines = [line for text in output for line in text.splitlines()]
+    print('\n'.join(sorted(line for line in lines if line.startswith('  '))))
+    print('\n'.join(line for line in lines if not line.startswith('  ')))
+    if any(job.returncode for job in jobs):
+        raise SystemExit(1)
+
+
 def run_cases(cases, title: str) -> None:
     """Run every case in its own page, report all of them, exit 1 on any failure."""
     wanted = [arg for arg in sys.argv[1:] if not arg.startswith('-')]
+    cases = [case for case in cases if not wanted or any(word in case.__name__ for word in wanted)]
+    shard = os.environ.get('LSS_SHARD')
+    if shard is None and len(cases) > 6:
+        return run_shards(title)
+    if shard is not None:
+        part, total = map(int, shard.split('/'))
+        cases = cases[part::total]
     html = hooked_html()
     failed = []
     with sync_playwright() as playwright:
         browser = launch_chromium(playwright, ['--no-sandbox', '--disable-dev-shm-usage'])
         for case in cases:
-            if wanted and not any(word in case.__name__ for word in wanted):
-                continue
             mobile = getattr(case, 'mobile', False)
             context = browser.new_context(
                 viewport=MOBILE if mobile else DESKTOP, accept_downloads=True,

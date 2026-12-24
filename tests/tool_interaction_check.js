@@ -258,7 +258,7 @@ const keyBlockSelectOnly = blockBetween('function handleKey', 'function nudge');
 if (!keyBlockSelectOnly.includes("state.mode === 'tools' && state.toolArmed === 'select' && state.selected?.type === 'annotation'")) {
   throw new Error('keyboard annotation deletion and clipboard actions must require the select tool');
 }
-const nudgeBlock = blockBetween('function nudge', 'function amountSign');
+const nudgeBlock = blockBetween('function nudge', 'function limitCrop');
 if (!nudgeBlock.includes("state.mode === 'tools' && state.toolArmed === 'select' && state.selected?.type === 'annotation'")) {
   throw new Error('arrow-key annotation movement must require the select tool');
 }
