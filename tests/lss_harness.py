@@ -124,8 +124,12 @@ class App:
         p = self.js(f'worldToScreen({x},{y})')
         return box['x'] + p['x'], box['y'] + p['y']
 
-    def click(self, x, y, **kw):
+    def click(self, x, y, modifiers=(), **kw):
+        for key in modifiers:
+            self.page.keyboard.down(key)
         self.page.mouse.click(*self.screen(x, y), **kw)
+        for key in modifiers:
+            self.page.keyboard.up(key)
         self.settle()
 
     def drag(self, x1, y1, x2, y2, steps=10):

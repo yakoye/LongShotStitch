@@ -67,7 +67,8 @@ const mosaicBlock = popover.slice(mosaicStart, mosaicEnd > mosaicStart ? mosaicE
 if (mosaicBlock.includes("colorPalette('color'")) {
   throw new Error('mosaic edit panel must not show an ineffective color control');
 }
-if (!html.includes("state.annotations[idx]?.type === 'watermark'")) {
+const duplicateStart = html.indexOf('function duplicateSelectedAnnotation');
+if (!html.slice(duplicateStart, html.indexOf('\n  }\n', duplicateStart)).includes("['cutout','watermark'].includes(a.type)")) {
   throw new Error('single-watermark behavior must be preserved during duplication');
 }
 

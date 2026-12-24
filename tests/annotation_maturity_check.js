@@ -12,7 +12,7 @@ function blockBetween(startToken, endToken) {
 }
 
 const required = [
-  "const APP_VERSION = 'v2.1.1'",
+  "const APP_VERSION = 'v2.2.0'",
   'snapVectorToAngle',
   'constrainBoxFromStart',
   'applyShiftPenConstraint',
@@ -47,7 +47,7 @@ if (marqueeProperties.includes('mini-color-input')) {
   throw new Error('selection custom color input must stay hidden until the custom swatch is clicked');
 }
 
-const patchProperties = blockBetween("if(a.type === 'patch')", "const shapeLike =");
+const patchProperties = blockBetween("function selectionFillControls", "const shapeLike =");
 for (const token of ['原位', 'data-cutout-fill-mode', 'data-cutout-fill-color', 'selectionFillControls']) {
   if (!patchProperties.includes(token)) throw new Error(`selected patch properties missing ${token}`);
 }

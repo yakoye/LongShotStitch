@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.1.1 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.2.0 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -205,8 +205,36 @@
     .mini-number-input,.tiny-number,.width-number,.compact-text-input{height:var(--ui-control-height)!important;border:1px solid #d9dee7;border-radius:var(--ui-control-radius);background:#fff;padding:0 6px;font-size:12px;line-height:1;min-width:0;color:#111827}.tiny-number{width:48px!important;flex:0 0 auto!important;text-align:center;font-variant-numeric:tabular-nums}.width-number{width:42px!important;flex:0 0 auto!important;text-align:center;font-variant-numeric:tabular-nums}.compact-text-input{width:132px;min-width:88px;max-width:180px;flex:1 1 112px!important}.geometry-inputs{opacity:.9}.object-control-row{gap:4px}.object-control-row .pop-label{margin-right:1px;white-space:nowrap;flex:0 0 auto}.pop-separator{width:1px;height:18px;background:#e5e7eb;flex:0 0 auto;margin:0 1px}.tool-popover .mini-btn{height:var(--ui-control-height);min-width:var(--ui-control-height);padding:0 8px;border-radius:var(--ui-control-radius)}
     .mobile-number-stepper{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto}.mobile-number-stepper .number-step-button{width:26px;min-width:26px;height:var(--ui-control-height);padding:0;border:1px solid #d9dee7;border-radius:var(--ui-control-radius);background:#f8fafc;color:#0f172a;display:grid;place-items:center;touch-action:none}.mobile-number-stepper .number-step-button:active{background:#e8eef7}.mobile-number-stepper .number-step-button svg{width:14px;height:14px}.mobile-number-stepper input[type="number"]{width:48px!important;appearance:textfield;-moz-appearance:textfield}.mobile-number-stepper input[type="number"]::-webkit-inner-spin-button,.mobile-number-stepper input[type="number"]::-webkit-outer-spin-button{appearance:none;margin:0}
     .seed-number{width:72px!important}
+    .pop-note{font-size:12px;color:#475569;white-space:nowrap}
+    .app[data-mode="tools"] .props{display:flex;flex-direction:column}
+    .app[data-mode="tools"] .props>*{flex:0 0 auto}
+    .layer-card{margin-top:auto!important;position:sticky;bottom:0;z-index:2}
+    .layer-head{display:flex;align-items:center;gap:4px;min-height:26px;margin-bottom:4px}
+    .layer-head strong{font-size:13px;margin-right:auto}
+    .layer-head .mini-btn{height:26px;min-height:26px;padding:0 8px;font-size:12px;white-space:nowrap}
+    .layer-head .mini-btn.active{background:#111827;color:#fff;border-color:#111827}
+    .pop-chip[data-wand-inverse]{width:auto;white-space:nowrap;padding:0 8px;flex:0 0 auto}
+    .layer-list{max-height:clamp(106px,calc(100vh - 764px),320px);overflow:auto;display:flex;flex-direction:column;gap:2px}
+    .layer-empty{font-size:12px;color:#94a3b8;padding:6px 2px}
+    .layer-row{display:flex;align-items:center;gap:2px;min-height:30px;border:1px solid transparent;border-radius:7px;font-size:12px;color:#1f2937;cursor:pointer;user-select:none;flex:0 0 auto}
+    .layer-row:hover{background:#f8fafc}
+    .layer-row.active{background:#eff6ff;border-color:#bfdbfe}
+    .layer-row.in-group{box-shadow:inset 3px 0 0 #93c5fd}
+    .layer-row.is-hidden .layer-name,.layer-row.is-hidden .layer-kind{opacity:.42}
+    .layer-row.dragging{opacity:.5}
+    .layer-row.drop-before{box-shadow:0 -2px 0 #3370ff}
+    .layer-row.drop-after{box-shadow:0 2px 0 #3370ff}
+    .layer-btn{flex:0 0 26px;width:26px;height:28px;display:grid;place-items:center;border:0;background:transparent;color:#94a3b8;border-radius:6px;padding:0;cursor:pointer}
+    .layer-btn:hover{background:#e8eef7;color:#334155}
+    .layer-btn.on{color:#3370ff}
+    .layer-btn svg,.layer-kind svg{width:15px;height:15px;display:block}
+    .layer-grip{cursor:grab;touch-action:none;flex-basis:20px;width:20px}
+    .layer-kind{flex:0 0 20px;color:#475569}
+    .layer-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .layer-name-input{flex:1 1 auto;min-width:0;height:24px;border:1px solid #3370ff;border-radius:5px;padding:0 5px;font-size:12px}
     .geometry-inputs .pop-section-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:1 1 auto;width:100%}
     .geometry-field{display:flex;align-items:center;gap:4px;min-width:0;font-size:11px;color:#64748b}
+    .geometry-field span.wide{flex-basis:auto}
     .geometry-field span{flex:0 0 12px;text-align:center}
     .geometry-field .tiny-number{flex:1 1 auto!important;width:100%!important;min-width:0;padding:0 2px}
     .line-chip{height:24px;min-width:28px;padding:0 4px;border:1px solid #d9dee7;border-radius:7px;background:#fff;display:inline-grid;place-items:center}
@@ -317,6 +345,13 @@
       .inline-text-editor.mobile-text-mode{z-index:30;border-radius:5px;background:rgba(255,255,255,.12)!important;box-shadow:0 3px 10px rgba(15,23,42,.10)}
       .tool-popover{width:min(360px,calc(100% - 12px));max-width:calc(100% - 12px);max-height:min(31vh,220px);padding:5px;border-radius:10px}
       .tool-popover .geometry-inputs{display:none!important}
+      .layer-list{max-height:min(23vh,180px)}
+      .layer-head .mini-btn{height:40px;min-height:40px;padding:0 12px;font-size:13px}
+      .layer-row{min-height:44px;font-size:14px}
+      .layer-btn,.layer-grip{flex:0 0 44px;width:44px;height:44px}
+      .layer-btn svg,.layer-kind svg{width:19px;height:19px}
+      .layer-kind{flex-basis:26px}
+      .layer-name-input{height:36px;font-size:16px}
       .tool-popover .pop-inline{max-width:100%}
       .tool-popover .compact-text-input{max-width:142px}
       .tool-popover .tool-hint-card{display:none}
@@ -330,7 +365,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.1.1</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.2.0</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -565,6 +600,7 @@
       <button class="mobile-tool-group" data-tool-group="mosaic" aria-label="马赛克"><span class="mi iconpack-slot" data-icon="mosaic-pixels"></span><span>马赛克</span></button>
       <button class="mobile-tool-group" data-tool-group="eraser"><span class="mi iconpack-slot" data-icon="eraser"></span><span>橡皮</span></button>
       <button class="mobile-tool-group" data-tool-group="watermark"><span class="mi iconpack-slot" data-icon="stamp"></span><span>水印</span></button>
+      <button class="mobile-tool-group" data-mobile-layers><span class="mi iconpack-slot" data-icon="layers"></span><span>图层</span></button>
     </div>
   </nav>
 </div>
@@ -610,6 +646,12 @@
     'check':'<path d="m20 6-11 11-5-5"/>',
     'chevron-down':'<path d="m6 9 6 6 6-6"/>',
     'chevron-up':'<path d="m18 15-6-6-6 6"/>',
+    'polygon':'<path d="m5 8 8-5 7 8-4 9-10-1Z"/><circle cx="5" cy="8" r="1.6" fill="currentColor"/><circle cx="13" cy="3" r="1.6" fill="currentColor"/><circle cx="20" cy="11" r="1.6" fill="currentColor"/><circle cx="16" cy="20" r="1.6" fill="currentColor"/><circle cx="6" cy="19" r="1.6" fill="currentColor"/>',
+    'eye':'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    'eye-off':'<path d="M10.7 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-2.4 3.4M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6M3 3l18 18M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    'lock':'<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    'lock-open':'<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+    'grip-vertical':'<path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01" stroke-width="3"/>',
     'mouse-pointer-2':'<path d="m4 4 7.1 17 2.5-7.4L21 11.1Z"/><path d="m13.6 13.6 4.2 4.2"/>',
     'scan-dashed':'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h.01M11 12h2M17 12h.01"/>',
     'shapes':'<path d="M8.3 2H3a1 1 0 0 0-1 1v5.3a1 1 0 0 0 1.7.7L9 3.7A1 1 0 0 0 8.3 2ZM21 16.7V22h-5.3a1 1 0 0 1-.7-1.7l5.3-5.3a1 1 0 0 1 1.7.7ZM10 17.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM22 8.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z"/>',
@@ -711,7 +753,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.1.1';
+  const APP_VERSION = 'v2.2.0';
   const TOOL_DRAG_THRESHOLD = 6;
   const OVERLAP_COLUMNS = 32;
   const OVERLAP_MIN = 24;
@@ -773,9 +815,12 @@
     pixelClipboard: null,
     activeHandle: null,
     toolArmed: null,
-    toolSettings: { group:'select', selectionShape:'rect', selectionFillMode:'transparent', selectionFillColor:'#ffffff', selectionKeepSource:false, shapeKind:'box', shapeFill:false, color:'#ef4444', fillColor:'#fee2e2', lineWidth:4, opacity:1, penKind:'pen', penColor:'#ef4444', penWidth:4, highlightColor:'#facc15', highlightWidth:18, arrowKind:'arrow', textValue:'', textColor:'#111827', textSize:14, textOutline:false, badgeNumber:1, badgeColor:'#2f80ed', badgeSize:34, mosaicKind:'mosaic', mosaicGrid:20, mosaicBlur:20, mosaicBrushWidth:64, eraserSize:24, eraserMode:'local', watermarkText:'水印', watermarkSize:34, watermarkColor:'#111827', watermarkOpacity:.22, watermarkLayout:'single', watermarkRepeat:9, watermarkSizeMin:24, watermarkSizeMax:48, watermarkAngleMin:-24, watermarkAngleMax:-12, watermarkArea:'full', watermarkSeed:137 },
+    toolSettings: { group:'select', selectionShape:'rect', selectionFillMode:'transparent', selectionFillColor:'#ffffff', selectionKeepSource:false, selectionFeather:0, wandTolerance:24, wandInverse:false, shapeKind:'box', shapeFill:false, color:'#ef4444', fillColor:'#fee2e2', lineWidth:4, opacity:1, penKind:'pen', penColor:'#ef4444', penWidth:4, highlightColor:'#facc15', highlightWidth:18, arrowKind:'arrow', textValue:'', textColor:'#111827', textSize:14, textOutline:false, badgeNumber:1, badgeColor:'#2f80ed', badgeSize:34, mosaicKind:'mosaic', mosaicGrid:20, mosaicBlur:20, mosaicBrushWidth:64, eraserSize:24, eraserMode:'local', watermarkText:'水印', watermarkSize:34, watermarkColor:'#111827', watermarkOpacity:.22, watermarkLayout:'single', watermarkRepeat:9, watermarkSizeMin:24, watermarkSizeMax:48, watermarkAngleMin:-24, watermarkAngleMax:-12, watermarkArea:'full', watermarkSeed:137 },
     selectionBusy: false,
     mobileToolPopoverOpen: false,
+    layerPanelOpen: false,
+    layerMulti: false,
+    picked: [],
     mobileFileOpen: false,
     mobileInfoOpen: false,
     mobileRatioOpen: false,
@@ -822,6 +867,7 @@
   let inlineTextIndex = -1;
   let inlineTextHistoryStarted = false;
   let inlineTextPending = null;
+  let stagePointer = null;
   let wheelEdit = {id:null, key:'', time:0};
   let redrawPending = false;
   let resizeObserver = null;
@@ -886,7 +932,7 @@
     });
     const snapshotAnnotations = state.annotations.map(a => {
       const record = {...a};
-      if(a?.type === 'patch' && a.dataUrl){
+      if(a?.dataUrl){
         const ref = a.dataRef || a.id;
         record.dataRef = ref;
         patchDataStore.set(ref, a.dataUrl);
@@ -898,6 +944,7 @@
       orientation: state.orientation,
       mode: state.mode,
       selected: state.selected,
+      picked: pickedAnnotations().map(a=>a.id),
       autoStitchEnabled: !!state.autoStitchEnabled,
       images: snapshotImages,
       seams: state.seams.map(s => ({...s, divider: s.divider ? {...s.divider} : null})),
@@ -907,7 +954,7 @@
       canvasExpandLockRatio: !!state.canvasExpandLockRatio,
       canvasExpandAnchor: state.canvasExpandAnchor || 'center',
       annotations: snapshotAnnotations,
-      selectionDraft: state.selectionDraft ? {...state.selectionDraft} : null,
+      selectionDraft: state.selectionDraft && !state.selectionDraft.polygon && !state.selectionDraft.mask ? {...state.selectionDraft} : null,
       toolSettings: {...state.toolSettings},
       toolArmed: state.toolArmed,
       splitDraft: state.splitDraft ? {...state.splitDraft} : null,
@@ -988,7 +1035,7 @@
     }
     const annotations = (data.annotations || []).filter(raw => raw && typeof raw === 'object').map(raw => {
       const a = cleanAnnotation(raw);
-      if(a.type === 'patch'){
+      if(a.type === 'patch' || a.shape === 'mask'){
         const ref = a.dataRef || a.id;
         const dataUrl = a.dataUrl || patchDataStore.get(ref);
         if(dataUrl){ a.dataUrl = dataUrl; a.dataRef = ref; }
@@ -996,7 +1043,7 @@
       if(Array.isArray(a.erasures) && a.erasures.length && !a.eraseFrame) a.eraseFrame = annotationEraseFrame(a);
       return a;
     });
-    await Promise.all(annotations.filter(a => a.type === 'patch').map(ensurePatchImage));
+    await Promise.all(annotations.map(ensurePatchImage));
     return {data, images, annotations};
   }
 
@@ -1021,6 +1068,7 @@
     for(const key of ['x','y','w','h','rotation','opacity','lineWidth','fontSize','gridSize','blurRadius','repeatCount','sizeMin','sizeMax','angleMin','angleMax','seed']){
       if(a[key] != null && typeof a[key] !== 'number') a[key] = Number.isFinite(+a[key]) ? +a[key] : undefined;
     }
+    for(const key of ['name','groupId']) if(a[key] != null) a[key] = String(a[key]).slice(0,80);
     return a;
   }
 
@@ -1031,6 +1079,7 @@
     state.orientation = data.orientation === 'horizontal' ? 'horizontal' : 'vertical';
     state.mode = data.mode || 'seam';
     state.selected = data.selected || null;
+    state.picked = Array.isArray(data.picked) ? data.picked.map(String) : [];
     state.autoStitchEnabled = !!data.autoStitchEnabled;
     state.canvasCrop = data.canvasCrop || {top:0,right:0,bottom:0,left:0};
     state.canvasPadding = data.canvasPadding || {top:0,right:0,bottom:0,left:0};
@@ -1038,7 +1087,7 @@
     state.canvasExpandLockRatio = !!data.canvasExpandLockRatio;
     state.canvasExpandAnchor = data.canvasExpandAnchor || 'center';
     state.seams = data.seams || [];
-    annotations.forEach(a => { if(a.type === 'patch' && a.dataUrl) patchDataStore.set(a.dataRef,a.dataUrl); });
+    annotations.forEach(a => { if(a.dataUrl) patchDataStore.set(a.dataRef,a.dataUrl); });
     state.annotations = annotations;
     state.selectionDraft = data.selectionDraft || null;
     if(keepTools){
@@ -2705,7 +2754,7 @@
         const points = annotation.points || [];
         const last = points[points.length-1] || {};
         const look = Object.keys(annotation).filter(key => key !== 'dataUrl' && typeof annotation[key] !== 'object').map(key => annotation[key]).join(',');
-        const loaded = annotation.type === 'patch' && !!patchImageCache.get(annotation.id)?.img?.naturalWidth;
+        const loaded = !!annotation.dataUrl && !!patchImageCache.get(annotation.id)?.img?.naturalWidth;
         return `${look}:${points.length},${last.x},${last.y}:${annotation.erasures?.length || 0}:${loaded}`;
       })
     ].join('|');
@@ -3765,8 +3814,305 @@
     const annotation = state.annotations[index];
     if(!annotation) return false;
     state.selected = {type:'annotation', index, id:annotation.id};
+    state.picked = groupMemberIds(annotation);
+    if(openProperties) state.layerPanelOpen = false;
     state.mobileToolPopoverOpen = !!openProperties;
     return true;
+  }
+
+  // ---- Several selected objects ------------------------------------------------------------
+  // state.selected stays the main object. state.picked lists every selected id and counts only
+  // while it contains the main one, so code that knows a single selection keeps working.
+  function groupMemberIds(a){
+    return a?.groupId ? state.annotations.filter(item=>item?.groupId === a.groupId).map(item=>item.id) : a ? [a.id] : [];
+  }
+
+  function pickedIndices(){
+    const main = selectedAnnotationIndex();
+    if(main < 0) return [];
+    const id = state.annotations[main].id;
+    const picked = Array.isArray(state.picked) && state.picked.includes(id) ? state.picked : [id];
+    return state.annotations.map((a,index)=>picked.includes(a?.id) ? index : -1).filter(index=>index >= 0);
+  }
+
+  function pickedAnnotations(){ return pickedIndices().map(index=>state.annotations[index]); }
+
+  function togglePicked(index){
+    const ids = groupMemberIds(state.annotations[index]);
+    const current = pickedAnnotations().map(a=>a.id);
+    if(!current.length) return setSelectedAnnotation(index,isDesktopLayout());
+    const next = ids.every(id=>current.includes(id)) ? current.filter(id=>!ids.includes(id)) : [...new Set([...current,...ids])];
+    if(!next.length){ state.selected = null; state.picked = []; }
+    else {
+      const main = next.includes(state.selected?.id) ? state.selected.id : next[next.length-1];
+      setSelectedAnnotation(state.annotations.findIndex(a=>a?.id === main),isDesktopLayout());
+      state.picked = next;
+    }
+    return true;
+  }
+
+  function pickAllAnnotations(){
+    const usable = state.annotations.map((a,index)=>({a,index})).filter(({a})=>a && !a.hidden && !a.locked && !['cutout','watermark'].includes(a.type));
+    if(!usable.length) return false;
+    switchToTransformTool(usable[usable.length-1].index);
+    state.picked = usable.map(({a})=>a.id);
+    renderProps(); requestRender();
+    return true;
+  }
+
+  function pickedFrame(){ return unionBounds(pickedAnnotations().map(annotationTransformAabb)); }
+
+  function annotationTransformAabb(a){ return rotateAabb(annotationTransformBounds(a),a.rotation||0); }
+
+  // Locked objects can be looked at and copied, but not changed.
+  function editablePicked(){
+    const usable = pickedAnnotations().filter(a=>!a.locked);
+    if(!usable.length && pickedIndices().length) toast('对象已锁定，先在图层列表里解锁');
+    return usable;
+  }
+
+  function groupPicked(){
+    const members = editablePicked().filter(a=>!['cutout','watermark'].includes(a.type));
+    if(members.length < 2){ if(members.length) toast('按住 Shift 单击，先选中两个以上对象'); return false; }
+    pushHistory();
+    const groupId = uid('grp');
+    members.forEach(a=>{ a.groupId = groupId; });
+    state.picked = members.map(a=>a.id);
+    renderProps(); requestRender();
+    toast(`已把 ${members.length} 个对象成组`);
+    return true;
+  }
+
+  function ungroupPicked(){
+    const members = editablePicked().filter(a=>a.groupId);
+    if(!members.length) return false;
+    pushHistory();
+    members.forEach(a=>{ delete a.groupId; });
+    renderProps(); requestRender();
+    toast('已解组');
+    return true;
+  }
+
+  // Draws objects alone on a transparent canvas. A mosaic brings the picture below it along.
+  async function renderObjects(objects, bounds){
+    await Promise.all(objects.map(ensurePatchImage));
+    const width = Math.max(1,Math.ceil(bounds.w)), height = Math.max(1,Math.ceil(bounds.h));
+    const make = () => {
+      const canvasEl = document.createElement('canvas');
+      canvasEl.width = width; canvasEl.height = height;
+      const c = canvasEl.getContext('2d');
+      c.translate(-bounds.x,-bounds.y);
+      return {canvasEl,c};
+    };
+    const out = make(), layout = computeLayout(true);
+    for(const a of objects){
+      if(a.type !== 'mosaic' && a.type !== 'mosaicPen'){ drawAnnotationWithErasures(out.c,a,layout,true); continue; }
+      const layer = make(), shape = make();
+      const index = state.annotations.findIndex(item=>item?.id === a.id);
+      drawComposition(layer.c,layout,true,true,false,false);
+      state.annotations.slice(0,index < 0 ? state.annotations.length : index).forEach(item=>{ if(item && !item.hidden) drawAnnotationWithErasures(layer.c,item,layout,true); });
+      drawPixelatedMosaic(layer.c,{...a,erasures:[]});
+      if(a.type === 'mosaic'){
+        const points = annotationFrame(a).points;
+        shape.c.beginPath();
+        points.forEach((point,i)=>i ? shape.c.lineTo(point.x,point.y) : shape.c.moveTo(point.x,point.y));
+        shape.c.fill();
+      } else {
+        const points = mosaicPathPoints(a);
+        shape.c.lineWidth = a.lineWidth||24;
+        shape.c.lineCap = shape.c.lineJoin = 'round';
+        shape.c.beginPath();
+        points.forEach((point,i)=>i ? shape.c.lineTo(point.x,point.y) : shape.c.moveTo(point.x,point.y));
+        if(points.length === 1) shape.c.lineTo(points[0].x+.01,points[0].y);
+        shape.c.stroke();
+      }
+      shape.c.globalCompositeOperation = 'destination-out';
+      annotationErasures(a).forEach(mark=>{ shape.c.beginPath(); shape.c.arc(mark.x,mark.y,mark.r,0,Math.PI*2); shape.c.fill(); });
+      layer.c.setTransform(1,0,0,1,0,0);
+      layer.c.globalCompositeOperation = 'destination-in';
+      layer.c.drawImage(shape.canvasEl,0,0);
+      out.c.save();
+      out.c.setTransform(1,0,0,1,0,0);
+      out.c.drawImage(layer.canvasEl,0,0);
+      out.c.restore();
+    }
+    return out.canvasEl;
+  }
+
+  async function mergePicked(){
+    const members = editablePicked().filter(a=>!a.hidden && !['cutout','watermark'].includes(a.type));
+    if(members.length < 2){ if(members.length) toast('按住 Shift 单击，先选中两个以上对象'); return false; }
+    const raw = unionBounds(members.map(annotationBounds));
+    const layout = computeLayout(true);
+    const x = Math.floor(Math.max(raw.x,-layout.fullWidth)), y = Math.floor(Math.max(raw.y,-layout.fullHeight));
+    const bounds = {x, y, w:Math.ceil(raw.x+raw.w)-x, h:Math.ceil(raw.y+raw.h)-y};
+    if(bounds.w*bounds.h > (isMobileLayout() ? 6_000_000 : MAX_SELECTION_PIXELS)){ toast('范围太大，无法拼合，请分几次拼合'); return false; }
+    const ids = members.map(a=>a.id).join('|');
+    const canvasEl = await renderObjects(members,bounds);
+    const dataUrl = await canvasToDataUrlAsync(canvasEl,'image/png');
+    if(!dataUrl.startsWith('data:image/png')){ toast('拼合失败：范围太大'); return false; }
+    if(pickedAnnotations().filter(a=>members.includes(a)).map(a=>a.id).join('|') !== ids) return false; // selection changed meanwhile
+    const id = uid('ann');
+    const patch = {id, dataRef:id, type:'patch', name:'拼合', x:bounds.x, y:bounds.y, w:bounds.w, h:bounds.h, dataUrl, opacity:1, rotation:0};
+    await ensurePatchImage(patch);
+    pushHistory();
+    patchDataStore.set(id,dataUrl);
+    const top = state.annotations.lastIndexOf(members[members.length-1]);
+    state.annotations.splice(top,1,patch);
+    state.annotations = state.annotations.filter(a=>!members.includes(a));
+    switchToTransformTool(state.annotations.indexOf(patch));
+    toast(`已把 ${members.length} 个对象拼合成一张图，要拆开请撤销`);
+    return true;
+  }
+
+  // ---- Layer list --------------------------------------------------------------------------
+  const LAYER_KINDS = Object.freeze({box:['rectangle','矩形'],boxFill:['rectangle','矩形'],circle:['circle','圆形'],circleFill:['circle','圆形'],line:['line','直线'],arrow:['arrow-up-right','箭头'],doubleArrow:['double-arrow','双箭头'],pen:['pencil','铅笔'],highlight:['highlighter','荧光笔'],text:['type','文字'],badge:['badge-1','标号'],mosaic:['mosaic-pixels','马赛克'],mosaicPen:['mosaic-pixels','马赛克画笔'],watermark:['stamp','水印'],patch:['images','贴片'],cutout:['scan-dashed','挖空'],redact:['rectangle','遮盖']});
+
+  function layerName(a){
+    if(a.name) return a.name;
+    const kind = LAYER_KINDS[a.type]?.[1] || '对象';
+    const text = ['text','badge','watermark'].includes(a.type) ? String(a.text || '').replace(/\s+/g,' ').trim().slice(0,24) : '';
+    return text ? `${kind}：${text}` : kind;
+  }
+
+  function layerListHtml(){
+    const picked = pickedIndices();
+    const rows = state.annotations.map((a,index)=>{
+      if(!a) return '';
+      const id = escapeHtml(a.id), name = escapeHtml(layerName(a));
+      return `<div class="layer-row ${picked.includes(index)?'active':''} ${a.hidden?'is-hidden':''} ${a.groupId?'in-group':''}" data-layer-id="${id}">
+        <button type="button" class="layer-btn layer-grip" data-layer-grip title="拖动排序" aria-label="拖动排序">${icon('grip-vertical')}</button>
+        <span class="layer-kind">${icon(LAYER_KINDS[a.type]?.[0] || 'shapes')}</span>
+        <span class="layer-name" title="${name}（双击改名）">${name}</span>
+        <button type="button" class="layer-btn ${a.locked?'on':''}" data-layer-lock title="${a.locked?'解锁':'锁定'}" aria-label="${a.locked?'解锁':'锁定'}">${icon(a.locked?'lock':'lock-open')}</button>
+        <button type="button" class="layer-btn ${a.hidden?'on':''}" data-layer-hide title="${a.hidden?'显示':'隐藏'}" aria-label="${a.hidden?'显示':'隐藏'}">${icon(a.hidden?'eye-off':'eye')}</button>
+      </div>`;
+    }).reverse().join('');
+    const several = picked.length > 1, grouped = pickedAnnotations().some(a=>a.groupId);
+    return `<div class="layer-head"><strong>图层</strong>${state.annotations.length > 1 ? `
+      <button type="button" class="mini-btn ${state.layerMulti?'active':''}" data-layer-multi title="打开后逐个点选多个对象（电脑上也可以按住 Shift 单击）">多选</button>` : ''}${several ? `
+      <button type="button" class="mini-btn" data-list-action="${grouped?'ungroup':'group'}">${grouped?'解组':'成组'}</button>
+      <button type="button" class="mini-btn" data-list-action="merge" title="画成一张贴片，只能撤销还原">拼合</button>` : ''}</div>
+      <div class="layer-list">${rows || '<div class="layer-empty">还没有标注对象</div>'}</div>`;
+  }
+
+  function changeLayers(index, change){
+    const ids = groupMemberIds(state.annotations[index]);
+    if(!ids.length) return;
+    pushHistory();
+    state.annotations.forEach(a=>{ if(ids.includes(a?.id)) change(a); });
+    renderProps(); requestRender();
+  }
+
+  function renameLayer(row, a){
+    const label = row.querySelector('.layer-name');
+    if(!label || row.querySelector('input')) return;
+    const input = document.createElement('input');
+    input.className = 'layer-name-input';
+    input.value = layerName(a);
+    input.maxLength = 60;
+    label.replaceWith(input);
+    input.focus(); input.select();
+    let done = false;
+    const finish = save => {
+      if(done) return;
+      done = true;
+      const value = input.value.trim();
+      const target = state.annotations.find(item=>item?.id === a.id);
+      if(save && target && value !== layerName(target)){
+        pushHistory();
+        if(value) target.name = value; else delete target.name;
+      }
+      renderProps(); requestRender();
+    };
+    input.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key === 'Enter') finish(true); if(e.key === 'Escape') finish(false); });
+    input.addEventListener('blur',()=>finish(true));
+  }
+
+  function bindLayerList(root){
+    const list = root?.querySelector('.layer-list');
+    if(!list) return;
+    const indexOfRow = row => state.annotations.findIndex(a=>a?.id === row.dataset.layerId);
+    root.querySelector('[data-layer-multi]')?.addEventListener('click',()=>{ state.layerMulti = !state.layerMulti; renderProps(); });
+    root.querySelector('[data-list-action]')?.addEventListener('click',e=>e.currentTarget.dataset.listAction === 'group' ? groupPicked() : ungroupPicked());
+    root.querySelector('[data-list-action="merge"]')?.addEventListener('click',()=>void mergePicked());
+    list.querySelectorAll('[data-layer-id]').forEach(row=>{
+      row.querySelector('[data-layer-hide]').addEventListener('click',()=>{
+        const index = indexOfRow(row), hidden = !state.annotations[index]?.hidden;
+        changeLayers(index,a=>{ if(hidden) a.hidden = true; else delete a.hidden; });
+      });
+      row.querySelector('[data-layer-lock]').addEventListener('click',()=>{
+        const index = indexOfRow(row), locked = !state.annotations[index]?.locked;
+        changeLayers(index,a=>{ if(locked) a.locked = true; else delete a.locked; });
+      });
+      row.addEventListener('click',e=>{
+        if(e.target.closest('button,input')) return;
+        const index = indexOfRow(row);
+        if(index < 0) return;
+        const adding = e.shiftKey || e.ctrlKey || e.metaKey || state.layerMulti;
+        if(e.detail > 1 && !adding){ renameLayer(row,state.annotations[index]); return; }
+        if(state.toolArmed !== 'select'){ state.toolSettings.group = 'select'; state.toolArmed = 'select'; updateModeButtons(); }
+        if(adding){
+          togglePicked(index);
+          if(state.layerPanelOpen) state.mobileToolPopoverOpen = true;
+          renderProps(); requestRender();
+          return;
+        }
+        const wasSeveral = pickedIndices().length > 1;
+        setSelectedAnnotation(index,isDesktopLayout());
+        if(state.layerPanelOpen) state.mobileToolPopoverOpen = true;
+        if(wasSeveral || pickedIndices().length > 1){ renderProps(); requestRender(); return; }
+        // Rows stay in place so that a double click reaches the same row.
+        const picked = pickedIndices();
+        list.querySelectorAll('[data-layer-id]').forEach(item=>item.classList.toggle('active',picked.includes(indexOfRow(item))));
+        if(isMobileLayout()) revealAnnotation(state.annotations[index]);
+        else renderToolDock();
+        requestRender();
+      });
+      row.querySelector('[data-layer-grip]').addEventListener('pointerdown',e=>startLayerDrag(e,list,row));
+    });
+  }
+
+  function revealAnnotation(a){
+    const b = annotationBounds(a), view = visibleWorldRect();
+    if(b.x < view.x+view.w && b.x+b.w > view.x && b.y < view.y+view.h && b.y+b.h > view.y) return;
+    setViewportCenter(b.x+b.w/2,b.y+b.h/2);
+  }
+
+  function startLayerDrag(e, list, row){
+    e.preventDefault(); e.stopPropagation();
+    const grip = e.currentTarget;
+    grip.setPointerCapture?.(e.pointerId);
+    const rows = [...list.querySelectorAll('[data-layer-id]')];
+    let target = rows.indexOf(row);
+    const move = ev => {
+      ev.preventDefault();
+      const box = list.getBoundingClientRect();
+      if(ev.clientY < box.top+24) list.scrollTop -= 10;
+      if(ev.clientY > box.bottom-24) list.scrollTop += 10;
+      target = rows.filter(item=>item !== row).reduce((count,item)=>{ const r = item.getBoundingClientRect(); return count+(ev.clientY > r.top+r.height/2 ? 1 : 0); },0);
+      const rest = rows.filter(item=>item !== row);
+      rows.forEach(item=>item.classList.remove('drop-before','drop-after'));
+      row.classList.add('dragging');
+      if(rest[target]) rest[target].classList.add('drop-before'); else rest[rest.length-1]?.classList.add('drop-after');
+    };
+    const stop = save => {
+      grip.removeEventListener('pointermove',move);
+      grip.removeEventListener('pointerup',up);
+      grip.removeEventListener('pointercancel',cancel);
+      const order = rows.filter(item=>item !== row);
+      order.splice(target,0,row);
+      if(save && order.some((item,i)=>item !== rows[i])){
+        pushHistory();
+        const ids = order.map(item=>item.dataset.layerId).reverse();
+        state.annotations.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
+      }
+      renderProps(); requestRender();
+    };
+    const up = () => stop(true), cancel = () => stop(false);
+    grip.addEventListener('pointermove',move);
+    grip.addEventListener('pointerup',up);
+    grip.addEventListener('pointercancel',cancel);
   }
 
   function avoidSelectedAnnotationOcclusion(){
@@ -3900,6 +4246,7 @@
   }
 
   function mobileToolGroupTap(group){
+    if(state.layerPanelOpen){ state.layerPanelOpen = false; state.mobileToolPopoverOpen = false; }
     const sameGroup = (state.toolSettings.group || 'select') === group;
     if(sameGroup && group === 'select'){
       state.selected = null;
@@ -4025,7 +4372,8 @@
     toolPopover.classList.remove('mobile-collapsed');
     const a = selectedAnnotation();
     if(a?.type !== 'text' && inlineTextIndex >= 0) closeInlineTextEditor(false);
-    let html = a ? annotationPopover(a) : groupPopover();
+    const layersOnMobile = state.layerPanelOpen && isMobileLayout();
+    let html = layersOnMobile ? layerListHtml() : a ? annotationPopover(a) : groupPopover();
     if(!html){ toolPopover.innerHTML = ''; toolPopover.classList.remove('show'); return; }
     toolPopover.innerHTML = html;
     enhanceMobileNumberInputs();
@@ -4035,6 +4383,7 @@
     toolPopover.onmousedown = e => { if(inlineTextIndex >= 0 && !/^(INPUT|SELECT)$/.test(e.target.tagName)) e.preventDefault(); };
     toolPopover.onscroll = closeWidthPicker;
     bindToolPopoverEvents();
+    if(layersOnMobile) bindLayerList(toolPopover);
     toolPopover.classList.add('show');
     requestAnimationFrame(()=>{ positionToolPopover(activeAnchorButton()); avoidSelectedAnnotationOcclusion(); });
   }
@@ -4363,7 +4712,8 @@
     if(g === 'marquee'){
       const shape = s.selectionShape || 'rect';
       return compactPanel(
-        propertySection('shapes','选区形状',`<button class="pop-chip ${shape==='rect'?'active':''}" data-selection-shape="rect" title="矩形选区">${svgIcon('rect')}</button><button class="pop-chip ${shape==='ellipse'?'active':''}" data-selection-shape="ellipse" title="椭圆选区">${svgIcon('circle')}</button><button class="pop-chip ${shape==='free'?'active':''}" data-selection-shape="free" title="自由选区">${svgIcon('freeSelect')}</button><button class="mini-btn" data-selection-action="paste" ${state.pixelClipboard?'':'disabled'} title="粘贴">${icon('clipboard-paste')}</button>`)+
+        propertySection('shapes','选区形状',`<button class="pop-chip ${shape==='rect'?'active':''}" data-selection-shape="rect" title="矩形选区">${svgIcon('rect')}</button><button class="pop-chip ${shape==='ellipse'?'active':''}" data-selection-shape="ellipse" title="椭圆选区">${svgIcon('circle')}</button><button class="pop-chip ${shape==='free'?'active':''}" data-selection-shape="free" title="自由选区">${svgIcon('freeSelect')}</button><button class="pop-chip ${shape==='polygon'?'active':''}" data-selection-shape="polygon" title="多边形：逐点单击，点回起点或双击闭合">${icon('polygon')}</button><button class="pop-chip ${shape==='wand'?'active':''}" data-selection-shape="wand" title="魔棒：单击取颜色相近的相连区域">${icon('wand-sparkles')}</button><button class="mini-btn" data-selection-action="paste" ${state.pixelClipboard?'':'disabled'} title="粘贴">${icon('clipboard-paste')}</button>`)+
+        propertySection('sliders-horizontal','羽化与容差',`<label class="geometry-field"><span class="wide">羽化</span>${numberInput('selectionFeather',Math.round(s.selectionFeather||0),0,100)}</label>${shape==='wand' ? `<label class="geometry-field"><span class="wide">容差</span>${numberInput('wandTolerance',Math.round(s.wandTolerance||0),0,120)}</label><button class="pop-chip ${s.wandInverse?'active':''}" data-wand-inverse title="取这张图里除该颜色以外的部分（去纯色底）">反选</button>` : ''}`)+
         propertySection('copy','抠出方式',`<button class="pop-chip ${s.selectionKeepSource?'':'active'}" ${s.selectionKeepSource?'data-selection-keep':''} title="抠出来，原位置挖空">移走</button><button class="pop-chip ${s.selectionKeepSource?'active':''}" ${s.selectionKeepSource?'':'data-selection-keep'} title="只复制一份，原图不变">复制一份</button>`)+
         (s.selectionKeepSource ? '' : propertySection('paint-bucket','原位背景',selectionFillControls(selectionFillMode(),s.selectionFillColor || '#ffffff')))
       );
@@ -4430,7 +4780,8 @@
   }
 
   function objectControlRow(extra=''){
-    return propertySection('layers','图层与对象操作',`${layerButtons()}<span class="pop-separator"></span>${extra}<span class="pop-actions"><button class="mini-btn" id="duplicateAnnotationBtnFloat" title="复制">${icon('copy')}</button><button class="mini-btn warn" id="deleteAnnotationBtnFloat" title="删除">${icon('trash-2')}</button><button class="mini-btn" id="hideToolPopoverBtnFloat" title="收起">${icon('chevron-down')}</button></span>`,'object-control-row');
+    const extras = extra+nextImageButton();
+    return (extras ? propertySection('sliders-horizontal','对象操作',extras) : '')+propertySection('layers','图层与对象操作',`${layerButtons()}<span class="pop-separator"></span><span class="pop-actions"><button class="mini-btn" id="duplicateAnnotationBtnFloat" title="复制">${icon('copy')}</button><button class="mini-btn warn" id="deleteAnnotationBtnFloat" title="删除">${icon('trash-2')}</button><button class="mini-btn" id="hideToolPopoverBtnFloat" title="收起">${icon('chevron-down')}</button></span>`,'object-control-row');
   }
 
   function reverseSelectedArrow(){
@@ -4455,7 +4806,27 @@
       (shapeLike ? field('宽','w',a.w||1,'宽')+field('高','h',a.h||1,'高') : ''),'geometry-inputs');
   }
 
+  function lockedPopover(){
+    return compactPanel(propertySection('lock','已锁定',`<span class="pop-note">已锁定</span><button class="mini-btn" data-unlock-picked>解锁</button>`));
+  }
+
+  function groupActions(){
+    const members = pickedAnnotations(), grouped = members.some(a=>a.groupId);
+    return `${members.length > 1 ? `${grouped ? '<button class="mini-btn" data-group-action="ungroup" title="解组（Ctrl/Cmd + Shift + G）">解组</button>' : '<button class="mini-btn" data-group-action="group" title="成组，可再拆开（Ctrl/Cmd + G）">成组</button>'}<button class="mini-btn" data-group-action="merge" title="画成一张贴片，只能撤销还原（Ctrl/Cmd + E）">拼合</button>` : ''}`;
+  }
+
+  function nextImageButton(){
+    return state.images.length > 1 ? '<button class="mini-btn" data-copy-to-next title="复制到下一张图的相同位置">到下一张图</button>' : '';
+  }
+
+  function severalPopover(){
+    return compactPanel(propertySection('layers',`已选 ${pickedIndices().length} 个对象`,`<span class="pop-note">已选 ${pickedIndices().length} 个</span>${groupActions()}`)+objectControlRow(''));
+  }
+
   function annotationPopover(a){
+    if(pickedAnnotations().some(item=>item.locked)) return lockedPopover();
+    if(pickedIndices().length > 1) return severalPopover();
+    if(a.type === 'cutout') return compactPanel(propertySection('scan-dashed','挖空',`<span class="pop-note">挖空区域</span><button class="mini-btn warn" id="deleteAnnotationBtnFloat" title="删除挖空，恢复原图">恢复原图</button>`));
     if(a.type === 'patch'){
       const shrink = a.sourceSelection && classifyCanvasShrinkSelection(a.sourceSelection, computeLayout(true)) ? `<button class="mini-btn warn" data-selection-action="shrink" title="删除原选区并收缩画布">收缩</button>` : '';
       return compactPanel(
@@ -4521,7 +4892,7 @@
   }
   function bindToolPopoverEvents(){
     if(!toolPopover) return;
-    const numericToolKeys = ['lineWidth','penWidth','highlightWidth','textSize','badgeNumber','badgeSize','mosaicGrid','mosaicBlur','mosaicBrushWidth','eraserSize','watermarkSize','watermarkRepeat','watermarkSizeMin','watermarkSizeMax','watermarkAngleMin','watermarkAngleMax','watermarkSeed'];
+    const numericToolKeys = ['lineWidth','penWidth','highlightWidth','textSize','badgeNumber','badgeSize','mosaicGrid','mosaicBlur','mosaicBrushWidth','eraserSize','watermarkSize','watermarkRepeat','watermarkSizeMin','watermarkSizeMax','watermarkAngleMin','watermarkAngleMax','watermarkSeed','selectionFeather','wandTolerance'];
     const numericAnnKeys = ['x','y','w','h','fontSize','lineWidth','gridSize','repeatCount','rotation','sizeMin','sizeMax','angleMin','angleMax','seed'];
 
     toolPopover.querySelectorAll('[data-width-picker]').forEach(trigger=>{
@@ -4539,7 +4910,7 @@
         if(val === 'toggle') val = !state.toolSettings[key];
         if(['shapeFill','textOutline','textVertical'].includes(key)) val = !!val;
         if(el.type === 'number' && !String(el.value).trim()) return; // still typing
-        if(numericToolKeys.includes(key)) val = key.startsWith('watermarkAngle') ? Math.round(+val || 0) : Math.max(1,Math.round(+val || 1));
+        if(numericToolKeys.includes(key)) val = key === 'selectionFeather' || key === 'wandTolerance' ? clamp(Math.round(+val || 0),0,key === 'wandTolerance' ? 120 : 100) : key.startsWith('watermarkAngle') ? Math.round(+val || 0) : Math.max(1,Math.round(+val || 1));
         if(['opacity','watermarkOpacity'].includes(key)) val = clamp(parseFloat(val || '1'), .05, 1);
         setToolSize(key,val);
         if(key.startsWith('watermark')) normalizeWatermarkConfig(state.toolSettings,true);
@@ -4720,6 +5091,21 @@
     bindMobileNumberSteppers();
 
     toolPopover.querySelector('[data-edit-text]')?.addEventListener('click', e=>{ e.preventDefault(); const idx=selectedAnnotationIndex(); if(idx<0) return; state.mobileToolPopoverOpen=false; renderToolDock(); if(isMobileLayout()) openMobileTextEditor(idx,true); else openInlineTextEditor(idx,true); });
+    toolPopover.querySelector('[data-copy-to-next]')?.addEventListener('click', copyPickedToNextImage);
+    toolPopover.querySelectorAll('[data-group-action]').forEach(btn=>btn.addEventListener('click', ()=>{
+      if(btn.dataset.groupAction === 'group') groupPicked();
+      if(btn.dataset.groupAction === 'ungroup') ungroupPicked();
+      if(btn.dataset.groupAction === 'merge') void mergePicked();
+    }));
+    toolPopover.querySelector('[data-unlock-picked]')?.addEventListener('click', ()=>{
+      pushHistory();
+      pickedAnnotations().forEach(a=>{ delete a.locked; });
+      renderProps(); requestRender();
+    });
+    toolPopover.querySelector('[data-wand-inverse]')?.addEventListener('click', ()=>{
+      state.toolSettings.wandInverse = !state.toolSettings.wandInverse;
+      renderToolDock();
+    });
     toolPopover.querySelector('[data-restore-erased]')?.addEventListener('click', ()=>{
       const a = selectedAnnotation();
       if(!a?.erasures?.length) return;
@@ -4845,6 +5231,19 @@
     const idx = selectedAnnotationIndex();
     const current = state.annotations[idx];
     if(idx < 0 || !current || current.type === 'cutout') return false;
+    if(pickedIndices().length > 1){
+      const members = pickedAnnotations();
+      const rest = state.annotations.filter(a=>!members.includes(a));
+      const at = action === 'front' ? rest.length : action === 'back' ? 0
+        : action === 'forward' ? Math.min(rest.length,rest.filter(a=>state.annotations.indexOf(a) < state.annotations.indexOf(members[members.length-1])).length+1)
+        : Math.max(0,rest.filter(a=>state.annotations.indexOf(a) < state.annotations.indexOf(members[0])).length-1);
+      const next = [...rest.slice(0,at),...members,...rest.slice(at)];
+      if(next.every((a,i)=>a === state.annotations[i])) return false;
+      pushHistory();
+      state.annotations = next;
+      renderProps(); requestRender();
+      return true;
+    }
     const selectedId = current.id;
     const visibleIndices = state.annotations.map((annotation,index)=>annotation?.type === 'cutout' ? -1 : index).filter(index=>index >= 0);
     const visiblePosition = visibleIndices.indexOf(idx);
@@ -4877,15 +5276,13 @@
   }
 
   function duplicateSelectedAnnotation(){
-    const idx = selectedAnnotationIndex();
-    if(idx < 0) return;
-    if(state.annotations[idx]?.type === 'watermark'){ toast('水印保持单一对象'); return; }
+    const objects = pickedAnnotations().filter(a=>!['cutout','watermark'].includes(a.type));
+    if(!objects.length){ if(selectedAnnotation()?.type === 'watermark') toast('水印保持单一对象'); return; }
     pushHistory();
-    const copy = detachAnnotationSourceLink(JSON.parse(JSON.stringify(state.annotations[idx])));
-    copy.id = uid('ann'); copy.x = (copy.x||0)+24; copy.y = (copy.y||0)+24;
-    state.annotations.push(copy);
-    setSelectedAnnotation(state.annotations.length-1, true);
-    renderProps(); requestRender();
+    const copies = freshCopies(objects);
+    if(copies.length === 1) delete copies[0].groupId;
+    copies.forEach(copy=>{ copy.x = (copy.x||0)+24; copy.y = (copy.y||0)+24; });
+    selectCopies(copies);
   }
 
   function normalizedSelectionBounds(selection=state.selectionDraft){
@@ -4984,7 +5381,7 @@
   }
 
   async function ensurePatchImagesReady(){
-    await Promise.all(state.annotations.filter(a=>a?.type === 'patch').map(ensurePatchImage));
+    await Promise.all(state.annotations.map(ensurePatchImage));
   }
 
   function selectionEdgeColor(canvas){
@@ -5018,6 +5415,8 @@
   }
 
   function canvasToDataUrlAsync(canvasEl, mime='image/png', quality=undefined){
+    // toBlob waits for an idle moment, up to a second. Small pictures encode faster than that.
+    if(canvasEl.width*canvasEl.height <= 1_500_000) return Promise.resolve(canvasEl.toDataURL(mime,quality));
     return new Promise(resolve => {
       if(!canvasEl.toBlob){ resolve(canvasEl.toDataURL('image/png')); return; }
       canvasEl.toBlob(async blob => {
@@ -5029,7 +5428,7 @@
   }
 
   async function captureSelectionBitmap(selection=state.selectionDraft){
-    const bounds = normalizedSelectionBounds(selection);
+    let bounds = normalizedSelectionBounds(selection);
     if(!bounds || !selection?.ready) return null;
     const maxSide = isMobileLayout() ? 4096 : 8192;
     const maxPixels = isMobileLayout() ? 6_000_000 : MAX_SELECTION_PIXELS;
@@ -5039,6 +5438,8 @@
     }
     try{
       await ensurePatchImagesReady();
+      const mask = selectionMask(selection);
+      if(mask) bounds = {x:mask.x,y:mask.y,w:mask.w,h:mask.h};
       const out = document.createElement('canvas');
       out.width = Math.max(1, bounds.w);
       out.height = Math.max(1, bounds.h);
@@ -5052,16 +5453,24 @@
         dividers: (full.dividers || []).filter(intersects)
       };
       oc.save();
-      selectionPath(oc, selection, bounds.x, bounds.y);
-      oc.clip();
+      if(!mask){
+        selectionPath(oc, selection, bounds.x, bounds.y);
+        oc.clip();
+      }
       oc.translate(-bounds.x, -bounds.y);
       drawComposition(oc, captureLayout, true, true);
       oc.restore();
+      if(mask){
+        oc.globalCompositeOperation = 'destination-in';
+        oc.drawImage(mask.canvas,0,0);
+        oc.globalCompositeOperation = 'source-over';
+      }
       const points = (selection.points || []).map(point=>({x:Math.round(point.x-bounds.x), y:Math.round(point.y-bounds.y)}));
       const edgeColor = selectionEdgeColor(out);
       const dataUrl = await canvasToDataUrlAsync(out,'image/png');
       if(!dataUrl.startsWith('data:image/png')) throw new Error('selection could not be encoded');
-      return {kind:'bitmap', dataUrl, width:bounds.w, height:bounds.h, sourceX:bounds.x, sourceY:bounds.y, shape:selection.shape || 'rect', points, edgeColor, pasteCount:0};
+      const maskUrl = mask ? await canvasToDataUrlAsync(mask.canvas,'image/png') : null;
+      return {kind:'bitmap', maskUrl, dataUrl, width:bounds.w, height:bounds.h, sourceX:bounds.x, sourceY:bounds.y, shape:mask ? 'mask' : selection.shape || 'rect', points:mask ? [] : points, edgeColor, sourceImage:hostImageOf({type:'patch',x:bounds.x,y:bounds.y,w:bounds.w,h:bounds.h}), pasteCount:0};
     }catch(e){
       toast('选区提取失败，请缩小选区后重试');
       return null;
@@ -5104,16 +5513,8 @@
     const objects = clip.annotations || [clip.annotation];
     await Promise.all(objects.filter(a=>a.type === 'patch').map(ensurePatchImage));
     const b = unionBounds(objects.map(annotationBounds));
-    const width = Math.max(1,Math.ceil(b.w)), height = Math.max(1,Math.ceil(b.h));
-    if(width*height > MAX_SELECTION_PIXELS) return null;
-    const canvasEl = document.createElement('canvas');
-    canvasEl.width = width; canvasEl.height = height;
-    const c = canvasEl.getContext('2d');
-    c.translate(-b.x,-b.y);
-    const layout = computeLayout(true);
-    if(objects.some(a=>a.type === 'mosaic' || a.type === 'mosaicPen')) drawComposition(c,layout,true,true,false,false);
-    objects.forEach(a=>drawAnnotationWithErasures(c,a,layout,true));
-    return canvasEl;
+    if(Math.ceil(b.w)*Math.ceil(b.h) > MAX_SELECTION_PIXELS) return null;
+    return renderObjects(objects,b);
   }
 
   function publishClipboard(clip){
@@ -5163,8 +5564,14 @@
     }
     const a = selectedAnnotation();
     if(!a || a.type === 'cutout') return false;
+    const several = pickedAnnotations().filter(item=>!['cutout','watermark'].includes(item.type));
+    if(several.length > 1){
+      setPixelClipboard({kind:'annotations', annotations:several.map(cloneAnnotationForDrag), sourceImage:hostImageOf(several[0]), pasteCount:0});
+      toast(`已复制 ${several.length} 个对象`);
+      return true;
+    }
     if(a.type === 'watermark'){ toast('水印整张图只有一个，不能复制'); return false; }
-    setPixelClipboard({kind:'annotation', annotation:cloneAnnotationForDrag(a), pasteCount:0});
+    setPixelClipboard({kind:'annotation', annotation:cloneAnnotationForDrag(a), sourceImage:hostImageOf(a), pasteCount:0});
     toast('已复制标注');
     return true;
   }
@@ -5175,13 +5582,16 @@
       if(!captured) return false;
       pushHistory();
       setPixelClipboard(captured);
-      state.annotations.push({id:uid('ann'), type:'cutout', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, shape:captured.shape || 'rect', points:(captured.points || []).map(point=>({...point})), fillMode:selectionFillMode(), fillColor:selectionFillColor(captured.edgeColor), opacity:1});
+      const hole = {id:uid('ann'), type:'cutout', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, shape:captured.shape || 'rect', points:(captured.points || []).map(point=>({...point})), fillMode:selectionFillMode(), fillColor:selectionFillColor(captured.edgeColor), opacity:1};
+      attachCutoutMask(hole,captured);
+      state.annotations.push(hole);
       state.selected = null;
       state.selectionDraft = null;
       renderToolDock(); renderProps(); requestRender();
       toast(`已剪切，原位置填充：${selectionFillLabel()}`);
       return true;
     }
+    if(pickedIndices().length && !editablePicked().length) return false;
     if(!await copyPixelSelection()) return false;
     deleteSelectedAnnotation();
     toast('已剪切标注');
@@ -5194,9 +5604,54 @@
   }
 
   // Next to the original while that is on screen, otherwise in the middle of what the user sees.
-  function pasteOffset(bounds, count){
+  function hostImageOf(a){ return anchorHostAt(layoutAnchorTable().table,anchorPoint(a)); }
+
+  // New ids for copies; members of a group stay together in a new group.
+  function freshCopies(objects){
+    const groups = new Map();
+    return objects.map(source=>{
+      const a = detachAnnotationSourceLink(cloneAnnotationForDrag(source));
+      a.id = uid('ann');
+      delete a.anchor;
+      delete a.locked;
+      if(a.groupId){
+        if(!groups.has(a.groupId)) groups.set(a.groupId,uid('grp'));
+        a.groupId = groups.get(a.groupId);
+      }
+      return a;
+    });
+  }
+
+  function selectCopies(copies){
+    state.annotations.push(...copies);
+    switchToTransformTool(state.annotations.length-1);
+    state.picked = copies.map(a=>a.id);
+    renderProps(); requestRender();
+    copies.forEach(a=>void ensurePatchImage(a));
+  }
+
+  function copyPickedToNextImage(){
+    const objects = pickedAnnotations().filter(a=>!['cutout','watermark'].includes(a.type));
+    if(!objects.length || state.images.length < 2) return false;
+    const {table} = layoutAnchorTable(), order = [...table.keys()];
+    const from = hostImageOf(objects[0]), to = order[(order.indexOf(from)+1)%order.length];
+    const a = table.get(from), b = table.get(to), k = b.w/a.w;
+    pushHistory();
+    // Same place relative to the picture as it is shown.
+    const copies = freshCopies(objects).map(item=>transformAnnotation(item,{k,x:b.x-a.x*k,y:b.y-a.y*k}));
+    selectCopies(copies);
+    copies.forEach(revealAnnotation);
+    toast(`已复制到第 ${order.indexOf(to)+1} 张图`);
+    return true;
+  }
+
+  function pasteOffset(bounds, count, sourceImage=null){
     const step = 24*count;
     const layout = computeLayout(true), view = visibleWorldRect();
+    // Pointing at another picture means "put it there".
+    const p = stagePointer && screenToWorld(stagePointer.x,stagePointer.y);
+    const under = p && layout.items.find(item=>p.x >= item.dx && p.x < item.dx+item.dw && p.y >= item.dy && p.y < item.dy+item.dh);
+    if(under && sourceImage && under.img.id !== sourceImage) return {x:Math.round(p.x-bounds.x-bounds.w/2), y:Math.round(p.y-bounds.y-bounds.h/2)};
     const x1 = Math.max(0,view.x), y1 = Math.max(0,view.y);
     const x2 = Math.min(layout.fullWidth,view.x+view.w), y2 = Math.min(layout.fullHeight,view.y+view.h);
     const cx = bounds.x+bounds.w/2+step, cy = bounds.y+bounds.h/2+step;
@@ -5210,16 +5665,23 @@
     pushHistory();
     clip.pasteCount = Math.max(0, Math.round(clip.pasteCount || 0)) + 1;
     let a;
+    if(clip.kind === 'annotations'){
+      const copies = freshCopies(clip.annotations);
+      const offset = pasteOffset(unionBounds(copies.map(annotationBounds)),clip.pasteCount,clip.sourceImage);
+      copies.forEach(item=>{ item.x = Math.round((item.x||0)+offset.x); item.y = Math.round((item.y||0)+offset.y); });
+      selectCopies(copies);
+      toast(`已粘贴 ${copies.length} 个对象`);
+      return true;
+    }
     if(clip.kind === 'annotation'){
-      a = detachAnnotationSourceLink(cloneAnnotationForDrag(clip.annotation));
-      a.id = uid('ann');
-      delete a.anchor;
-      const offset = pasteOffset(annotationBounds(a),clip.pasteCount);
+      [a] = freshCopies([clip.annotation]);
+      delete a.groupId;
+      const offset = pasteOffset(annotationBounds(a),clip.pasteCount,clip.sourceImage);
       a.x = Math.round((a.x || 0) + offset.x);
       a.y = Math.round((a.y || 0) + offset.y);
     } else {
       const id = uid('ann');
-      const offset = pasteOffset({x:clip.sourceX||0,y:clip.sourceY||0,w:clip.width,h:clip.height},clip.pasteCount);
+      const offset = pasteOffset({x:clip.sourceX||0,y:clip.sourceY||0,w:clip.width,h:clip.height},clip.pasteCount,clip.sourceImage);
       a = {id, dataRef:id, type:'patch', x:Math.round((clip.sourceX || 0) + offset.x), y:Math.round((clip.sourceY || 0) + offset.y), w:clip.width, h:clip.height, dataUrl:clip.dataUrl, opacity:1};
       patchDataStore.set(id,clip.dataUrl);
     }
@@ -5235,10 +5697,18 @@
   }
 
 
+  function attachCutoutMask(cutout, captured){
+    if(!captured.maskUrl) return;
+    Object.assign(cutout,{shape:'mask', dataUrl:captured.maskUrl, dataRef:cutout.id});
+    patchDataStore.set(cutout.id,captured.maskUrl);
+    void ensurePatchImage(cutout);
+  }
+
   async function finalizeSelectionAsTransform(){
     if(state.selectionBusy || !state.selectionDraft?.ready) return false;
     state.selectionBusy = true;
-    const selection = JSON.parse(JSON.stringify(state.selectionDraft));
+    const {mask:wandMask, ...plainSelection} = state.selectionDraft;
+    const selection = {...JSON.parse(JSON.stringify(plainSelection)), mask:wandMask};
     const sourceImageSignature = state.images.map(image=>image.id).join('|');
     renderToolDock();
     try{
@@ -5251,11 +5721,14 @@
       pushHistory();
       const cutoutId = uid('ann');
       const id = uid('ann');
-      const sourceSelection = {...selection, x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, ready:true, points:(selection.points || []).map(point=>({...point}))};
+      const {mask:_mask, ...sourceShape} = selection;
+      const sourceSelection = {...sourceShape, shape:captured.shape || 'rect', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, ready:true, points:(selection.points || []).map(point=>({...point}))};
       const cutout = {id:cutoutId, type:'cutout', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, shape:captured.shape || 'rect', points:(captured.points || []).map(point=>({...point})), fillMode:selectionFillMode(), fillColor:selectionFillColor(captured.edgeColor), opacity:1, sourcePatchId:id};
+      attachCutoutMask(cutout,captured);
       const patch = {id, dataRef:id, type:'patch', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, dataUrl:captured.dataUrl, opacity:1, rotation:0, sourceSelection, sourceBackgroundColor:captured.edgeColor, sourceCutoutId:cutoutId};
       patchDataStore.set(id,captured.dataUrl);
       const keepSource = !!state.toolSettings.selectionKeepSource;
+      await Promise.all([ensurePatchImage(cutout),ensurePatchImage(patch)]);
       if(keepSource) detachAnnotationSourceLink(patch);
       state.annotations.push(...(keepSource ? [patch] : [cutout, patch]));
       const index = state.annotations.length - 1;
@@ -5531,7 +6004,7 @@
   function pointCutOutAfter(index, x, y){
     for(let i=index+1;i<state.annotations.length;i++){
       const a=state.annotations[i];
-      if(a?.type !== 'cutout') continue;
+      if(a?.type !== 'cutout' || a.hidden) continue;
       if(pointInsideCutout(a, x, y)) return true;
     }
     return false;
@@ -5578,7 +6051,7 @@
   // their outline; pass inside=true to accept their empty interior as well.
   function annotationHitAt(index, x, y, inside=false){
     const a = state.annotations[index];
-    if(!a || a.type === 'cutout' || pointCutOutAfter(index,x,y) || pointInsideAnnotationErasure(a,x,y)) return false;
+    if(!a || a.type === 'cutout' || a.hidden || a.locked || pointCutOutAfter(index,x,y) || pointInsideAnnotationErasure(a,x,y)) return false;
     const reach = 4/state.zoom;
     if(isLineAnnotation(a) || isFreePathAnnotation(a)) return annotationPointDistance(a,{x,y}) <= Math.max(2*reach,(a.lineWidth||4)/2+reach);
     const frame = annotationTransformBounds(a);
@@ -5605,6 +6078,35 @@
     return best;
   }
 
+  function drawPickedOutline(c, a){
+    const b = annotationTransformBounds(a), points = [[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]]
+      .map(([x,y])=>rotatePointAround({x,y},{x:b.x+b.w/2,y:b.y+b.h/2},a.rotation||0));
+    c.save();
+    c.strokeStyle = '#3370ff';
+    c.lineWidth = 1.5/state.zoom;
+    c.setLineDash([5/state.zoom,4/state.zoom]);
+    c.beginPath();
+    points.forEach((p,i)=>i ? c.lineTo(p.x,p.y) : c.moveTo(p.x,p.y));
+    c.closePath(); c.stroke();
+    c.restore();
+  }
+
+  function drawPickedFrame(c){
+    const members = pickedAnnotations().filter(a=>!a.hidden);
+    if(!members.length) return;
+    members.forEach(a=>drawPickedOutline(c,a));
+    if(members.some(a=>a.locked)) return;
+    const f = pickedFrame(), hs = (isMobileLayout() ? 18 : 12)/state.zoom, radius = (isMobileLayout() ? 5.5 : 4.5)/state.zoom;
+    c.save();
+    c.strokeStyle = '#3370ff'; c.fillStyle = '#ffffff'; c.lineWidth = 1.5/state.zoom;
+    c.strokeRect(f.x,f.y,f.w,f.h);
+    for(const [name,x,y] of [['nw',f.x,f.y],['ne',f.x+f.w,f.y],['se',f.x+f.w,f.y+f.h],['sw',f.x,f.y+f.h]]){
+      c.beginPath(); c.arc(x,y,radius,0,Math.PI*2); c.fill(); c.stroke();
+      hitAreas.push({type:'pickedResize', handle:name, x:x-hs, y:y-hs, w:hs*2, h:hs*2, cursor:name === 'nw' || name === 'se' ? 'nwse-resize' : 'nesw-resize'});
+    }
+    c.restore();
+  }
+
   function drawToolsOverlay(c, layout){
     const selectedIndex = selectedAnnotationIndex();
     if(state.annotations.length) hitAreas.push({type:'annotationSelect', x:-1e9, y:-1e9, w:2e9, h:2e9, cursor:'move', get id(){ return this.found; }, contains(x,y){
@@ -5612,11 +6114,14 @@
       this.found = index >= 0 ? state.annotations[index].id : null;
       return index >= 0;
     }});
+    const several = pickedIndices().length > 1;
+    if(several) drawPickedFrame(c);
+    else if(selectedIndex >= 0 && (state.annotations[selectedIndex].locked || state.annotations[selectedIndex].type === 'cutout')) drawPickedOutline(c,state.annotations[selectedIndex]);
     for(let i=0;i<state.annotations.length;i++){
       const a = state.annotations[i];
       if(!a || a.type === 'cutout') continue;
       const activeToolDraft = drag?.type === 'toolCreate' && drag.index === i;
-      const selected = selectedIndex === i && inlineTextIndex !== i && !activeToolDraft;
+      const selected = !several && selectedIndex === i && inlineTextIndex !== i && !activeToolDraft && !a.hidden && !a.locked;
       if(selected){
         c.save();
         c.strokeStyle = '#3370ff';
@@ -5693,7 +6198,8 @@
         c.restore();
       }
     }
-    if(state.toolArmed === 'marquee' && state.selectionDraft){
+    if(state.toolArmed === 'marquee' && state.selectionDraft?.polygon) drawPolygonDraft(c, state.selectionDraft);
+    else if(state.toolArmed === 'marquee' && state.selectionDraft){
       drawSelectionPath(c, state.selectionDraft);
     }
     if(drag?.type === 'eraserStroke'){
@@ -5775,12 +6281,27 @@
     }
   }
 
+  function cutoutMaskAlpha(a, u, v){
+    if(!(u >= 0 && u < 1 && v >= 0 && v < 1)) return 0;
+    const img = patchImageFor(a), entry = patchImageCache.get(a.id);
+    if(!img || !entry) return 0;
+    if(!entry.alpha){
+      const canvasEl = document.createElement('canvas');
+      canvasEl.width = img.naturalWidth; canvasEl.height = img.naturalHeight;
+      const c = canvasEl.getContext('2d',{willReadFrequently:true});
+      c.drawImage(img,0,0);
+      entry.alpha = c;
+    }
+    return entry.alpha.getImageData(Math.floor(u*img.naturalWidth),Math.floor(v*img.naturalHeight),1,1).data[3];
+  }
+
   function pointInsideCutout(a, x, y){
     const localX = x - (a.x || 0);
     const localY = y - (a.y || 0);
     const w = a.w == null ? 0 : a.w;
     const h = a.h == null ? 0 : a.h;
     const x0 = Math.min(0,w), y0 = Math.min(0,h), ww = Math.abs(w), hh = Math.abs(h);
+    if(a.shape === 'mask') return cutoutMaskAlpha(a,localX/ww,localY/hh) > 127;
     if((a.shape || 'rect') === 'ellipse'){
       if(!ww || !hh) return false;
       const nx = (localX - (x0 + ww/2)) / (ww/2);
@@ -6007,8 +6528,23 @@ if(a.type === 'cutout'){
   if(fillMode === 'transparent') c.globalCompositeOperation = 'destination-out';
   else c.globalCompositeOperation = 'source-over';
   c.fillStyle = fillMode === 'white' ? '#ffffff' : fillMode === 'black' ? '#111827' : (a.fillColor || '#ffffff');
-  traceCutoutPath(c, a);
-  c.fill();
+  const maskImg = a.shape === 'mask' ? patchImageFor(a) : null;
+  if(maskImg){
+    let source = maskImg;
+    if(fillMode !== 'transparent'){
+      source = document.createElement('canvas');
+      source.width = maskImg.naturalWidth; source.height = maskImg.naturalHeight;
+      const sc = source.getContext('2d');
+      sc.drawImage(maskImg,0,0);
+      sc.globalCompositeOperation = 'source-in';
+      sc.fillStyle = c.fillStyle;
+      sc.fillRect(0,0,source.width,source.height);
+    }
+    c.drawImage(source,0,0,w,h);
+  } else if(a.shape !== 'mask'){
+    traceCutoutPath(c, a);
+    c.fill();
+  }
 } else if(a.type === 'patch'){
   const patchImg = patchImageFor(a);
   if(patchImg) c.drawImage(patchImg, Math.min(0,w), Math.min(0,h), Math.abs(w), Math.abs(h));
@@ -6239,7 +6775,7 @@ if(a.type === 'cutout'){
     }
     for(let i=0;i<state.annotations.length;i++){
       const a = state.annotations[i];
-      if(!a) continue;
+      if(!a || a.hidden) continue;
       if(!exportMode && inlineTextIndex === i && a.type === 'text') continue;
       drawAnnotationWithErasures(c, a, layout, exportMode);
     }
@@ -6518,11 +7054,11 @@ if(a.type === 'cutout'){
   }
 
   function deleteSelectedAnnotation(){
-    const idx = selectedAnnotationIndex();
-    if(idx < 0) return;
+    const removed = editablePicked();
+    if(!removed.length) return;
     pushHistory();
-    const [removed] = state.annotations.splice(idx,1);
-    if(removed?.id) patchImageCache.delete(removed.id);
+    state.annotations = state.annotations.filter(a=>!removed.includes(a));
+    removed.forEach(a=>patchImageCache.delete(a.id));
     state.selected = null;
     renderProps(); requestRender();
   }
@@ -6695,6 +7231,144 @@ if(a.type === 'cutout'){
     else state.pan.x = activeDrag.anchorScreen - sv.x * state.zoom;
   }
 
+  function addPolygonPoint(w){
+    const draft = state.selectionDraft?.polygon ? state.selectionDraft : null;
+    const point = {x:Math.round(w.x), y:Math.round(w.y)};
+    if(!draft){
+      state.selected = null;
+      state.selectionDraft = {shape:'free', polygon:true, points:[point], hover:null, ready:false};
+      requestRender();
+      return;
+    }
+    const reach = (isMobileLayout() ? 18 : 9)/state.zoom;
+    const near = other => Math.hypot(other.x-w.x,other.y-w.y) <= reach;
+    if(draft.points.length >= 3 && near(draft.points[0])) { closePolygon(); return; }
+    if(near(draft.points[draft.points.length-1])){ closePolygon(); return; } // double click
+    draft.points.push(point);
+    requestRender();
+  }
+
+  function closePolygon(){
+    const draft = state.selectionDraft;
+    if(!draft?.polygon) return;
+    if(draft.points.length < 3) return;
+    const bounds = normalizedSelectionBounds(draft);
+    if(!bounds || bounds.w < TOOL_DRAG_THRESHOLD || bounds.h < TOOL_DRAG_THRESHOLD) return;
+    state.selectionDraft = {shape:'free', points:draft.points, ...bounds, ready:true};
+    requestRender();
+    void finalizeSelectionAsTransform();
+  }
+
+  function drawPolygonDraft(c, draft){
+    c.save();
+    c.strokeStyle = '#2f80ed';
+    c.fillStyle = 'rgba(47,128,237,.08)';
+    c.lineWidth = 2/state.zoom;
+    c.beginPath();
+    draft.points.forEach((p,i)=>i ? c.lineTo(p.x,p.y) : c.moveTo(p.x,p.y));
+    if(draft.hover) c.lineTo(draft.hover.x,draft.hover.y);
+    c.fill(); c.stroke();
+    c.fillStyle = '#ffffff';
+    draft.points.forEach((p,i)=>{
+      c.beginPath(); c.arc(p.x,p.y,(i ? 3.5 : 6)/state.zoom,0,Math.PI*2); c.fill(); c.stroke();
+    });
+    c.restore();
+  }
+
+  // Magic wand: connected pixels of a similar colour in what is visible, within one picture.
+  async function selectByColour(w){
+    if(state.selectionBusy) return false;
+    const full = computeLayout(true);
+    const item = full.items.find(v=>w.x >= v.dx && w.x < v.dx+v.dw && w.y >= v.dy && w.y < v.dy+v.dh);
+    if(!item) return false;
+    await ensurePatchImagesReady();
+    const limit = isMobileLayout() ? 6_000_000 : MAX_SELECTION_PIXELS;
+    const left = Math.ceil(item.dx-.001), top = Math.ceil(item.dy-.001);
+    const width = Math.max(1,Math.min(Math.floor(item.dw+.001),8192));
+    const height = Math.max(1,Math.min(Math.floor(item.dh+.001),Math.floor(limit/width),8192));
+    const y0 = clamp(Math.round(w.y-height/2),top,Math.max(top,top+Math.floor(item.dh+.001)-height));
+    const x0 = clamp(Math.round(w.x-width/2),left,Math.max(left,left+Math.floor(item.dw+.001)-width));
+    const canvasEl = document.createElement('canvas');
+    canvasEl.width = width; canvasEl.height = height;
+    const c = canvasEl.getContext('2d',{willReadFrequently:true});
+    c.translate(-x0,-y0);
+    let data;
+    try{
+      drawComposition(c,full,true,true);
+      data = c.getImageData(0,0,width,height).data;
+    }catch(error){ toast('图片太大，无法使用魔棒'); return false; }
+    const inside = floodFill(data,width,height,clamp(Math.floor(w.x)-x0,0,width-1),clamp(Math.floor(w.y)-y0,0,height-1),state.toolSettings.wandTolerance ?? 24);
+    const inverse = !!state.toolSettings.wandInverse;
+    let minX=width, minY=height, maxX=-1, maxY=-1;
+    for(let y=0,i=0;y<height;y++) for(let x=0;x<width;x++,i++){
+      if(inverse) inside[i] = inside[i] ? 0 : 1;
+      if(!inside[i]) continue;
+      if(x<minX) minX=x; if(x>maxX) maxX=x; if(y<minY) minY=y; if(y>maxY) maxY=y;
+    }
+    if(maxX-minX < 2 || maxY-minY < 2){ toast('没有找到可用的区域，换个位置或调大容差'); return false; }
+    const mask = document.createElement('canvas');
+    mask.width = maxX-minX+1; mask.height = maxY-minY+1;
+    const mc = mask.getContext('2d'), pixels = mc.createImageData(mask.width,mask.height);
+    for(let y=0;y<mask.height;y++) for(let x=0;x<mask.width;x++) pixels.data[(y*mask.width+x)*4+3] = inside[(y+minY)*width+x+minX] ? 255 : 0;
+    mc.putImageData(pixels,0,0);
+    if(state.toolArmed !== 'marquee') return false;
+    state.selected = null;
+    state.selectionDraft = {shape:'mask', x:x0+minX, y:y0+minY, w:mask.width, h:mask.height, points:[], ready:true, mask};
+    if(height < Math.floor(item.dh)) toast('图片很长，只在单击处附近查找');
+    return finalizeSelectionAsTransform();
+  }
+
+  function floodFill(data, width, height, startX, startY, tolerance){
+    const inside = new Uint8Array(width*height);
+    const s = (startY*width+startX)*4, r = data[s], g = data[s+1], b = data[s+2], a = data[s+3];
+    const similar = i => { const p = i*4; return Math.abs(data[p]-r) <= tolerance && Math.abs(data[p+1]-g) <= tolerance && Math.abs(data[p+2]-b) <= tolerance && Math.abs(data[p+3]-a) <= Math.max(8,tolerance); };
+    const stack = [startY*width+startX];
+    while(stack.length){
+      let i = stack.pop();
+      if(inside[i]) continue;
+      const rowStart = i-i%width, rowEnd = rowStart+width;
+      while(i > rowStart && !inside[i-1] && similar(i-1)) i--;
+      let above = false, below = false;
+      for(;i<rowEnd && !inside[i] && similar(i);i++){
+        inside[i] = 1;
+        const up = i-width, down = i+width;
+        if(up >= 0){ const ok = !inside[up] && similar(up); if(ok && !above) stack.push(up); above = ok; }
+        if(down < inside.length){ const ok = !inside[down] && similar(down); if(ok && !below) stack.push(down); below = ok; }
+      }
+    }
+    return inside;
+  }
+
+  // Turns any selection into an alpha mask when it is not a plain shape (wand) or has soft edges.
+  function selectionMask(selection){
+    const feather = clamp(Math.round(state.toolSettings.selectionFeather||0),0,100);
+    if(!selection.mask && !feather) return null;
+    const layout = computeLayout(true), b = normalizedSelectionBounds(selection);
+    const x = Math.max(0,b.x-feather), y = Math.max(0,b.y-feather);
+    const w = Math.min(layout.fullWidth,b.x+b.w+feather)-x, h = Math.min(layout.fullHeight,b.y+b.h+feather)-y;
+    // The blur needs room outside the result, otherwise edges on the canvas border fade as well.
+    const pad = feather, hard = document.createElement('canvas'), canvasEl = document.createElement('canvas');
+    hard.width = canvasEl.width = Math.max(1,Math.round(w)); hard.height = canvasEl.height = Math.max(1,Math.round(h));
+    hard.width += pad*2; hard.height += pad*2;
+    const hc = hard.getContext('2d');
+    hc.translate(pad-x,pad-y);
+    const paint = () => {
+      if(selection.mask) hc.drawImage(selection.mask,b.x,b.y,b.w,b.h);
+      else { selectionPath(hc,selection,0,0); hc.fill(); }
+    };
+    paint();
+    if(feather){
+      const shiftX = [0], shiftY = [0];
+      if(b.x <= 0) shiftX.push(-pad); if(b.x+b.w >= layout.fullWidth) shiftX.push(pad);
+      if(b.y <= 0) shiftY.push(-pad); if(b.y+b.h >= layout.fullHeight) shiftY.push(pad);
+      for(const dx of shiftX) for(const dy of shiftY) if(dx || dy){ hc.save(); hc.translate(dx,dy); paint(); hc.restore(); }
+    }
+    const c = canvasEl.getContext('2d');
+    if(feather) c.filter = `blur(${feather/2}px)`;
+    c.drawImage(hard,-pad,-pad);
+    return {canvas:canvasEl, x, y, w:canvasEl.width, h:canvasEl.height};
+  }
+
   function beginMarqueeSelection(w){
     state.selected = null;
     const shape = state.toolSettings.selectionShape || 'rect';
@@ -6725,7 +7399,7 @@ if(a.type === 'cutout'){
     const indices = [];
     for(let i=0;i<state.annotations.length;i++){
       const a = state.annotations[i];
-      if(!a || a.type === 'cutout') continue;
+      if(!a || a.type === 'cutout' || a.hidden || a.locked) continue;
       if(a.type === 'watermark' && (a.repeatCount || 1) > 1 && state.toolSettings.eraserMode !== 'object') continue;
       const strokePad = isLineAnnotation(a) || isFreePathAnnotation(a) ? (a.lineWidth||4)/2 : 0;
       if(annotationPointDistance(a,pt) <= radius + strokePad) indices.push(i);
@@ -6823,6 +7497,14 @@ if(a.type === 'cutout'){
       }
       return;
     }
+    if(!state.preview && state.mode === 'tools' && state.toolArmed === 'marquee' && state.toolSettings.selectionShape === 'polygon'){
+      addPolygonPoint(w);
+      return;
+    }
+    if(!state.preview && state.mode === 'tools' && state.toolArmed === 'marquee' && state.toolSettings.selectionShape === 'wand'){
+      void selectByColour(w);
+      return;
+    }
     if(!state.preview && state.mode === 'tools' && state.toolArmed === 'marquee'){
       beginMarqueeSelection(w);
       return;
@@ -6911,9 +7593,12 @@ if(a.type === 'cutout'){
         deleteSelectedAnnotation();
         return;
       }
-      const wasSelected = selectedAnnotationIndex() === h.index;
       const propertiesWereOpen = !!state.mobileToolPopoverOpen;
-      selectAnnotationForEdit(h.index, isDesktopLayout());
+      const wasPicked = pickedIndices().includes(h.index);
+      const wasSelected = wasPicked;
+      if(e.shiftKey && !wasPicked && pickedIndices().length){ togglePicked(h.index); renderProps(); requestRender(); }
+      else if(!wasPicked) selectAnnotationForEdit(h.index, isDesktopLayout());
+      const pickedIds = [...(state.picked || [])];
       {
         const historySnapshot = snapshot(true);
         let index = h.index;
@@ -6927,8 +7612,13 @@ if(a.type === 'cutout'){
         }
         const a = state.annotations[index];
         if(isMobileLayout()) state.mobileToolPopoverOpen = false;
-        drag = {type:'annotationMove', index, start:w, startScreen:getPointer(e), ann:cloneAnnotationForDrag(a), historySnapshot, createdByAlt:!!e.altKey && a.type !== 'watermark', wasSelected, propertiesWereOpen, moved:false, openProperties:isDesktopLayout()};
+        const others = index === h.index ? pickedAnnotations().filter(item=>item.id !== a.id && !item.locked).map(item=>({id:item.id,x:item.x||0,y:item.y||0})) : [];
+        drag = {type:'annotationMove', index, others, unpick:e.shiftKey && wasPicked && pickedIds.length > 1, start:w, startScreen:getPointer(e), ann:cloneAnnotationForDrag(a), historySnapshot, createdByAlt:!!e.altKey && a.type !== 'watermark', wasSelected, propertiesWereOpen, moved:false, openProperties:isDesktopLayout()};
       }
+      return;
+    }
+    if(h.type === 'pickedResize'){
+      drag = {type:'pickedResize', handle:h.handle, frame:pickedFrame(), originals:pickedAnnotations().map(cloneAnnotationForDrag), historyTransaction:beginHistoryTransaction('group-scale')};
       return;
     }
     if(h.type === 'annotationResize'){
@@ -7042,6 +7732,10 @@ if(a.type === 'cutout'){
         requestRender();
       }
       return;
+    }
+    if(!drag && state.selectionDraft?.polygon){
+      state.selectionDraft.hover = e.pointerType === 'touch' ? null : {x:w.x,y:w.y};
+      requestRender();
     }
     if(!drag){
       const h = hitTest(w.x,w.y);
@@ -7266,6 +7960,21 @@ if(a.type === 'cutout'){
       const delta = lockDragAxis(w.x-drag.start.x, w.y-drag.start.y, e.shiftKey);
       a.x = Math.round(drag.ann.x + delta.dx);
       a.y = Math.round(drag.ann.y + delta.dy);
+      const dx = a.x-(drag.ann.x||0), dy = a.y-(drag.ann.y||0);
+      for(const other of drag.others || []){
+        const item = state.annotations.find(value=>value?.id === other.id);
+        if(item){ item.x = other.x+dx; item.y = other.y+dy; }
+      }
+      requestRender(); return;
+    }
+    if(drag.type === 'pickedResize'){
+      const f = drag.frame, sx = drag.handle.includes('w') ? -1 : 1, sy = drag.handle.includes('n') ? -1 : 1;
+      const fixed = {x:sx > 0 ? f.x : f.x+f.w, y:sy > 0 ? f.y : f.y+f.h};
+      const k = Math.max(.05,((w.x-fixed.x)*sx*f.w+(w.y-fixed.y)*sy*f.h)/(f.w*f.w+f.h*f.h));
+      for(const original of drag.originals){
+        const index = state.annotations.findIndex(value=>value?.id === original.id);
+        if(index >= 0) state.annotations[index] = transformAnnotation(cloneAnnotationForDrag(original),{k,x:fixed.x*(1-k),y:fixed.y*(1-k)});
+      }
       requestRender(); return;
     }
     if(drag.type === 'annotationResize'){
@@ -7364,6 +8073,10 @@ if(a.type === 'cutout'){
     if(!finished?.ann || !['annotationMove','annotationResize','annotationLineStart','annotationLineEnd','annotationPathStart','annotationPathEnd','annotationRotate'].includes(finished.type)) return false;
     const current = state.annotations[finished.index];
     if(!current || current.id !== finished.ann.id) return false;
+    for(const other of finished.others || []){
+      const item = state.annotations.find(value=>value?.id === other.id);
+      if(item){ item.x = other.x; item.y = other.y; }
+    }
     state.annotations[finished.index] = cloneAnnotationForDrag(finished.ann);
     return true;
   }
@@ -7406,12 +8119,16 @@ if(a.type === 'cutout'){
       renderProps();
       requestRender();
     }
-    if(finished && ['extractCreate','extractMove','extractResize','subtitleMove','subtitleEdge','canvasCrop','imageCrop','cutLine','seamBefore','seamAfter','seamCenter'].includes(finished.type)){
+    if(finished && ['extractCreate','extractMove','extractResize','subtitleMove','subtitleEdge','canvasCrop','imageCrop','cutLine','seamBefore','seamAfter','seamCenter','pickedResize'].includes(finished.type)){
       renderProps();
       requestRender();
     }
     if(['annotationMove','annotationResize'].includes(finished?.type) && isMobileLayout() && !finished.moved && finished.wasSelected && !finished.createdByAlt){
       toggleSelectedAnnotationProperties(!finished.propertiesWereOpen);
+    }
+    if(finished?.unpick && !finished.moved){
+      togglePicked(finished.index);
+      renderProps(); requestRender();
     }
     if(finished?.createdByAlt && !finished.moved){
       restoreAnnotationTransform(finished);
@@ -7663,7 +8380,7 @@ if(a.type === 'cutout'){
   function toolsProps(){
     return `<div class="prop-card tool-panel-card minimal" id="desktopToolPanel">
       <div class="desktop-tools-slot" id="desktopToolDockSlot"></div>
-    </div>`;
+    </div>${isMobileLayout() ? '' : `<div class="prop-card layer-card" id="layerCard">${layerListHtml()}</div>`}`;
   }
 
   function subtitleProps(){
@@ -7734,6 +8451,7 @@ if(a.type === 'cutout'){
   }
 
   function bindPropEvents(){
+    bindLayerList($('#layerCard'));
     $$('[data-select-image]', props).forEach(el => el.addEventListener('click', e=>{
       if(e.target.closest('button')) return;
       void selectImageFromList(+el.dataset.selectImage);
@@ -9293,7 +10011,14 @@ if(a.type === 'cutout'){
   function handleKey(e){
     if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)) return;
     const selectAnnotationActive = state.mode === 'tools' && state.toolArmed === 'select' && state.selected?.type === 'annotation';
-    if(e.key === 'Escape' && state.mode === 'tools'){
+    if(state.selectionDraft?.polygon && ['Enter','Backspace','Escape'].includes(e.key)){
+      e.preventDefault();
+      if(e.key === 'Enter') closePolygon();
+      else if(e.key === 'Escape' || state.selectionDraft.points.length < 2) state.selectionDraft = null;
+      else state.selectionDraft.points.pop();
+      requestRender();
+    }
+    else if(e.key === 'Escape' && state.mode === 'tools'){
       e.preventDefault();
       closeInlineTextEditor(false);
       state.selected = null;
@@ -9308,6 +10033,13 @@ if(a.type === 'cutout'){
     }
     else if(selectAnnotationActive && (e.ctrlKey||e.metaKey) && (e.key === '[' || e.code === 'BracketLeft')){
       e.preventDefault(); moveSelectedAnnotationLayer(e.shiftKey ? 'back' : 'backward');
+    }
+    else if(state.mode === 'tools' && state.images.length && (e.ctrlKey||e.metaKey) && ['a','g','e'].includes(e.key.toLowerCase())){
+      e.preventDefault();
+      const key = e.key.toLowerCase();
+      if(key === 'a') pickAllAnnotations();
+      else if(key === 'g') e.shiftKey ? ungroupPicked() : groupPicked();
+      else void mergePicked();
     }
     else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='c'){
       if(state.selectionDraft?.ready || selectAnnotationActive){ e.preventDefault(); void copyPixelSelection(); }
@@ -9358,9 +10090,10 @@ if(a.type === 'cutout'){
       im.crop[edge] += amount;
       limitCropEdge(im.crop,edge,im.width,im.height);
     } else if(state.mode === 'tools' && state.toolArmed === 'select' && state.selected?.type === 'annotation'){
-      const a = selectedAnnotation();
-      if(a && verticalKey) a.y = (a.y||0)+(key === 'ArrowUp' ? -amount : amount);
-      else if(a) a.x = (a.x||0)+(key === 'ArrowLeft' ? -amount : amount);
+      for(const a of editablePicked()){
+        if(verticalKey) a.y = (a.y||0)+(key === 'ArrowUp' ? -amount : amount);
+        else a.x = (a.x||0)+(key === 'ArrowLeft' ? -amount : amount);
+      }
     }
     if(!commitHistoryTransaction(transaction)) return;
     renderProps(); requestRender();
@@ -9599,6 +10332,13 @@ if(a.type === 'cutout'){
     renderMobileFileMenu();
   }));
   $$('.mode-btn[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  $('[data-mobile-layers]')?.addEventListener('click', () => {
+    if(!state.images.length || state.mode !== 'tools') return;
+    closeInlineTextEditor(true);
+    state.layerPanelOpen = !(state.layerPanelOpen && state.mobileToolPopoverOpen);
+    state.mobileToolPopoverOpen = state.layerPanelOpen;
+    renderToolDock();
+  });
   $$('.mobile-primary-mode[data-mobile-section]').forEach(b => b.addEventListener('click', () => setMobileSection(b.dataset.mobileSection)));
   $$('.mobile-mode').forEach(b => b.addEventListener('click', () => {
     if(b.dataset.stitchMain === 'line'){
@@ -9735,6 +10475,8 @@ if(a.type === 'cutout'){
   });
   stage.addEventListener('pointerdown', onPointerDown);
   stage.addEventListener('pointermove', onPointerMove);
+  stage.addEventListener('pointermove', e => { stagePointer = e.pointerType === 'touch' ? null : getPointer(e); });
+  stage.addEventListener('pointerleave', () => { stagePointer = null; });
   stage.addEventListener('pointerup', onPointerUp);
   stage.addEventListener('pointercancel', onPointerCancel);
   stage.addEventListener('lostpointercapture', e => {

@@ -1,4 +1,17 @@
-# LongShotStitch v2.1.1 Test Plan
+# LongShotStitch v2.2.0 Test Plan
+
+## v2.2.0 图层与抠图回归
+
+- 图层列表：顺序、隐藏、锁定、改名、拖动排序、恢复挖空；手机命中区不小于 44px。
+- 多选、成组、拼合：一次操作只占一步撤销；拼合后画面不变，马赛克下的原图不得露出。
+- 跨图复制：鼠标位置粘贴、“到下一张图”、成组粘贴后是新组。
+- 多边形、魔棒、反选、羽化：撤销重做和工程重开后画面一致。
+- 自动检查：`python tests/browser_layers_and_selection_check.py`。
+
+## v2.1.x 缺陷修复回归
+
+- 问题清单见 `docs/问题清单-20261224.md`，编号 A、B、C 分别对应下面三套检查里的用例。
+- 自动检查：`python tests/browser_result_integrity_check.py`、`python tests/browser_annotation_usability_check.py`、`python tests/browser_workflow_fixes_check.py`。
 
 ## v2.0.18 图片导入顺序回归
 

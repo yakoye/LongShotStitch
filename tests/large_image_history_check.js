@@ -4,7 +4,7 @@ const path = require('path');
 const html = fs.readFileSync(path.resolve(__dirname, '..', 'LongShotStitch.html'), 'utf8');
 
 const required = [
-  "const APP_VERSION = 'v2.1.1'",
+  "const APP_VERSION = 'v2.2.0'",
   'const IMPORT_PIPELINE = {',
   'desktopConcurrency: 2',
   'mobileConcurrency: 1',

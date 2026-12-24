@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'mobile-number-stepper-base.png'
-SCREENSHOT = ARTIFACT_DIR / 'mobile-number-stepper-v2.1.1.png'
+SCREENSHOT = ARTIFACT_DIR / 'mobile-number-stepper-v2.2.0.png'
 HTML = (ROOT / 'LongShotStitch.html').read_text(encoding='utf-8')
 
 
