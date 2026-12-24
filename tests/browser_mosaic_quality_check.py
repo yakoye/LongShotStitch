@@ -17,7 +17,7 @@ ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'mosaic-quality-base.png'
 PREVIEW = ARTIFACT_DIR / 'mosaic-quality-preview.png'
 EXPORTED = ARTIFACT_DIR / 'mosaic-quality-export.png'
-BRUSH_UI = ARTIFACT_DIR / 'mosaic-brush-properties-v2.2.0.png'
+BRUSH_UI = ARTIFACT_DIR / 'mosaic-brush-properties-v2.3.0.png'
 HTML = (ROOT / 'LongShotStitch.html').read_text(encoding='utf-8')
 
 
@@ -88,7 +88,7 @@ with sync_playwright() as playwright:
 
     page.locator('#toolDock [data-tool-group="mosaic"]').click()
     check(page.locator('[data-tool-mosaic-preset].active').text_content() == '强', 'strong mosaic preset is not the default')
-    check(page.locator('[data-tool-setting="mosaicKind"][data-value="free"]').get_attribute('title') == '画笔', 'brush mosaic option is not explicit')
+    check(page.locator('[data-tool-setting="mosaicKind"][data-value="free"]').text_content() == '涂抹', 'brush mosaic option is not explicit')
     drag(page, x1, y1, x2, y2)
     check(not errors, f'page errors while drawing mosaic: {errors}')
     after = Image.open(BytesIO(canvas.screenshot())).convert('RGB')

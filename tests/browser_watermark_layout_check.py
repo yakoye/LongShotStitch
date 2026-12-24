@@ -20,7 +20,7 @@ EXPORT_B = ARTIFACT_DIR / 'watermark-random-b.png'
 DESKTOP_PANEL = ARTIFACT_DIR / 'watermark-random-properties-desktop.png'
 MOBILE_PANEL_TOP = ARTIFACT_DIR / 'watermark-random-properties-mobile-top.png'
 MOBILE_PANEL_BOTTOM = ARTIFACT_DIR / 'watermark-random-properties-mobile-bottom.png'
-MOBILE_VISIBLE = ARTIFACT_DIR / 'watermark-visible-mobile-v2.2.0.png'
+MOBILE_VISIBLE = ARTIFACT_DIR / 'watermark-visible-mobile-v2.3.0.png'
 HTML = (ROOT / 'LongShotStitch.html').read_text(encoding='utf-8')
 
 

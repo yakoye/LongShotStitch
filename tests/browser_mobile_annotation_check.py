@@ -10,10 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'mobile-test-base.png'
-SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v2.2.0.png'
-PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v2.2.0.png'
-MOSAIC_SCREENSHOT = ARTIFACT_DIR / 'mobile-mosaic-brush-v2.2.0.png'
-WIDTH_MENU_SCREENSHOT = ARTIFACT_DIR / 'mobile-width-menu-v2.2.0.png'
+SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v2.3.0.png'
+PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v2.3.0.png'
+MOSAIC_SCREENSHOT = ARTIFACT_DIR / 'mobile-mosaic-brush-v2.3.0.png'
+WIDTH_MENU_SCREENSHOT = ARTIFACT_DIR / 'mobile-width-menu-v2.3.0.png'
 
 img = Image.new('RGB', (900, 640), 'white')
 d = ImageDraw.Draw(img)
@@ -61,7 +61,7 @@ with sync_playwright() as p:
         assert_true(rect is not None, f'{group} popover has no bounds')
         assert_true(rect['x'] >= -1 and rect['x'] + rect['width'] <= 391, f'{group} popover overflows horizontally: {rect}')
         assert_true(rect['y'] >= 0 and rect['y'] + rect['height'] <= 844, f'{group} popover overflows vertically: {rect}')
-        assert_true(rect['height'] <= 236, f'{group} popover too tall: {rect}')
+        assert_true(rect['height'] <= 324, f'{group} popover too tall: {rect}')
         btn.click()
 
     for group, key in (('shape', 'lineWidth'), ('pen', 'penWidth'), ('arrow', 'lineWidth')):

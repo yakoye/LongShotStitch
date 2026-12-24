@@ -90,7 +90,7 @@ def capture_tools(page: Page, mobile: bool) -> list[tuple[str, Image.Image]]:
         controls = popover.locator('button,input,select').evaluate_all(
             "els => els.map(el => ({w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height}))"
         )
-        check(all(item['h'] <= 36 for item in controls if item['h']), f'{label}: oversized property control {controls}')
+        check(all(item['h'] <= (44 if mobile else 36) for item in controls if item['h']), f'{label}: oversized property control {controls}')
         captures.append((label, Image.open(BytesIO(popover.screenshot())).convert('RGB')))
     return captures
 

@@ -136,10 +136,10 @@ if (!html.includes('function visibleLineCenter') || !html.includes("visibleLineC
 }
 
 const mobilePanBlock = html.slice(html.indexOf("if(drag.type === 'pan')"), html.indexOf("if(['extractCreate'", html.indexOf("if(drag.type === 'pan')")));
-if (!mobilePanBlock.includes("if(state.orientation === 'vertical')") ||
-    !mobilePanBlock.includes("state.pan.y = drag.pan.y + (p.y - drag.startY) * factor") ||
-    !mobilePanBlock.includes("state.pan.x = drag.pan.x + (p.x - drag.startX) * factor")) {
-  throw new Error('mobile pan must update only the active orientation axis');
+if (!mobilePanBlock.includes("drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'") ||
+    !mobilePanBlock.includes("if(drag.axis === 'y') state.pan.y = drag.pan.y + dy * factor") ||
+    !mobilePanBlock.includes("if(drag.axis === 'x') state.pan.x = drag.pan.x + dx * factor")) {
+  throw new Error('one mobile pan stroke must move along one axis only');
 }
 if (!html.includes('pinchState = null;\n          activePointers.clear();') || !html.includes("stage.addEventListener('lostpointercapture'")) {
   throw new Error('mobile pinch must clear stale pointers before the next drag');

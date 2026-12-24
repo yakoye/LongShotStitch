@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.2.0 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.3.0 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -63,7 +63,6 @@
     .mode-label span{display:block;color:var(--muted);font-size:10px;font-weight:500;margin-top:1px}
     .props{min-height:0;overflow:auto;padding:8px;background:linear-gradient(#fff,#f8fafc)}
     .prop-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:8px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
-    .tool-active-card{position:sticky;top:0;z-index:2;max-height:min(420px,calc(100vh - var(--topbar) - 116px));overflow:auto;box-shadow:0 12px 26px rgba(15,23,42,.10)}
     .prop-card h3{margin:0 0 10px;font-size:14px}
     .hint{font-size:12px;color:var(--muted);line-height:1.6;margin:0}
     .row{display:flex;gap:6px;align-items:center;margin:5px 0}
@@ -179,19 +178,17 @@
     .tool-hint-card{font-size:12px;line-height:1.7;color:var(--muted)}
     .desktop-tools-slot{display:block}
     .tool-panel-card{padding:8px}
-    .tool-panel-card .floating-toolkit{position:static;left:auto;right:auto;bottom:auto;transform:none;display:grid;grid-template-columns:repeat(5,34px);justify-content:start;max-width:100%;overflow:visible;box-shadow:none;border:0;background:transparent;backdrop-filter:none;padding:0;margin:0 0 4px;gap:6px}
+    .tool-panel-card .floating-toolkit{position:static;left:auto;right:auto;bottom:auto;transform:none;display:grid;grid-template-columns:repeat(6,34px);justify-content:space-between;max-width:100%;overflow:visible;box-shadow:none;border:0;background:transparent;backdrop-filter:none;padding:0;margin:0 0 4px;gap:6px}
     .tool-panel-card .floating-toolkit:not(.show){display:none}
     .tool-panel-card .tool-dock-btn{width:34px;height:34px;background:#fff;border-color:#e5e7eb;box-shadow:0 1px 2px rgba(15,23,42,.04)}
     .tool-panel-card .tool-popover{position:static;display:block;min-width:0;width:100%;max-width:100%;max-height:none;overflow-x:hidden;overflow-y:visible;box-sizing:border-box;box-shadow:none;border-color:#e5e7eb;background:#fff;padding:5px 6px;margin-top:3px;backdrop-filter:none}
     .tool-panel-card .tool-popover:not(.show){display:none}
     .pop-compact{display:flex;flex-direction:column;gap:0;min-width:0}
     .pop-inline{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-height:var(--ui-control-height);max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.pop-inline::-webkit-scrollbar{display:none}
-    .pop-section{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:3px;min-width:0;min-height:30px;margin:0;padding:1px 0;border:0;border-bottom:1px solid #eef2f6;background:#fff;overflow:hidden}
+    .pop-section{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;gap:4px;min-width:0;min-height:30px;margin:0;padding:1px 0;border:0;border-bottom:1px solid #eef2f6;background:#fff;overflow:hidden}
     .pop-section:last-child{border-bottom:0}
-    .pop-section-icon{width:22px;height:26px;display:grid;place-items:center;color:#64748b;flex:0 0 auto}
-    .pop-section-icon svg{width:16px;height:16px;stroke-width:1.8}
-    .pop-section-body{display:flex;align-items:center;gap:4px;min-width:0;min-height:28px;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
-    .pop-section-body::-webkit-scrollbar{display:none}
+    .pop-section-label{font-size:11px;line-height:1;color:#64748b;white-space:nowrap}
+    .pop-section-body{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0;min-height:28px;max-width:100%}
     .pop-compact .pop-chip{height:var(--ui-control-height);min-width:var(--ui-control-height);padding:0 5px;border-radius:var(--ui-control-radius)}
     .pop-compact .pop-chip svg{width:16px;height:16px}
     .color-strip,.density-strip,.size-control,.width-control,.mosaic-presets{display:inline-flex;align-items:center;gap:3px;flex-wrap:nowrap;flex:0 0 auto}
@@ -199,9 +196,24 @@
     .color-swatch span{width:14px;height:14px;border-radius:4px;border:1px solid rgba(15,23,42,.12);display:block}
     .color-swatch.active{border-color:#111827;box-shadow:0 0 0 2px rgba(17,24,39,.12)}
     .selection-fill-transparent span{background-color:#fff;background-image:conic-gradient(#cbd5e1 25%,#fff 0 50%,#cbd5e1 0 75%,#fff 0);background-size:7px 7px}
-    .selection-fill-auto svg{width:15px;height:15px;color:#3370ff}
+    .color-swatch.selection-fill-auto{width:auto;padding:0 5px;font-size:11px;color:#111827}
     .selection-custom-color-input{position:fixed;left:-100px;top:-100px;width:1px!important;height:1px!important;min-width:0!important;padding:0!important;border:0!important;clip-path:inset(50%);opacity:0;pointer-events:none;appearance:none}
-    .mini-color-input{width:24px!important;height:22px!important;border-radius:6px!important;padding:2px!important;flex:0 0 auto!important}
+    .custom-color{position:relative;width:22px;height:22px;flex:0 0 auto;border:1px solid #d9dee7;border-radius:6px;background:#fff;display:block;overflow:hidden}
+    .custom-color::before{content:"";position:absolute;inset:3px;border-radius:4px;background:conic-gradient(#ef4444,#facc15,#22c55e,#06b6d4,#3b82f6,#d946ef,#ef4444)}
+    .custom-color.active{border-color:#111827;box-shadow:0 0 0 2px rgba(17,24,39,.12)}
+    .custom-color.active::before{background:var(--c)}
+    .mini-color-input{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0;padding:0!important;border:0!important;cursor:pointer}
+    .opacity-range{width:128px;min-width:60px;flex:0 1 auto;height:20px;margin:0;accent-color:#111827}
+    .opacity-value{font-size:12px;min-width:34px;color:#334155;font-variant-numeric:tabular-nums}
+    .quick-bar{position:absolute;z-index:14;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:2px;padding:4px;border:1px solid rgba(203,213,225,.94);border-radius:14px;background:rgba(255,255,255,.98);box-shadow:0 10px 26px rgba(15,23,42,.2)}
+    .quick-bar[hidden]{display:none}
+    .quick-bar.at-top{bottom:auto;top:10px}
+    .quick-bar.at-right{left:auto;right:16px;transform:none}
+    .quick-bar.at-left{left:10px;transform:none}
+    .quick-bar button{height:46px;min-width:58px;padding:0 6px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;color:#0f172a;white-space:nowrap}
+    .quick-bar button:active{background:#eef2f7}
+    .quick-bar button.warn{color:var(--danger)}
+    .stage.panning,.stage.panning canvas{cursor:grab!important}
     .mini-number-input,.tiny-number,.width-number,.compact-text-input{height:var(--ui-control-height)!important;border:1px solid #d9dee7;border-radius:var(--ui-control-radius);background:#fff;padding:0 6px;font-size:12px;line-height:1;min-width:0;color:#111827}.tiny-number{width:48px!important;flex:0 0 auto!important;text-align:center;font-variant-numeric:tabular-nums}.width-number{width:42px!important;flex:0 0 auto!important;text-align:center;font-variant-numeric:tabular-nums}.compact-text-input{width:132px;min-width:88px;max-width:180px;flex:1 1 112px!important}.geometry-inputs{opacity:.9}.object-control-row{gap:4px}.object-control-row .pop-label{margin-right:1px;white-space:nowrap;flex:0 0 auto}.pop-separator{width:1px;height:18px;background:#e5e7eb;flex:0 0 auto;margin:0 1px}.tool-popover .mini-btn{height:var(--ui-control-height);min-width:var(--ui-control-height);padding:0 8px;border-radius:var(--ui-control-radius)}
     .mobile-number-stepper{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto}.mobile-number-stepper .number-step-button{width:26px;min-width:26px;height:var(--ui-control-height);padding:0;border:1px solid #d9dee7;border-radius:var(--ui-control-radius);background:#f8fafc;color:#0f172a;display:grid;place-items:center;touch-action:none}.mobile-number-stepper .number-step-button:active{background:#e8eef7}.mobile-number-stepper .number-step-button svg{width:14px;height:14px}.mobile-number-stepper input[type="number"]{width:48px!important;appearance:textfield;-moz-appearance:textfield}.mobile-number-stepper input[type="number"]::-webkit-inner-spin-button,.mobile-number-stepper input[type="number"]::-webkit-outer-spin-button{appearance:none;margin:0}
     .seed-number{width:72px!important}
@@ -210,6 +222,14 @@
     .app[data-mode="tools"] .props>*{flex:0 0 auto}
     .layer-card{margin-top:auto!important;position:sticky;bottom:0;z-index:2}
     @media (max-height:860px){.layer-card{position:static}}
+    @media (max-height:860px) and (min-width:761px){
+      .mode-panel{padding:6px 8px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+      .mode-panel .mode-title,.mode-panel .mode-label span{display:none}
+      .mode-panel .mode-grid{display:contents}
+      .mode-panel .mode-btn{height:42px;flex-direction:column;justify-content:center;gap:2px;padding:0;text-align:center}
+      .mode-panel .mode-icon.iconpack-slot{width:18px;height:18px}
+      .mode-panel .mode-label{font-size:11px}
+    }
     .layer-head{display:flex;align-items:center;gap:4px;min-height:26px;margin-bottom:4px}
     .layer-head strong{font-size:13px;margin-right:auto}
     .layer-head .mini-btn{height:26px;min-height:26px;padding:0 8px;font-size:12px;white-space:nowrap}
@@ -235,7 +255,7 @@
     .layer-name-input{flex:1 1 auto;min-width:0;height:24px;border:1px solid #3370ff;border-radius:5px;padding:0 5px;font-size:12px}
     .geometry-inputs .pop-section-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:1 1 auto;width:100%}
     .geometry-field{display:flex;align-items:center;gap:4px;min-width:0;font-size:11px;color:#64748b}
-    .geometry-field span.wide{flex-basis:auto}
+    .geometry-field.new-line{grid-column:1}
     .geometry-field span{flex:0 0 12px;text-align:center}
     .geometry-field .tiny-number{flex:1 1 auto!important;width:100%!important;min-width:0;padding:0 2px}
     .line-chip{height:24px;min-width:28px;padding:0 4px;border:1px solid #d9dee7;border-radius:7px;background:#fff;display:inline-grid;place-items:center}
@@ -344,7 +364,24 @@
       .drop-actions{gap:8px}
       .drop-actions .mini-btn{min-width:0;flex:1 1 0;height:36px;padding:0 6px;font-size:13px}
       .inline-text-editor.mobile-text-mode{z-index:30;border-radius:5px;background:rgba(255,255,255,.12)!important;box-shadow:0 3px 10px rgba(15,23,42,.10)}
-      .tool-popover{width:min(360px,calc(100% - 12px));max-width:calc(100% - 12px);max-height:min(31vh,220px);padding:5px;border-radius:10px}
+      .tool-popover{--ui-control-height:40px;width:min(372px,calc(100% - 8px));max-width:calc(100% - 8px);max-height:min(42vh,320px);padding:5px 6px;border-radius:12px}
+      .tool-popover .pop-section{min-height:44px;padding:2px 0}
+      .tool-popover .pop-section-label{font-size:12px}
+      .tool-popover .color-swatch,.tool-popover .custom-color{width:34px;height:36px;border-radius:8px}
+      .tool-popover .color-swatch span{width:24px;height:24px}
+      .tool-popover .color-swatch{place-content:center}
+      .tool-popover .custom-color::before{inset:5px}
+      .tool-popover .pop-compact .pop-chip{min-width:44px;font-size:13px}
+      .tool-popover .pop-compact .pop-chip svg,.tool-popover .mini-btn svg{width:19px;height:19px}
+      .tool-popover .pop-actions .mini-btn{width:44px}
+      .tool-popover .mobile-number-stepper .number-step-button{width:40px}
+      .tool-popover input[type="number"],.tool-popover input[type="text"]{font-size:16px}
+      .tool-popover .opacity-range{width:200px;height:40px}
+      .tool-popover .object-control-row{grid-template-columns:minmax(0,1fr)}
+      .tool-popover .object-control-row .pop-section-label,.tool-popover .object-control-row .pop-separator{display:none}
+      .tool-popover .object-control-row .pop-section-body{justify-content:space-between;gap:3px}
+      .tool-popover .object-control-row .pop-chip{min-width:40px}
+      .width-picker-option{height:44px}
       .tool-popover .geometry-inputs{display:none!important}
       .layer-list{max-height:min(23vh,180px)}
       .layer-head .mini-btn{height:40px;min-height:40px;padding:0 12px;font-size:13px}
@@ -354,10 +391,31 @@
       .layer-kind{flex-basis:26px}
       .layer-name-input{height:36px;font-size:16px}
       .tool-popover .pop-inline{max-width:100%}
-      .tool-popover .compact-text-input{max-width:142px}
+      .tool-popover .compact-text-input{max-width:none}
+      .tool-popover .density-strip,.tool-popover .size-control{flex-wrap:wrap;flex:0 1 auto}
       .tool-popover .tool-hint-card{display:none}
       .mobile-annotation-tools{gap:2px;padding-inline:4px}
-      .toast{left:8px;right:8px;bottom:calc(var(--mobilebar) + 8px);width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;margin-left:auto;padding:9px 11px;font-size:12px;text-align:center}
+      .toast{left:8px;right:8px;top:calc(var(--topbar) + var(--sectionbar) + 8px);bottom:auto;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;margin-left:auto;padding:9px 11px;font-size:12px;text-align:center}
+    }
+    /* Phone on its side: shorter bars leave room for the picture. */
+    @media (max-width:760px) and (max-height:480px){
+      :root{--topbar:46px;--sectionbar:32px;--mobilebar:54px}
+      .topbar{padding:3px 6px}
+      .mobile-context-section{padding:2px 5px}
+      .tool-popover{max-height:calc(100% - 12px)}
+    }
+    /* Tablets and large phones on their side use the desktop layout with fingers. */
+    @media (pointer:coarse) and (min-width:761px){
+      .tool-popover{--ui-control-height:36px}
+      .tool-popover .color-swatch,.tool-popover .custom-color{width:32px;height:32px}
+      .tool-popover .color-swatch span{width:22px;height:22px}
+      .tool-popover .opacity-range{height:36px}
+      .tool-panel-card .floating-toolkit{grid-template-columns:repeat(6,40px);gap:4px}
+      .tool-panel-card .tool-dock-btn{width:40px;height:40px}
+      .layer-row{min-height:38px}
+      .layer-btn,.layer-grip{flex:0 0 34px;width:34px;height:36px}
+      .layer-head .mini-btn{height:34px}
+      .width-picker-option{height:42px}
     }
   </style>
 </head>
@@ -366,7 +424,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.2.0</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.3.0</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -384,15 +442,15 @@
     <div class="toolbar-group desktop-only">
       <button class="tool-btn" id="undoBtn" title="撤销" aria-label="撤销"><span class="iconpack-slot" data-icon="undo-2"></span></button>
       <button class="tool-btn" id="redoBtn" title="重做" aria-label="重做"><span class="iconpack-slot" data-icon="redo-2"></span></button>
-      <button class="tool-btn danger" id="clearBtn" title="清空" aria-label="清空"><span class="iconpack-slot" data-icon="trash-2"></span></button>
+      <button class="tool-btn danger" id="clearBtn" title="清空" aria-label="清空"><span class="iconpack-slot" data-icon="clear-all"></span></button>
     </div>
 
     <div class="spacer"></div>
 
     <div class="toolbar-group mobile-main-actions">
-      <button class="tool-btn mobile-only danger" id="mobileClearBtn" title="清空" aria-label="清空"><span class="iconpack-slot" data-icon="trash-2"></span></button>
+      <button class="tool-btn mobile-only danger" id="mobileClearBtn" title="清空" aria-label="清空"><span class="iconpack-slot" data-icon="clear-all"></span></button>
       <button class="tool-btn mobile-only" id="mobileFileBtn" title="文件" aria-label="文件"><span class="iconpack-slot" data-icon="folder-open"></span></button>
-      <button class="tool-btn mobile-only" id="mobileAutoBtn" title="自动拼接" aria-label="自动拼接"><span class="iconpack-slot" data-icon="wand-sparkles"></span></button>
+      <button class="tool-btn mobile-only" id="mobileAutoBtn" title="自动拼接" aria-label="自动拼接"><span class="iconpack-slot" data-icon="auto-stitch"></span></button>
       <button class="tool-btn mobile-only" id="mobileDirectionBtn" title="切换方向" aria-label="切换方向"><span class="iconpack-slot" data-icon="rows-3"></span></button>
       <button class="tool-btn mobile-only" id="mobileUndoBtn" title="撤销" aria-label="撤销"><span class="iconpack-slot" data-icon="undo-2"></span></button>
       <button class="tool-btn mobile-only" id="mobileRedoBtn" title="重做" aria-label="重做"><span class="iconpack-slot" data-icon="redo-2"></span></button>
@@ -510,6 +568,7 @@
       <div class="statusbar" id="statusbar">Ready</div>
       <div class="floating-toolkit" id="toolDock" aria-label="标注栏"></div>
       <div class="tool-popover" id="toolPopover"></div>
+      <div class="quick-bar" id="quickBar" role="toolbar" aria-label="对象快捷操作" hidden></div>
       <textarea id="inlineTextEditor" class="inline-text-editor" spellcheck="false" aria-label="文字编辑" placeholder="输入文字"></textarea>
 
       <div class="mini-map" id="miniMap" title="点击跳转">
@@ -529,7 +588,7 @@
   </nav>
   <div class="mobile-stitch-menu" id="mobileStitchMenu">
     <button class="mini-btn" data-stitch-action="manualStitch"><span class="iconpack-slot" data-icon="move"></span>手动拼接</button>
-    <button class="mini-btn" data-stitch-action="autoStitch"><span class="iconpack-slot" data-icon="wand-sparkles"></span>自动拼接</button>
+    <button class="mini-btn" data-stitch-action="autoStitch"><span class="iconpack-slot" data-icon="auto-stitch"></span>自动拼接</button>
     <button class="mini-btn" data-stitch-action="autoSubtitle"><span class="iconpack-slot" data-icon="captions"></span>自动字幕</button>
     <button class="mini-btn" data-stitch-action="manualSubtitle"><span class="iconpack-slot" data-icon="scan-text"></span>手动字幕</button>
   </div>
@@ -592,7 +651,7 @@
     <div class="mobile-context-section mobile-annotation-tools" id="mobileAnnotationTools" data-mobile-section-panel="annotate">
       <button class="mobile-tool-group" data-tool-group="hand"><span class="mi iconpack-slot" data-icon="hand"></span><span>移动</span></button>
       <button class="mobile-tool-group active" data-tool-group="select"><span class="mi iconpack-slot" data-icon="mouse-pointer-2"></span><span>选择</span></button>
-      <button class="mobile-tool-group" data-tool-group="marquee"><span class="mi iconpack-slot" data-icon="scan-dashed"></span><span>选区</span></button>
+      <button class="mobile-tool-group" data-tool-group="marquee"><span class="mi iconpack-slot" data-icon="select-area"></span><span>选区</span></button>
       <button class="mobile-tool-group" data-tool-group="shape"><span class="mi iconpack-slot" data-icon="shapes"></span><span>形状</span></button>
       <button class="mobile-tool-group" data-tool-group="pen"><span class="mi iconpack-slot" data-icon="pencil"></span><span>画笔</span></button>
       <button class="mobile-tool-group" data-tool-group="arrow"><span class="mi iconpack-slot" data-icon="arrow-up-right"></span><span>箭头</span></button>
@@ -624,7 +683,7 @@
     'redo-2':'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
     'trash-2':'<path d="M3 6h18M8 6V4c0-1 .9-2 2-2h4c1.1 0 2 1 2 2v2M19 6l-1 14c-.1 1.1-1 2-2 2H8c-1 0-1.9-.9-2-2L5 6M10 11v6M14 11v6"/>',
     'wand-sparkles':'<path d="m15 4 5 5L7 22H2v-5Z"/><path d="m14 5 5 5M6 3v4M4 5h4M19 14v4M17 16h4"/>',
-    'scan':'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>',
+    'scan':'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
     'info':'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
     'search':'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
     'x':'<path d="M18 6 6 18M6 6l12 12"/>',
@@ -658,7 +717,7 @@
     'shapes':'<path d="M8.3 2H3a1 1 0 0 0-1 1v5.3a1 1 0 0 0 1.7.7L9 3.7A1 1 0 0 0 8.3 2ZM21 16.7V22h-5.3a1 1 0 0 1-.7-1.7l5.3-5.3a1 1 0 0 1 1.7.7ZM10 17.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM22 8.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z"/>',
     'pencil':'<path d="M21.2 8.4 8.5 21.1 2 22l.9-6.5L15.6 2.8a2.8 2.8 0 0 1 4 0l1.6 1.6a2.8 2.8 0 0 1 0 4ZM14 4l6 6M3 15l6 6"/>',
     'hand':'<path d="M18 11V6a2 2 0 0 0-4 0v5-7a2 2 0 0 0-4 0v7-5a2 2 0 0 0-4 0v8l-1.6-1.6a2 2 0 0 0-2.8 2.8l5.8 5.8A7 7 0 0 0 12.3 23H16a6 6 0 0 0 6-6v-6a2 2 0 0 0-4 0Z"/>',
-    'highlighter':'<path d="m9 11-6 6v3h9l3-3M22 12l-9-9-4 4 9 9Z"/><path d="m16 11 4-4M6 20h14"/>',
+    'highlighter':'<path d="m14 2.5 6 6-7.5 7.5-6-6Z"/><path d="M6.5 10 4.5 15.5l2.5 2.5 5.5-2"/><path d="M3 21h18" stroke-width="3.6" opacity=".5"/>',
     'arrow-up-right':'<path d="M7 17 17 7M7 7h10v10"/>',
     'arrow-left-right':'<path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/>',
     'type':'<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
@@ -673,15 +732,19 @@
     'lasso-select':'<path d="M7 22a5 5 0 0 1-2-9.6V6a4 4 0 0 1 4-4c2 0 3 1 4 2s2 2 4 2a4 4 0 0 1 4 4c0 4-4 7-9 7H7a2 2 0 0 0 0 4h1" stroke-dasharray="2.5 2.5"/>',
     'clipboard':'<rect width="14" height="16" x="5" y="5" rx="2"/><path d="M9 5V3h6v2M9 12h6M9 16h4"/>',
     'paint-bucket':'<path d="m19 11-8-8-8 8 8 8Z"/><path d="m5 9 8 8M19 15c0 2 2 3 2 5a2 2 0 0 1-4 0c0-2 2-3 2-5Z"/>',
-    'bring-to-front':'<rect width="8" height="8" x="8" y="8" rx="1"/><path d="M4 4h8v4M16 12h4v8h-8v-4"/>',
-    'bring-forward':'<path d="m12 3 5 5h-3v7h-4V8H7Z"/><path d="M5 19h14"/>',
-    'send-backward':'<path d="m12 21-5-5h3V9h4v7h3Z"/><path d="M5 5h14"/>',
-    'send-to-back':'<rect width="8" height="8" x="4" y="4" rx="1"/><path d="M12 8h4v4M8 12v4h4M12 16h8v4h-8Z"/>',
+    'bring-to-front':'<path d="M5 3h14M12 21V8M6.5 13.5 12 8l5.5 5.5"/>',
+    'bring-forward':'<path d="M12 20V5M6 11l6-6 6 6"/>',
+    'send-backward':'<path d="M12 4v15M6 13l6 6 6-6"/>',
+    'send-to-back':'<path d="M5 21h14M12 3v13M6.5 10.5 12 16l5.5-5.5"/>',
     'copy':'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M16 8V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/>',
     'arrow-up':'<path d="m18 15-6-6-6 6"/>',
     'arrow-down':'<path d="m6 9 6 6 6-6"/>',
     'palette':'<circle cx="13.5" cy="6.5" r=".5" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" stroke="none"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-.9-.5-1.3-.3-.4-.5-.8-.5-1.2a2 2 0 0 1 2-2h2.3A4.7 4.7 0 0 0 22 10.8 10 10 0 0 0 12 2Z"/>',
     'sliders-horizontal':'<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3"/><path d="M14 2v4M8 10v4M16 18v4"/>',
+    'select-area':'<rect x="4" y="4" width="16" height="16" rx="1.5" stroke-dasharray="3.2 3.2"/>',
+    'auto-stitch':'<rect x="4" y="2.5" width="16" height="6" rx="1.5"/><rect x="4" y="15.5" width="16" height="6" rx="1.5"/><path d="M9.5 12h5M12 10v4"/>',
+    'clear-all':'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9.5 12.5l5 5M14.5 12.5l-5 5"/>',
+    'shuffle':'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.8"/>',
     'layers':'<path d="m12 2 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/>'
   });
 
@@ -689,7 +752,7 @@
     const body = iconPack[name] || iconPack.info;
     return `<svg class="iconpack-icon${className ? ` ${className}` : ''}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
   }
-  const svgIcon = name => icon(({hand:'hand',select:'mouse-pointer-2',shape:'shapes',pen:'pencil',arrow:'arrow-up-right',text:'type',badge:'badge-1',marquee:'scan-dashed',mosaic:'mosaic-pixels',watermark:'stamp',doubleArrow:'double-arrow',rect:'rectangle',freeSelect:'lasso-select'})[name] || name);
+  const svgIcon = name => icon(({hand:'hand',select:'mouse-pointer-2',shape:'shapes',pen:'pencil',arrow:'arrow-up-right',text:'type',badge:'badge-1',marquee:'select-area',mosaic:'mosaic-pixels',watermark:'stamp',doubleArrow:'double-arrow',rect:'rectangle',freeSelect:'lasso-select'})[name] || name);
   function hydrateIcons(root=document){
     root.querySelectorAll('[data-icon]').forEach(slot => { slot.innerHTML = icon(slot.dataset.icon); });
   }
@@ -754,7 +817,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.2.0';
+  const APP_VERSION = 'v2.3.0';
   const TOOL_DRAG_THRESHOLD = 6;
   const OVERLAP_COLUMNS = 32;
   const OVERLAP_MIN = 24;
@@ -816,7 +879,7 @@
     pixelClipboard: null,
     activeHandle: null,
     toolArmed: null,
-    toolSettings: { group:'select', selectionShape:'rect', selectionFillMode:'transparent', selectionFillColor:'#ffffff', selectionKeepSource:false, selectionFeather:0, wandTolerance:24, wandInverse:false, shapeKind:'box', shapeFill:false, color:'#ef4444', fillColor:'#fee2e2', lineWidth:4, opacity:1, penKind:'pen', penColor:'#ef4444', penWidth:4, highlightColor:'#facc15', highlightWidth:18, arrowKind:'arrow', textValue:'', textColor:'#111827', textSize:14, textOutline:false, badgeNumber:1, badgeColor:'#2f80ed', badgeSize:34, mosaicKind:'mosaic', mosaicGrid:20, mosaicBlur:20, mosaicBrushWidth:64, eraserSize:24, eraserMode:'local', watermarkText:'水印', watermarkSize:34, watermarkColor:'#111827', watermarkOpacity:.22, watermarkLayout:'single', watermarkRepeat:9, watermarkSizeMin:24, watermarkSizeMax:48, watermarkAngleMin:-24, watermarkAngleMax:-12, watermarkArea:'full', watermarkSeed:137 },
+    toolSettings: { group:'select', selectionShape:'rect', selectionFillMode:'transparent', selectionFillColor:'#ffffff', selectionKeepSource:false, selectionFeather:0, wandTolerance:24, wandInverse:false, shapeKind:'box', shapeFill:false, color:'#ef4444', fillColor:'#fee2e2', lineWidth:4, opacity:1, penKind:'pen', penColor:'#ef4444', penWidth:4, highlightColor:'#facc15', highlightWidth:18, arrowKind:'arrow', textValue:'', textColor:'#111827', textSize:14, textOutline:false, textVertical:false, badgeNumber:1, badgeColor:'#2f80ed', badgeSize:34, mosaicKind:'mosaic', mosaicGrid:20, mosaicBlur:20, mosaicBrushWidth:64, eraserSize:24, eraserMode:'local', watermarkText:'水印', watermarkSize:34, watermarkColor:'#111827', watermarkOpacity:.22, watermarkLayout:'single', watermarkRepeat:9, watermarkSizeMin:24, watermarkSizeMax:48, watermarkAngleMin:-24, watermarkAngleMax:-12, watermarkArea:'full', watermarkSeed:137 },
     selectionBusy: false,
     mobileToolPopoverOpen: false,
     layerPanelOpen: false,
@@ -1536,6 +1599,18 @@
 
   function shouldPasteAsAnnotation(){
     return !!state.images.length && state.mode === 'tools';
+  }
+
+  function pasteTextAsAnnotation(text){
+    const rect = stageWrap.getBoundingClientRect(), layout = computeLayout(true);
+    const at = stagePointer || {x:rect.width/2,y:rect.height/2}, spot = screenToWorld(at.x,at.y);
+    pushHistory();
+    const a = makeAnnotation('text',{x:Math.round(clamp(spot.x,0,layout.fullWidth-1)),y:Math.round(clamp(spot.y,0,layout.fullHeight-1))});
+    a.text = text.replace(/\r\n?/g,'\n').trim().slice(0,5000);
+    state.annotations.push(a);
+    switchToTransformTool(state.annotations.length-1);
+    toast('已粘贴为文字');
+    return true;
   }
 
   async function pasteExternalImageAsAnnotation(files){
@@ -2469,6 +2544,7 @@
       ctx.restore();
     }
     renderFloatingLoupe();
+    renderQuickBar();
 
     const finalLayout = computeLayout(false);
     statusbar.textContent = `${state.orientation === 'vertical' ? '纵向' : '横向'} · ${state.images.length} 张图 · 输出 ${Math.round(finalLayout.width)}×${Math.round(finalLayout.height)} px · 缩放 ${Math.round(state.zoom*100)}%`;
@@ -2555,13 +2631,10 @@
       const fitH = Math.max(1, rect.height - safe * 2);
       const centerX = safe + (fitW - contentW) / 2;
       const centerY = safe + (fitH - contentH) / 2;
-      if(state.orientation === 'vertical'){
-        state.pan.x = centerX;
-        state.pan.y = contentH <= fitH ? centerY : clamp(state.pan.y, rect.height - safe - contentH, safe);
-      } else {
-        state.pan.y = centerY;
-        state.pan.x = contentW <= fitW ? centerX : clamp(state.pan.x, rect.width - safe - contentW, safe);
-      }
+      // Open properties cover the lower part; allow scrolling that much further to see the object.
+      const covered = state.mode === 'tools' && state.mobileToolPopoverOpen && selectedAnnotationIndex() >= 0 ? toolPopover.offsetHeight + 24 : 0;
+      state.pan.x = contentW <= fitW ? centerX : clamp(state.pan.x, rect.width - safe - contentW, safe);
+      state.pan.y = contentH <= fitH ? clamp(covered ? state.pan.y : centerY, centerY - covered, centerY) : clamp(state.pan.y, rect.height - safe - contentH - covered, safe);
       return;
     }
     const inset = desktopPanInset();
@@ -2643,8 +2716,8 @@
     const fitW = Math.max(1, rect.width - safe * 2);
     const fitH = Math.max(1, rect.height - safe * 2);
     if(state.orientation === 'vertical'){
-      state.pan.x = safe + (fitW - layout.fullWidth * state.zoom) / 2;
-    } else {
+      if(layout.fullWidth * state.zoom <= fitW) state.pan.x = safe + (fitW - layout.fullWidth * state.zoom) / 2;
+    } else if(layout.fullHeight * state.zoom <= fitH){
       state.pan.y = safe + (fitH - layout.fullHeight * state.zoom) / 2;
     }
   }
@@ -2721,7 +2794,9 @@
       hThumb.style.left = (ratio * travel) + 'px';
     }
 
-    const showMap = showV && rect.width > 360 && rect.height > 260;
+    // On a phone the navigator hides part of the picture, so while annotating it shows only when moving around.
+    const moving = !isMobileLayout() || state.mode !== 'tools' || state.toolArmed === 'hand' || pinchState || navDrag || drag?.type === 'pan';
+    const showMap = showV && moving && rect.width > 340 && rect.height > 260;
     miniMap.classList.toggle('show', showMap);
     if(!showMap) return;
 
@@ -4152,6 +4227,77 @@
     return state.mobileToolPopoverOpen;
   }
 
+  // Phone: what people need right after tapping an object, without opening its properties.
+  const quickBar = $('#quickBar');
+  function quickBarActions(){
+    if(!isMobileLayout() || state.mode !== 'tools' || state.preview || !state.images.length || drag || pinchState || inlineTextIndex >= 0) return [];
+    if(state.selectionDraft?.polygon) return [['back','undo-2','退一点'],['cancel','x','取消'],['done','check','完成']];
+    const a = selectedAnnotation();
+    if(!a || state.mobileToolPopoverOpen) return [];
+    if(pickedAnnotations().some(item=>item.locked)) return [['unlock','lock-open','解锁']];
+    if(a.type === 'cutout') return [['delete','','恢复原图']];
+    const several = pickedIndices().length > 1;
+    return [['props','sliders-horizontal','属性'],
+      ...(a.type === 'text' && !several ? [['edit','pen-line','改字']] : []),
+      ...(a.type === 'watermark' ? [] : [['copy','copy','复制']]),
+      ['delete','trash-2','删除']];
+  }
+
+  function renderQuickBar(){
+    if(!quickBar) return;
+    const actions = quickBarActions(), key = actions.map(item=>item[0]).join();
+    if(quickBar.dataset.key !== key){
+      quickBar.dataset.key = key;
+      quickBar.innerHTML = actions.map(([id,name,label])=>`<button type="button" data-quick="${id}" class="${id === 'delete' ? 'warn' : ''}">${name ? icon(name) : ''}<span>${label}</span></button>`).join('');
+      quickBar.hidden = !actions.length;
+    }
+    if(!actions.length) return;
+    // Never on top of the object itself: move to the other edge when it is in the way.
+    const a = state.selectionDraft?.polygon ? null : selectedAnnotation();
+    let top = false, side = '';
+    if(a){
+      const b = annotationTransformBounds(a), y1 = worldToScreen(b.x,b.y).y, y2 = worldToScreen(b.x+b.w,b.y+b.h).y, room = quickBar.offsetHeight+24;
+      const low = y2 > stageWrap.clientHeight-room;
+      top = low && y1 > room;
+      if(low && !top){ // no room above or below: beside it, if there is any
+        const beside = quickBar.offsetWidth+24;
+        side = worldToScreen(b.x+b.w,b.y).x < stageWrap.clientWidth-beside ? 'right' : worldToScreen(b.x,b.y).x > beside ? 'left' : '';
+      }
+    }
+    quickBar.classList.toggle('at-top',top);
+    quickBar.classList.toggle('at-right',side === 'right');
+    quickBar.classList.toggle('at-left',side === 'left');
+  }
+
+  quickBar?.addEventListener('pointerdown', e => e.stopPropagation());
+  quickBar?.addEventListener('click', e => {
+    const action = e.target.closest('[data-quick]')?.dataset.quick;
+    if(!action) return;
+    e.stopPropagation();
+    const draft = state.selectionDraft;
+    if(action === 'props') toggleSelectedAnnotationProperties(true);
+    if(action === 'edit') openMobileTextEditor(selectedAnnotationIndex());
+    if(action === 'copy') duplicateSelectedAnnotation();
+    if(action === 'delete') deleteSelectedAnnotation();
+    if(action === 'unlock'){ pushHistory(); pickedAnnotations().forEach(a=>{ delete a.locked; }); }
+    if(action === 'back'){ if(draft?.points?.length > 1) draft.points.pop(); else state.selectionDraft = null; }
+    if(action === 'cancel') state.selectionDraft = null;
+    if(action === 'done') closePolygon();
+    if(isMobileLayout() && action === 'copy') state.mobileToolPopoverOpen = false;
+    renderProps(); requestRender();
+  });
+
+  // The strip of tools is wider than a phone; keep the active one in sight.
+  let shownToolGroup = '';
+  function revealActiveTool(){
+    const group = state.mode === 'tools' && state.mobileSection === 'annotate' ? state.toolSettings.group || 'select' : '';
+    if(group === shownToolGroup) return;
+    const strip = $('#mobileAnnotationTools'), button = strip?.querySelector(`[data-tool-group="${group}"]`);
+    if(group && !strip?.clientWidth) return;
+    shownToolGroup = group;
+    if(button) strip.scrollTo({left:button.offsetLeft-strip.offsetLeft-(strip.clientWidth-button.offsetWidth)/2, behavior:'smooth'});
+  }
+
   function findExistingWatermarkIndex(){
     return state.annotations.findIndex(a => a && a.type === 'watermark');
   }
@@ -4240,7 +4386,7 @@
     if(!sameGroup && inlineTextIndex >= 0) closeInlineTextEditor(true);
     state.toolSettings.group = group;
     if(group !== 'marquee') state.selectionDraft = null;
-    state.mobileToolPopoverOpen = sameGroup ? !state.mobileToolPopoverOpen : true;
+    state.mobileToolPopoverOpen = true;
     if(group === 'watermark'){
       selectOrCreateWatermark(state.mobileToolPopoverOpen);
     } else if(group !== 'select') {
@@ -4281,6 +4427,8 @@
   function isDesktopLayout(){ return window.matchMedia('(min-width: 761px)').matches; }
   function isMobileLayout(){ return !isDesktopLayout(); }
 
+  function toolKey(group){ const key = Object.keys(TOOL_KEYS).find(k=>TOOL_KEYS[k] === group); return key ? `（${key.toUpperCase()}）` : ''; }
+
   function attachToolUi(){
     if(!toolDock || !toolPopover) return;
     const desktopSlot = $('#desktopToolDockSlot');
@@ -4319,9 +4467,11 @@
     if(isMobileLayout()){
       toolDock.classList.remove('show');
       renderToolPopover();
+      renderQuickBar();
+      revealActiveTool();
       return;
     }
-    toolDock.innerHTML = groups.map(([g,icon,title]) => `<button class="tool-dock-btn ${activeGroup===g?'active':''} ${g==='eraser'?'danger':''}" data-tool-group="${g}" title="${title}" aria-label="${title}">${svgIcon(icon)}</button>`).join('');
+    toolDock.innerHTML = groups.map(([g,icon,title]) => `<button class="tool-dock-btn ${activeGroup===g?'active':''} ${g==='eraser'?'danger':''}" data-tool-group="${g}" title="${title}${toolKey(g)}" aria-label="${title}">${svgIcon(icon)}</button>`).join('');
     toolDock.classList.add('show');
     toolDock.querySelectorAll('[data-tool-group]').forEach(btn=>{
       btn.addEventListener('pointerdown', e=>e.stopPropagation());
@@ -4370,14 +4520,15 @@
     closeWidthPicker();
     if(!toolPopover) return;
     if(state.mode !== 'tools' || state.preview || !state.images.length){ toolPopover.classList.remove('show'); toolPopover.classList.remove('mobile-collapsed'); return; }
-    if(!state.mobileToolPopoverOpen){
+    // On a desktop the panel has its own place, so it never needs to get out of the way.
+    if(!state.mobileToolPopoverOpen && isMobileLayout()){
       toolPopover.classList.add('mobile-collapsed');
       toolPopover.classList.remove('show');
       return;
     }
     toolPopover.classList.remove('mobile-collapsed');
     const a = selectedAnnotation();
-    if(a?.type !== 'text' && inlineTextIndex >= 0) closeInlineTextEditor(false);
+    if(a && a.type !== 'text' && inlineTextIndex >= 0) closeInlineTextEditor(false);
     const layersOnMobile = state.layerPanelOpen && isMobileLayout();
     let html = layersOnMobile ? layerListHtml() : a ? annotationPopover(a) : groupPopover();
     if(!html){ toolPopover.innerHTML = ''; toolPopover.classList.remove('show'); return; }
@@ -4473,20 +4624,22 @@
     });
   }
 
+  const FILL_COLORS = ['#fee2e2','#ffedd5','#fef9c3','#dcfce7','#dbeafe','#111827','#ffffff'];
   const TOOL_COLORS = ['#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#111827','#ffffff'];
   const BG_COLORS = ['transparent','#ffffff','#111827','#ffeb3b','#fee2e2','#dbeafe'];
 
-  function colorInput(key, value, ann=false){
+  function colorInput(key, value, ann=false, custom=true){
     const hex = /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#ef4444';
-    return `<input class="mini-color-input" type="color" ${ann ? 'data-ann' : 'data-tool-setting'}="${key}" value="${hex}" title="自定义颜色">`;
+    return `<label class="custom-color ${custom?'active':''}" style="--c:${hex}" title="自定义颜色"><input class="mini-color-input" type="color" ${ann ? 'data-ann' : 'data-tool-setting'}="${key}" value="${hex}" title="自定义颜色" aria-label="自定义颜色"></label>`;
   }
-  function numberInput(key, value, min=1, max='', step=1){ return `<input class="mini-number-input" type="number" data-tool-setting="${key}" value="${value}" min="${min}" ${max!==''?`max="${max}"`:''} step="${step}" title="数字设定">`; }
+  function numberInput(key, value, min=1, max='', step=1, title='数字设定'){ return `<input class="mini-number-input" type="number" data-tool-setting="${key}" value="${value}" min="${min}" ${max!==''?`max="${max}"`:''} step="${step}" title="${title}">`; }
   function chip(key, val, active, body, title=''){ return `<button class="pop-chip ${active?'active':''}" data-tool-setting="${key}" data-value="${val}" title="${title}" aria-label="${title}">${body}</button>`; }
   function boolChip(key, active, body, title=''){ return `<button class="pop-chip ${active?'active':''}" data-tool-setting="${key}" data-value="toggle" title="${title}" aria-label="${title}">${body}</button>`; }
   function compactPanel(body){ return `<div class="pop-compact">${body}</div>`; }
   function compactRow(body, className=''){ return `<div class="pop-inline ${className}">${body}</div>`; }
-  function propertySection(iconName, title, body, className=''){
-    return `<div class="pop-section ${className}" title="${title}"><span class="pop-section-icon">${icon(iconName)}</span><div class="pop-section-body">${body}</div></div>`;
+  // Rows start with a word: the same icon in front of different rows said nothing about them.
+  function propertySection(label, title, body, className=''){
+    return `<div class="pop-section ${className}" title="${title}"><span class="pop-section-label">${label}</span><div class="pop-section-body">${body}</div></div>`;
   }
   function swatchButton(key, color, active=false, ann=false, title=''){
     const attr = ann ? `data-ann="${key}"` : `data-tool-setting="${key}"`;
@@ -4495,7 +4648,7 @@
     return `<button class="color-swatch ${active?'active':''}" ${attr} data-value="${color}" title="${label}" aria-label="${label}"><span style="background:${fill}"></span></button>`;
   }
   function colorPalette(key, value, ann=false, colors=TOOL_COLORS){
-    return `<span class="color-strip">${colors.map(c=>swatchButton(key,c,(value||'').toLowerCase()===c.toLowerCase(),ann)).join('')}${colorInput(key,value,ann)}</span>`;
+    return `<span class="color-strip">${colors.map(c=>swatchButton(key,c,(value||'').toLowerCase()===c.toLowerCase(),ann)).join('')}${colorInput(key,value,ann,!colors.some(c=>(value||'').toLowerCase()===c.toLowerCase()))}</span>`;
   }
   function widthLine(w){ return `<span class="line-preview" style="height:${Math.max(1,Math.min(18,+w||1))}px;width:${18 + Math.min(26,(+w||1)*2)}px"></span>`; }
   function widthPresetValues(value,min,max,presets){
@@ -4585,12 +4738,13 @@
   function opacityControl(key, value, ann=false){
     const attr = ann ? `data-ann="${key}"` : `data-tool-setting="${key}"`;
     const v = value == null ? 1 : value;
-    return `<input class="tiny-number" type="number" ${attr} value="${v}" min="0.05" max="1" step="0.05" title="透明度">`;
+    return `<input class="opacity-range" type="range" ${attr} value="${v}" min="0.05" max="1" step="0.05" title="透明度" aria-label="透明度"><output class="opacity-value">${Math.round(v*100)}%</output>`;
   }
+  function opacityRow(key, value, ann=false){ return propertySection('透明','透明度',opacityControl(key,value,ann)); }
   function repeatControl(key, value, ann=false){
     const attr = ann ? `data-ann="${key}"` : `data-tool-setting="${key}"`;
     const current = Math.round(+value || 1);
-    return `<span class="density-strip">${[1,4,9,16,25].map(v=>`<button class="pop-chip ${current===v?'active':''}" ${attr} data-value="${v}" title="${v}">${'·'.repeat(Math.min(5,Math.ceil(Math.sqrt(v))))}</button>`).join('')}<input class="tiny-number" type="number" ${attr} value="${current}" min="1" max="80" step="1" title="次数"></span>`;
+    return `<span class="density-strip">${[1,4,9,16,25].map(v=>`<button class="pop-chip ${current===v?'active':''}" ${attr} data-value="${v}" title="${v}">${v}</button>`).join('')}<input class="tiny-number" type="number" ${attr} value="${current}" min="1" max="80" step="1" title="次数"></span>`;
   }
   function rangeControl(minKey, maxKey, minValue, maxValue, low, high, ann=false, step=1){
     const minAttr = ann ? `data-ann="${minKey}"` : `data-tool-setting="${minKey}"`;
@@ -4642,17 +4796,17 @@
   function watermarkLayoutButtons(config, ann=false){
     const mode = watermarkLayoutMode(config,!ann);
     return ann
-      ? `${annChip('layoutMode','single',mode==='single','单','单个')}${annChip('layoutMode','grid',mode==='grid','铺','规则平铺')}${annChip('layoutMode','random',mode==='random','散','随机分布')}`
-      : `${chip('watermarkLayout','single',mode==='single','单','单个')}${chip('watermarkLayout','grid',mode==='grid','铺','规则平铺')}${chip('watermarkLayout','random',mode==='random','散','随机分布')}`;
+      ? `${annChip('layoutMode','single',mode==='single','单个','单个')}${annChip('layoutMode','grid',mode==='grid','平铺','规则平铺')}${annChip('layoutMode','random',mode==='random','随机','随机分布')}`
+      : `${chip('watermarkLayout','single',mode==='single','单个','单个')}${chip('watermarkLayout','grid',mode==='grid','平铺','规则平铺')}${chip('watermarkLayout','random',mode==='random','随机','随机分布')}`;
   }
   function watermarkAreaButtons(config, ann=false){
     const area = watermarkAreaMode(config,!ann);
     return ann
-      ? `${annChip('areaMode','full',area==='full','全','全部区域')}${annChip('areaMode','center',area==='center','中','中央区域')}${annChip('areaMode','top',area==='top','上','上半区域')}${annChip('areaMode','bottom',area==='bottom','下','下半区域')}`
-      : `${chip('watermarkArea','full',area==='full','全','全部区域')}${chip('watermarkArea','center',area==='center','中','中央区域')}${chip('watermarkArea','top',area==='top','上','上半区域')}${chip('watermarkArea','bottom',area==='bottom','下','下半区域')}`;
+      ? `${annChip('areaMode','full',area==='full','全部','全部区域')}${annChip('areaMode','center',area==='center','中间','中央区域')}${annChip('areaMode','top',area==='top','上半','上半区域')}${annChip('areaMode','bottom',area==='bottom','下半','下半区域')}`
+      : `${chip('watermarkArea','full',area==='full','全部','全部区域')}${chip('watermarkArea','center',area==='center','中间','中央区域')}${chip('watermarkArea','top',area==='top','上半','上半区域')}${chip('watermarkArea','bottom',area==='bottom','下半','下半区域')}`;
   }
   const MOSAIC_PRESETS = [
-    {id:'fine',label:'细',grid:8,blur:10,title:'细颗粒'},
+    {id:'fine',label:'轻',grid:8,blur:10,title:'轻度遮挡（颗粒细）'},
     {id:'balanced',label:'中',grid:14,blur:15,title:'均衡遮挡'},
     {id:'strong',label:'强',grid:20,blur:20,title:'强力遮挡'}
   ];
@@ -4701,7 +4855,7 @@
     const modeAttr = target === 'cutout' ? 'data-cutout-fill-mode' : 'data-selection-fill-mode';
     const colorAttr = target === 'cutout' ? 'data-cutout-fill-color' : 'data-selection-fill-color';
     const color = customColor || '#ffffff';
-    return `<button class="color-swatch selection-fill-transparent ${mode==='transparent'?'active':''}" ${modeAttr}="transparent" title="透明" aria-label="透明"><span></span></button><button class="color-swatch ${mode==='white'?'active':''}" ${modeAttr}="white" title="白色" aria-label="白色"><span style="background:#fff"></span></button><button class="color-swatch ${mode==='black'?'active':''}" ${modeAttr}="black" title="黑色" aria-label="黑色"><span style="background:#111827"></span></button><button class="color-swatch selection-fill-auto ${mode==='auto'?'active':''}" ${modeAttr}="auto" title="自动背景色" aria-label="自动背景色">${icon('palette')}</button><button class="color-swatch ${mode==='custom'?'active':''}" ${modeAttr}="custom" title="自定义颜色" aria-label="自定义颜色"><span style="background:${color}"></span></button><input class="selection-custom-color-input" type="color" ${colorAttr} value="${color}" tabindex="-1" aria-label="自定义颜色">`;
+    return `<button class="color-swatch selection-fill-transparent ${mode==='transparent'?'active':''}" ${modeAttr}="transparent" title="透明" aria-label="透明"><span></span></button><button class="color-swatch ${mode==='white'?'active':''}" ${modeAttr}="white" title="白色" aria-label="白色"><span style="background:#fff"></span></button><button class="color-swatch ${mode==='black'?'active':''}" ${modeAttr}="black" title="黑色" aria-label="黑色"><span style="background:#111827"></span></button><button class="color-swatch selection-fill-auto ${mode==='auto'?'active':''}" ${modeAttr}="auto" title="自动取周围的背景色" aria-label="自动背景色">自动</button><button class="color-swatch ${mode==='custom'?'active':''}" ${modeAttr}="custom" title="自定义颜色" aria-label="自定义颜色"><span style="background:${mode==='custom' ? color : 'conic-gradient(#ef4444,#facc15,#22c55e,#06b6d4,#3b82f6,#d946ef,#ef4444)'}"></span></button><input class="selection-custom-color-input" type="color" ${colorAttr} value="${color}" tabindex="-1" aria-label="自定义颜色">`;
   }
 
   function linkedCutoutFillControls(patch){
@@ -4709,7 +4863,7 @@
     if(!cutout) return '';
     const mode = cutout.fillMode || 'transparent';
     const customColor = mode === 'custom' ? (cutout.fillColor || '#ffffff') : (state.toolSettings.selectionFillColor || '#ffffff');
-    return propertySection('paint-bucket','原位背景',selectionFillControls(mode,customColor,'cutout'));
+    return propertySection('补底','抠走以后，原位置填什么',selectionFillControls(mode,customColor,'cutout'));
   }
 
   function groupPopover(){
@@ -4718,63 +4872,65 @@
     if(g === 'marquee'){
       const shape = s.selectionShape || 'rect';
       return compactPanel(
-        propertySection('shapes','选区形状',`<button class="pop-chip ${shape==='rect'?'active':''}" data-selection-shape="rect" title="矩形选区">${svgIcon('rect')}</button><button class="pop-chip ${shape==='ellipse'?'active':''}" data-selection-shape="ellipse" title="椭圆选区">${svgIcon('circle')}</button><button class="pop-chip ${shape==='free'?'active':''}" data-selection-shape="free" title="自由选区">${svgIcon('freeSelect')}</button><button class="pop-chip ${shape==='polygon'?'active':''}" data-selection-shape="polygon" title="多边形：逐点单击，点回起点或双击闭合">${icon('polygon')}</button><button class="pop-chip ${shape==='wand'?'active':''}" data-selection-shape="wand" title="魔棒：单击取颜色相近的相连区域">${icon('wand-sparkles')}</button><button class="mini-btn" data-selection-action="paste" ${state.pixelClipboard?'':'disabled'} title="粘贴">${icon('clipboard-paste')}</button>`)+
-        propertySection('sliders-horizontal','羽化与容差',`<label class="geometry-field"><span class="wide">羽化</span>${numberInput('selectionFeather',Math.round(s.selectionFeather||0),0,100)}</label>${shape==='wand' ? `<label class="geometry-field"><span class="wide">容差</span>${numberInput('wandTolerance',Math.round(s.wandTolerance||0),0,120)}</label><button class="pop-chip ${s.wandInverse?'active':''}" data-wand-inverse title="取这张图里除该颜色以外的部分（去纯色底）">反选</button>` : ''}`)+
-        propertySection('copy','抠出方式',`<button class="pop-chip ${s.selectionKeepSource?'':'active'}" ${s.selectionKeepSource?'data-selection-keep':''} title="抠出来，原位置挖空">移走</button><button class="pop-chip ${s.selectionKeepSource?'active':''}" ${s.selectionKeepSource?'':'data-selection-keep'} title="只复制一份，原图不变">复制一份</button>`)+
-        (s.selectionKeepSource ? '' : propertySection('paint-bucket','原位背景',selectionFillControls(selectionFillMode(),s.selectionFillColor || '#ffffff')))
+        propertySection('形状','选区形状',`<button class="pop-chip ${shape==='rect'?'active':''}" data-selection-shape="rect" title="矩形选区">${svgIcon('rect')}</button><button class="pop-chip ${shape==='ellipse'?'active':''}" data-selection-shape="ellipse" title="椭圆选区">${svgIcon('circle')}</button><button class="pop-chip ${shape==='free'?'active':''}" data-selection-shape="free" title="自由选区">${svgIcon('freeSelect')}</button><button class="pop-chip ${shape==='polygon'?'active':''}" data-selection-shape="polygon" title="多边形：逐点单击，点回起点或双击闭合">${icon('polygon')}</button><button class="pop-chip ${shape==='wand'?'active':''}" data-selection-shape="wand" title="魔棒：单击取颜色相近的相连区域">${icon('wand-sparkles')}</button><button class="mini-btn" data-selection-action="paste" ${state.pixelClipboard?'':'disabled'} title="粘贴">${icon('clipboard-paste')}</button>`)+
+        propertySection('羽化','羽化：边缘向内淡出的像素数',numberInput('selectionFeather',Math.round(s.selectionFeather||0),0,100,1,'羽化'))+
+        (shape==='wand' ? propertySection('容差','容差：越大，选进来的相近颜色越多',`${numberInput('wandTolerance',Math.round(s.wandTolerance||0),0,120,1,'容差')}<button class="pop-chip ${s.wandInverse?'active':''}" data-wand-inverse title="取这张图里除该颜色以外的部分（去纯色底）">反选</button>`) : '')+
+        propertySection('抠图','抠出方式',`<button class="pop-chip ${s.selectionKeepSource?'':'active'}" ${s.selectionKeepSource?'data-selection-keep':''} title="抠出来，原位置挖空">移走</button><button class="pop-chip ${s.selectionKeepSource?'active':''}" ${s.selectionKeepSource?'':'data-selection-keep'} title="只复制一份，原图不变">复制一份</button>`)+
+        (s.selectionKeepSource ? '' : propertySection('补底','抠走以后，原位置填什么',selectionFillControls(selectionFillMode(),s.selectionFillColor || '#ffffff')))
       );
     }
     if(g === 'shape') return compactPanel(
-      propertySection('shapes','图形类型',`${chip('shapeKind','box',s.shapeKind!=='circle',svgIcon('rect'),'矩形')}${chip('shapeKind','circle',s.shapeKind==='circle',svgIcon('circle'),'圆形')}${boolChip('shapeFill',!!s.shapeFill,icon('paint-bucket'),'填充 / 空心')}`)+
-      propertySection('palette','描边颜色',colorPalette('color',s.color))+
-      propertySection('sliders-horizontal','线宽与透明度',`${widthControl('lineWidth',toolSize('lineWidth'),1,160)}${opacityControl('opacity',s.opacity||1)}`)
+      propertySection('形状','图形类型',`${chip('shapeKind','box',s.shapeKind!=='circle',svgIcon('rect'),'矩形')}${chip('shapeKind','circle',s.shapeKind==='circle',svgIcon('circle'),'圆形')}${boolChip('shapeFill',!!s.shapeFill,'填充','填充 / 空心')}`)+
+      propertySection(s.shapeFill ? '描边' : '颜色','描边颜色',colorPalette('color',s.color))+
+      (s.shapeFill ? propertySection('填充','填充颜色',colorPalette('fillColor',s.fillColor||'#fee2e2',false,FILL_COLORS)) : '')+
+      propertySection('粗细','线宽与透明度',widthControl('lineWidth',toolSize('lineWidth'),1,160))+opacityRow('opacity',s.opacity||1)
     );
     if(g === 'pen'){
       const widthKey = s.penKind==='highlight' ? 'highlightWidth' : 'penWidth';
       const widthVal = toolSize(widthKey);
       const colorKey = s.penKind==='highlight' ? 'highlightColor' : 'penColor';
       return compactPanel(
-        propertySection('pencil','笔类型',`${chip('penKind','pen',s.penKind!=='highlight',icon('pencil'),'自由笔')}${chip('penKind','highlight',s.penKind==='highlight',icon('highlighter'),'荧光笔')}`)+
-        propertySection('palette','笔颜色',colorPalette(colorKey,s[colorKey] || (s.penKind==='highlight'?'#facc15':'#ef4444')))+
-        propertySection('sliders-horizontal','笔宽',widthControl(widthKey,widthVal,1,160))
+        propertySection('类型','笔类型',`${chip('penKind','pen',s.penKind!=='highlight','铅笔','铅笔')}${chip('penKind','highlight',s.penKind==='highlight','荧光笔','荧光笔')}`)+
+        propertySection('颜色','笔颜色',colorPalette(colorKey,s[colorKey] || (s.penKind==='highlight'?'#facc15':'#ef4444')))+
+        propertySection('粗细','笔宽',widthControl(widthKey,widthVal,1,160))
       );
     }
     if(g === 'arrow') return compactPanel(
-      propertySection('arrow-up-right','线条类型',`${chip('arrowKind','line',s.arrowKind==='line',svgIcon('line'),'直线')}${chip('arrowKind','arrow',s.arrowKind!=='line'&&s.arrowKind!=='doubleArrow',svgIcon('arrow'),'单箭头')}${chip('arrowKind','doubleArrow',s.arrowKind==='doubleArrow',svgIcon('doubleArrow'),'双箭头')}`)+
-      propertySection('palette','线条颜色',colorPalette('color',s.color))+
-      propertySection('sliders-horizontal','线宽',widthControl('lineWidth',toolSize('lineWidth'),1,160))
+      propertySection('类型','线条类型',`${chip('arrowKind','line',s.arrowKind==='line',svgIcon('line'),'直线')}${chip('arrowKind','arrow',s.arrowKind!=='line'&&s.arrowKind!=='doubleArrow',svgIcon('arrow'),'单箭头')}${chip('arrowKind','doubleArrow',s.arrowKind==='doubleArrow',svgIcon('doubleArrow'),'双箭头')}`)+
+      propertySection('颜色','线条颜色',colorPalette('color',s.color))+
+      propertySection('粗细','线宽',widthControl('lineWidth',toolSize('lineWidth'),1,160))
     );
     if(g === 'text') return compactPanel(
-      propertySection('type','文字内容',textInput('textValue',s.textValue||'',false,'文字'))+
-      propertySection('sliders-horizontal','字号与排版',`${sizeButtons('textSize',toolSize('textSize'),8,600)}${boolChip('textOutline',!!s.textOutline,'Å','描边')}${boolChip('textVertical',!!s.textVertical,'竖','竖排')}`)+
-      propertySection('palette','文字颜色',colorPalette('textColor',s.textColor||'#111827'))
+      propertySection('文字','文字内容',textInput('textValue',s.textValue||'',false,'文字'))+
+      propertySection('字号','字号与排版',`${sizeButtons('textSize',toolSize('textSize'),8,600)}${boolChip('textOutline',!!s.textOutline,'描边','描边')}${boolChip('textVertical',!!s.textVertical,'竖排','竖排')}`)+
+      propertySection('颜色','文字颜色',colorPalette('textColor',s.textColor||'#111827'))
     );
     if(g === 'badge') return compactPanel(
-      propertySection('badge-1','编号与大小',`<input class="tiny-number" type="number" data-tool-setting="badgeNumber" value="${Math.round(+s.badgeNumber||1)}" min="1" max="9999" step="1" title="编号">${sizeButtons('badgeSize',toolSize('badgeSize'),14,600)}`)+
-      propertySection('palette','标号颜色',colorPalette('badgeColor',s.badgeColor||'#2f80ed'))
+      propertySection('编号','编号',`<input class="tiny-number" type="number" data-tool-setting="badgeNumber" value="${Math.round(+s.badgeNumber||1)}" min="1" max="9999" step="1" title="编号">`)+propertySection('大小','标号大小',sizeButtons('badgeSize',toolSize('badgeSize'),14,600))+
+      propertySection('颜色','标号颜色',colorPalette('badgeColor',s.badgeColor||'#2f80ed'))
     );
     if(g === 'mosaic') return compactPanel(
-      propertySection('mosaic-pixels','马赛克类型',`${chip('mosaicKind','mosaic',s.mosaicKind!=='free',svgIcon('mosaic'),'矩形')}${chip('mosaicKind','free',s.mosaicKind==='free',icon('pencil'),'画笔')}`)+
-      propertySection('sliders-horizontal','隐私强度',mosaicPresetButtons(s.mosaicGrid||20,s.mosaicBlur||20))+
-      (s.mosaicKind==='free' ? propertySection('sliders-horizontal','笔刷大小',widthControl('mosaicBrushWidth',toolSize('mosaicBrushWidth'),20,600,false,[32,48,64,96])) : '')
+      propertySection('类型','马赛克类型',`${chip('mosaicKind','mosaic',s.mosaicKind!=='free','框选','拖出一块矩形打码')}${chip('mosaicKind','free',s.mosaicKind==='free','涂抹','像画笔一样涂抹打码')}`)+
+      propertySection('强度','隐私强度',mosaicPresetButtons(s.mosaicGrid||20,s.mosaicBlur||20))+
+      (s.mosaicKind==='free' ? propertySection('粗细','笔刷大小',widthControl('mosaicBrushWidth',toolSize('mosaicBrushWidth'),20,600,false,[32,48,64,96])) : '')
     );
     if(g === 'eraser') return compactPanel(
-      propertySection('eraser','擦除模式',`${chip('eraserMode','local',s.eraserMode!=='object','局部','一点点擦除')}${chip('eraserMode','object',s.eraserMode==='object','对象','整对象删除')}`)+
-      propertySection('sliders-horizontal','橡皮大小',widthControl('eraserSize',toolSize('eraserSize'),4,400,false,[4,8,16,32]))
+      propertySection('方式','擦除模式',`${chip('eraserMode','local',s.eraserMode!=='object','擦局部','一点点擦除')}${chip('eraserMode','object',s.eraserMode==='object','删整个','整对象删除')}`)+
+      propertySection('大小','橡皮大小',widthControl('eraserSize',toolSize('eraserSize'),4,400,false,[4,8,16,32]))
     );
     if(g === 'watermark'){
       normalizeWatermarkConfig(s,true);
       const mode = watermarkLayoutMode(s,true);
       const advanced = mode === 'single' ? '' :
-        propertySection('scan','作用区域',watermarkAreaButtons(s,false))+
-        propertySection('grid-3x3','水印数量',repeatControl('watermarkRepeat',s.watermarkRepeat||9))+
-        propertySection('redo-2','角度范围',rangeControl('watermarkAngleMin','watermarkAngleMax',s.watermarkAngleMin,s.watermarkAngleMax,-180,180))+
-        (mode === 'random' ? propertySection('sliders-horizontal','随机字号范围',rangeControl('watermarkSizeMin','watermarkSizeMax',s.watermarkSizeMin,s.watermarkSizeMax,8,240))+propertySection('wand-sparkles','稳定随机种子',`<input class="tiny-number seed-number" type="number" data-tool-setting="watermarkSeed" value="${s.watermarkSeed}" min="1" max="999999" step="1" title="随机种子">`) : '');
+        propertySection('区域','作用区域',watermarkAreaButtons(s,false))+
+        propertySection('数量','水印数量',repeatControl('watermarkRepeat',s.watermarkRepeat||9))+
+        propertySection('角度','角度范围',rangeControl('watermarkAngleMin','watermarkAngleMax',s.watermarkAngleMin,s.watermarkAngleMax,-180,180))+
+        (mode === 'random' ? propertySection('大小','随机字号范围',rangeControl('watermarkSizeMin','watermarkSizeMax',s.watermarkSizeMin,s.watermarkSizeMax,8,240))+propertySection('随机','稳定随机种子',`<input class="tiny-number seed-number" type="number" data-tool-setting="watermarkSeed" value="${s.watermarkSeed}" min="1" max="999999" step="1" title="随机种子"><button class="mini-btn" data-watermark-shuffle title="换一种随机排布">${icon('shuffle')}换一种</button>`) : '');
       return compactPanel(
-        propertySection('type','水印文字',textInput('watermarkText',s.watermarkText||'水印',false,'水印'))+
-        propertySection('stamp','布局方式',watermarkLayoutButtons(s,false))+
-        propertySection('sliders-horizontal','字号与透明度',`${sizeButtons('watermarkSize',toolSize('watermarkSize'),8,600)}${opacityControl('watermarkOpacity',s.watermarkOpacity||.22)}`)+
-        propertySection('palette','水印颜色',colorPalette('watermarkColor',s.watermarkColor||'#111827'))+
+        propertySection('文字','水印文字',textInput('watermarkText',s.watermarkText||'水印',false,'水印'))+
+        propertySection('排布','布局方式',watermarkLayoutButtons(s,false))+
+        propertySection('字号','字号与透明度',sizeButtons('watermarkSize',toolSize('watermarkSize'),8,600))+opacityRow('watermarkOpacity',s.watermarkOpacity||.22)+
+        propertySection('颜色','水印颜色',colorPalette('watermarkColor',s.watermarkColor||'#111827'))+
         advanced
       );
     }
@@ -4786,8 +4942,9 @@
   }
 
   function objectControlRow(extra=''){
-    const extras = extra+nextImageButton();
-    return (extras ? propertySection('sliders-horizontal','对象操作',extras) : '')+propertySection('layers','图层与对象操作',`${layerButtons()}<span class="pop-separator"></span><span class="pop-actions"><button class="mini-btn" id="duplicateAnnotationBtnFloat" title="复制">${icon('copy')}</button><button class="mini-btn warn" id="deleteAnnotationBtnFloat" title="删除">${icon('trash-2')}</button><button class="mini-btn" id="hideToolPopoverBtnFloat" title="收起">${icon('chevron-down')}</button></span>`,'object-control-row');
+    const single = selectedAnnotation()?.type === 'watermark'; // there is only one watermark
+    const extras = extra+(single ? '' : nextImageButton());
+    return (extras ? propertySection('操作','对象操作',extras) : '')+propertySection('图层','图层与对象操作',`${layerButtons()}<span class="pop-separator"></span><span class="pop-actions">${single ? '' : `<button class="mini-btn" id="duplicateAnnotationBtnFloat" title="复制">${icon('copy')}</button>`}<button class="mini-btn warn" id="deleteAnnotationBtnFloat" title="删除">${icon('trash-2')}</button>${isMobileLayout() ? `<button class="mini-btn" id="hideToolPopoverBtnFloat" title="收起">${icon('chevron-down')}</button>` : ''}</span>`,'object-control-row');
   }
 
   function reverseSelectedArrow(){
@@ -4806,14 +4963,14 @@
 
   function geometryInputs(a, shapeLike, rotateLike){
     const field = (label,key,value,title,extra='') => `<label class="geometry-field"><span>${label}</span><input class="tiny-number" type="number" data-ann="${key}" value="${Math.round(value)}" title="${title}" ${extra}></label>`;
-    return propertySection('move','位置、尺寸与旋转',
+    return propertySection('位置','位置、尺寸与旋转',
       field('X','x',a.x||0,'横向位置')+field('Y','y',a.y||0,'纵向位置')+
       (rotateLike ? field('转','rotation',a.rotation||0,'旋转角度','min="-360" max="360" step="1"') : '')+
-      (shapeLike ? field('宽','w',a.w||1,'宽')+field('高','h',a.h||1,'高') : ''),'geometry-inputs');
+      (shapeLike ? field('宽','w',a.w||1,'宽').replace('geometry-field','geometry-field new-line')+field('高','h',a.h||1,'高') : ''),'geometry-inputs');
   }
 
   function lockedPopover(){
-    return compactPanel(propertySection('lock','已锁定',`<span class="pop-note">已锁定</span><button class="mini-btn" data-unlock-picked>解锁</button>`));
+    return compactPanel(propertySection('锁定','已锁定',`<span class="pop-note">已锁定</span><button class="mini-btn" data-unlock-picked>解锁</button>`));
   }
 
   function groupActions(){
@@ -4822,23 +4979,23 @@
   }
 
   function nextImageButton(){
-    return state.images.length > 1 ? '<button class="mini-btn" data-copy-to-next title="复制到下一张图的相同位置">到下一张图</button>' : '';
+    return state.images.length > 1 ? '<button class="mini-btn" data-copy-to-next title="复制到下一张图的相同位置">复制到下一张</button>' : '';
   }
 
   function severalPopover(){
-    return compactPanel(propertySection('layers',`已选 ${pickedIndices().length} 个对象`,`<span class="pop-note">已选 ${pickedIndices().length} 个</span>${groupActions()}`)+objectControlRow(''));
+    return compactPanel(propertySection('多选',`已选 ${pickedIndices().length} 个对象`,`<span class="pop-note">已选 ${pickedIndices().length} 个</span>${groupActions()}`)+objectControlRow(''));
   }
 
   function annotationPopover(a){
     if(pickedAnnotations().some(item=>item.locked)) return lockedPopover();
     if(pickedIndices().length > 1) return severalPopover();
-    if(a.type === 'cutout') return compactPanel(propertySection('scan-dashed','挖空',`<span class="pop-note">挖空区域</span><button class="mini-btn warn" id="deleteAnnotationBtnFloat" title="删除挖空，恢复原图">恢复原图</button>`));
+    if(a.type === 'cutout') return compactPanel(propertySection('挖空','挖空',`<span class="pop-note">挖空区域</span><button class="mini-btn warn" id="deleteAnnotationBtnFloat" title="删除挖空，恢复原图">恢复原图</button>`));
     if(a.type === 'patch'){
       const shrink = a.sourceSelection && classifyCanvasShrinkSelection(a.sourceSelection, computeLayout(true)) ? `<button class="mini-btn warn" data-selection-action="shrink" title="删除原选区并收缩画布">收缩</button>` : '';
       return compactPanel(
         geometryInputs(a,true,true)+
         linkedCutoutFillControls(a)+
-        propertySection('sliders-horizontal','贴片透明度',opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true))+
+        propertySection('透明','贴片透明度',opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true))+
         objectControlRow((a.erasures?.length ? `<button class="mini-btn" data-restore-erased title="恢复被橡皮擦掉的部分">恢复擦除</button>` : '')+shrink)
       );
     }
@@ -4850,49 +5007,50 @@
     if(['box','boxFill','circle','circleFill'].includes(a.type)){
       const isCircle = a.type.startsWith('circle');
       const isFill = a.type.endsWith('Fill');
-      html += propertySection('shapes','图形类型',`${annChip('type',isFill?'boxFill':'box',!isCircle,svgIcon('rect'),'矩形')}${annChip('type',isFill?'circleFill':'circle',isCircle,svgIcon('circle'),'圆形')}${annChip('type',isCircle?(isFill?'circle':'circleFill'):(isFill?'box':'boxFill'),isFill,icon('paint-bucket'),'填充 / 空心')}`);
-      html += propertySection('palette','描边颜色',colorPalette('color',a.color||'#ef4444',true));
-      html += propertySection('sliders-horizontal','描边宽度',widthControl('lineWidth',a.lineWidth||4,1,160,true));
+      html += propertySection('形状','图形类型',`${annChip('type',isFill?'boxFill':'box',!isCircle,svgIcon('rect'),'矩形')}${annChip('type',isFill?'circleFill':'circle',isCircle,svgIcon('circle'),'圆形')}${annChip('type',isCircle?(isFill?'circle':'circleFill'):(isFill?'box':'boxFill'),isFill,'填充','填充 / 空心')}`);
+      html += propertySection(isFill ? '描边' : '颜色','描边颜色',colorPalette('color',a.color||'#ef4444',true));
+      html += propertySection('粗细','描边宽度',widthControl('lineWidth',a.lineWidth||4,1,160,true));
     }
     if(['line','arrow','doubleArrow'].includes(a.type)){
-      html += propertySection('arrow-up-right','线条类型',`${annChip('type','line',a.type==='line',svgIcon('line'),'直线')}${annChip('type','arrow',a.type==='arrow',svgIcon('arrow'),'单箭头')}${annChip('type','doubleArrow',a.type==='doubleArrow',svgIcon('doubleArrow'),'双箭头')}`);
-      html += propertySection('palette','线条颜色',colorPalette('color',a.color||'#ef4444',true));
-      html += propertySection('sliders-horizontal','线宽',widthControl('lineWidth',a.lineWidth||4,1,160,true));
+      html += propertySection('类型','线条类型',`${annChip('type','line',a.type==='line',svgIcon('line'),'直线')}${annChip('type','arrow',a.type==='arrow',svgIcon('arrow'),'单箭头')}${annChip('type','doubleArrow',a.type==='doubleArrow',svgIcon('doubleArrow'),'双箭头')}`);
+      html += propertySection('颜色','线条颜色',colorPalette('color',a.color||'#ef4444',true));
+      html += propertySection('粗细','线宽',widthControl('lineWidth',a.lineWidth||4,1,160,true));
     }
     if(a.type === 'text'){
-      html += propertySection('type','文字内容',`<button class="pop-chip" data-edit-text title="编辑文字">${icon('pencil')}</button>${textInput('text',a.text||'',true,'文字')}`);
-      html += propertySection('sliders-horizontal','字号与排版',`${sizeButtons('fontSize',a.fontSize||14,8,600,true)}${annChip('outline','toggle',!!a.outline,'Å','描边')}${annChip('vertical','toggle',!!a.vertical,'竖','竖排')}`);
+      html += propertySection('文字','文字内容',`<button class="pop-chip" data-edit-text title="编辑文字">编辑</button>${textInput('text',a.text||'',true,'文字')}`);
+      html += propertySection('字号','字号与排版',`${sizeButtons('fontSize',a.fontSize||14,8,600,true)}${annChip('outline','toggle',!!a.outline,'描边','描边')}${annChip('vertical','toggle',!!a.vertical,'竖排','竖排')}`);
     }
     if(a.type === 'watermark'){
       normalizeWatermarkConfig(a,false);
       const mode = watermarkLayoutMode(a,false);
-      html += propertySection('type','水印文字',textInput('text',a.text||'',true,'文字'));
-      html += propertySection('stamp','布局方式',watermarkLayoutButtons(a,true));
-      html += propertySection('sliders-horizontal','字号与透明度',`${sizeButtons('fontSize',a.fontSize||34,8,600,true)}${annChip('outline','toggle',!!a.outline,'Å','描边')}${opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true)}`);
+      html += propertySection('文字','水印文字',textInput('text',a.text||'',true,'文字'));
+      html += propertySection('排布','布局方式',watermarkLayoutButtons(a,true));
+      html += propertySection('字号','字号与透明度',`${sizeButtons('fontSize',a.fontSize||34,8,600,true)}${annChip('outline','toggle',!!a.outline,'描边','描边')}`)+opacityRow('opacity',a.opacity,true);
       if(mode !== 'single'){
-        html += propertySection('scan','作用区域',watermarkAreaButtons(a,true));
-        html += propertySection('grid-3x3','水印数量',repeatControl('repeatCount',a.repeatCount||9,true));
-        html += propertySection('redo-2','角度范围',rangeControl('angleMin','angleMax',a.angleMin,a.angleMax,-180,180,true));
+        html += propertySection('区域','作用区域',watermarkAreaButtons(a,true));
+        html += propertySection('数量','水印数量',repeatControl('repeatCount',a.repeatCount||9,true));
+        html += propertySection('角度','角度范围',rangeControl('angleMin','angleMax',a.angleMin,a.angleMax,-180,180,true));
         if(mode === 'random'){
-          html += propertySection('sliders-horizontal','随机字号范围',rangeControl('sizeMin','sizeMax',a.sizeMin,a.sizeMax,8,240,true));
-          html += propertySection('wand-sparkles','稳定随机种子',`<input class="tiny-number seed-number" type="number" data-ann="seed" value="${a.seed}" min="1" max="999999" step="1" title="随机种子">`);
+          html += propertySection('大小','随机字号范围',rangeControl('sizeMin','sizeMax',a.sizeMin,a.sizeMax,8,240,true));
+          html += propertySection('随机','稳定随机种子',`<input class="tiny-number seed-number" type="number" data-ann="seed" value="${a.seed}" min="1" max="999999" step="1" title="随机种子"><button class="mini-btn" data-watermark-shuffle title="换一种随机排布">${icon('shuffle')}换一种</button>`);
         }
       }
     }
-    if(textLike) html += propertySection('palette','文字颜色',colorPalette('color',a.color||'#111827',true));
+    if(textLike) html += propertySection('颜色','文字颜色',colorPalette('color',a.color||'#111827',true));
     if(a.type === 'badge'){
-      html += propertySection('badge-1','编号与大小',`<input class="tiny-number" type="number" data-ann="text" value="${Math.round(+a.text||1)}" min="1" max="9999" step="1" title="编号">${sizeButtons('fontSize',a.fontSize||34,14,600,true)}`);
-      html += propertySection('palette','标号颜色',colorPalette('color',a.color||'#2f80ed',true));
+      html += propertySection('编号','编号',`<input class="tiny-number" type="number" data-ann="text" value="${Math.round(+a.text||1)}" min="1" max="9999" step="1" title="编号">`)+propertySection('大小','标号大小',sizeButtons('fontSize',a.fontSize||34,14,600,true));
+      html += propertySection('颜色','标号颜色',colorPalette('color',a.color||'#2f80ed',true));
     }
     if(['pen','highlight'].includes(a.type)){
-      html += propertySection('palette','笔颜色',colorPalette('color',a.color||'#ef4444',true));
-      html += propertySection('sliders-horizontal','笔宽与透明度',`${widthControl('lineWidth',a.lineWidth || (a.type==='highlight'?18:4),1,160,true)}${a.type==='highlight'?opacityControl('opacity',a.opacity == null ? .45 : a.opacity,true):''}`);
+      html += propertySection('颜色','笔颜色',colorPalette('color',a.color||'#ef4444',true));
+      html += propertySection('粗细','笔宽与透明度',widthControl('lineWidth',a.lineWidth || (a.type==='highlight'?18:4),1,160,true))+(a.type==='highlight'?opacityRow('opacity',a.opacity == null ? .45 : a.opacity,true):'');
     }
-    if(a.type==='mosaic' || a.type==='mosaicPen') html += propertySection('sliders-horizontal','隐私强度',mosaicPresetButtons(a.gridSize||20,a.blurRadius||20,true));
-    if(a.type==='mosaicPen') html += propertySection('sliders-horizontal','笔刷大小',widthControl('lineWidth',a.lineWidth||64,20,600,true,[32,48,64,96]));
-    if(['boxFill','circleFill'].includes(a.type)) html += propertySection('paint-bucket','填充颜色与透明度',`${colorPalette('fillColor',a.fillColor||'#fee2e2',true,['#fee2e2','#ffedd5','#fef9c3','#dcfce7','#dbeafe','#ffffff'])}${opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true)}`);
+    if(a.type==='mosaic' || a.type==='mosaicPen') html += propertySection('强度','隐私强度',mosaicPresetButtons(a.gridSize||20,a.blurRadius||20,true));
+    if(a.type==='mosaicPen') html += propertySection('粗细','笔刷大小',widthControl('lineWidth',a.lineWidth||64,20,600,true,[32,48,64,96]));
+    if(['boxFill','circleFill'].includes(a.type)) html += propertySection('填充','填充颜色与透明度',colorPalette('fillColor',a.fillColor||'#fee2e2',true,FILL_COLORS));
+    if(['box','boxFill','circle','circleFill'].includes(a.type)) html += opacityRow('opacity',a.opacity,true);
     const restoreErased = a.erasures?.length ? `<button class="mini-btn" data-restore-erased title="恢复被橡皮擦掉的部分">恢复擦除</button>` : '';
-    const objectExtra = restoreErased+(a.type === 'arrow' ? `<button class="mini-btn" data-reverse-arrow title="交换首尾" aria-label="交换首尾">${icon('arrow-left-right')}</button>` : '');
+    const objectExtra = restoreErased+(a.type === 'arrow' ? `<button class="mini-btn" data-reverse-arrow title="交换首尾" aria-label="交换首尾">${icon('arrow-left-right')}反向</button>` : '');
     html += objectControlRow(objectExtra);
     return compactPanel(html);
   }
@@ -4909,7 +5067,7 @@
     });
 
     toolPopover.querySelectorAll('[data-tool-setting]').forEach(el=>{
-      const ev = (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'number' || el.type === 'color')) ? 'input' : 'click';
+      const ev = (el.tagName === 'INPUT' && ['text','number','color','range'].includes(el.type)) ? 'input' : 'click';
       el.addEventListener(ev, e=>{
         const key = el.dataset.toolSetting;
         let val = el.dataset.value != null ? el.dataset.value : (el.type === 'checkbox' ? el.checked : el.value);
@@ -4921,7 +5079,7 @@
         setToolSize(key,val);
         if(key.startsWith('watermark')) normalizeWatermarkConfig(state.toolSettings,true);
         applyActiveTool();
-        if(el.tagName === 'INPUT' && ['text','number','color'].includes(el.type)) requestRender();
+        if(el.tagName === 'INPUT' && ['text','number','color','range'].includes(el.type)) requestRender();
         else { renderToolDock(); requestRender(); }
       });
     });
@@ -5046,9 +5204,9 @@
     });
 
     toolPopover.querySelectorAll('[data-ann]').forEach(el=>{
-      const ev = (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'number' || el.type === 'color')) ? 'input' : 'click';
+      const ev = (el.tagName === 'INPUT' && ['text','number','color','range'].includes(el.type)) ? 'input' : 'click';
       el.addEventListener(ev, ()=> updateAnnotationInput(el));
-      if(el.tagName === 'INPUT' && ['text','number','color'].includes(el.type)){
+      if(el.tagName === 'INPUT' && ['text','number','color','range'].includes(el.type)){
         const finishInput = ()=> {
           el.__historyStarted = false;
           const current = selectedAnnotation()?.[el.dataset.ann];
@@ -5060,6 +5218,21 @@
       }
     });
 
+    toolPopover.querySelectorAll('.custom-color input').forEach(input=>input.addEventListener('input',()=>{
+      const label = input.parentElement;
+      label.style.setProperty('--c',input.value);
+      label.parentElement.querySelectorAll('.active').forEach(el=>el.classList.remove('active'));
+      label.classList.add('active');
+    }));
+    toolPopover.querySelectorAll('.opacity-range').forEach(input=>input.addEventListener('input',()=>{
+      input.nextElementSibling.textContent = `${Math.round(input.value*100)}%`;
+    }));
+    toolPopover.querySelector('[data-watermark-shuffle]')?.addEventListener('click',()=>{
+      const a = selectedAnnotation(), seed = 1+Math.floor(Math.random()*999998);
+      if(a?.type === 'watermark'){ pushHistory(); a.seed = seed; rememberWatermarkSettings(a); }
+      else state.toolSettings.watermarkSeed = seed;
+      renderToolDock(); requestRender();
+    });
     toolPopover.querySelectorAll('[data-ann-width]').forEach(box=>{
       box.addEventListener('wheel', e=>{
         e.preventDefault();
@@ -5182,7 +5355,7 @@
     if(idx < 0) return;
     const a = state.annotations[idx];
     const key = inp.dataset.ann;
-    const isLiveInputEdit = inp.tagName === 'INPUT' && ['text','number','color'].includes(inp.type);
+    const isLiveInputEdit = inp.tagName === 'INPUT' && ['text','number','color','range'].includes(inp.type);
     if(inp.type === 'number' && !String(inp.value).trim()) return; // still typing
     let val = inp.dataset.value != null ? inp.dataset.value : (inp.type === 'checkbox' ? inp.checked : inp.value);
     if(!isLiveInputEdit || !inp.__historyStarted){ pushHistory(); inp.__historyStarted = true; }
@@ -7460,8 +7633,18 @@ if(a.type === 'cutout'){
   }
 
   function onPointerDown(e){
-    if(e.button !== undefined && e.button !== 0) return;
+    const panOnly = state.images.length && (e.button === 1 || (e.button === 0 && spaceHeld));
+    if(e.button !== undefined && e.button !== 0 && !panOnly) return;
     if(state.images.length) viewportInteractionRevision++;
+    if(panOnly){
+      if(drag) return;
+      const p = getPointer(e);
+      e.preventDefault();
+      stage.setPointerCapture?.(e.pointerId);
+      drag = {type:'pan', startX:p.x, startY:p.y, pan:{...state.pan}};
+      stage.classList.add('dragging');
+      return;
+    }
     if(isMobileLayout() && state.images.length && activePointers.size === 0){
       lockMobilePanAxis(computeLayout(true));
     }
@@ -7754,11 +7937,12 @@ if(a.type === 'cutout'){
       if(Math.hypot(p.x-drag.startX, p.y-drag.startY) >= TOOL_DRAG_THRESHOLD) drag.moved = true;
       const factor = mobilePanFactor();
       if(isMobileLayout()){
-        if(state.orientation === 'vertical'){
-          state.pan.y = drag.pan.y + (p.y - drag.startY) * factor;
-        } else {
-          state.pan.x = drag.pan.x + (p.x - drag.startX) * factor;
-        }
+        // One stroke moves along one axis, so a long picture never drifts sideways while reading it.
+        // Zoomed in, a sideways stroke shows the left and right parts; clampPanToLayout keeps what fits centred.
+        const dx = p.x - drag.startX, dy = p.y - drag.startY;
+        if(!drag.axis && Math.hypot(dx,dy) >= 6) drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        if(drag.axis === 'y') state.pan.y = drag.pan.y + dy * factor;
+        if(drag.axis === 'x') state.pan.x = drag.pan.x + dx * factor;
       } else {
         state.pan.x = drag.pan.x + (p.x - drag.startX) * factor;
         state.pan.y = drag.pan.y + (p.y - drag.startY) * factor;
@@ -8147,11 +8331,18 @@ if(a.type === 'cutout'){
         cancelToolDraft(finished);
         const clicked = annotationIndexAt(finished.start.x,finished.start.y);
         if(clicked >= 0){ switchToTransformTool(clicked); return; }
+        if(a?.type === 'pen'){
+          a.points = [{x:0,y:0},{x:.5,y:0}];
+          a.x = finished.start.x; a.y = finished.start.y;
+          state.annotations.push(a);
+          commitToolDraft(finished);
+        }
       }
       else commitToolDraft(finished);
       applyActiveTool();
       renderProps(); requestRender();
     }
+    if(isMobileLayout()) requestRender(); // the bar for the tapped object comes back
     if(finished && finished.type === 'marqueeCreate'){
       const s = state.selectionDraft;
       const b = normalizedSelectionBounds(s);
@@ -8175,6 +8366,12 @@ if(a.type === 'cutout'){
       pinchState = null;
       activePointers.clear();
     }
+    await cancelDrag();
+    e.preventDefault();
+  }
+
+  // Drops an unfinished drawing or puts a half-moved object back.
+  async function cancelDrag(){
     const finished = drag;
     drag = null;
     stage.classList.remove('dragging');
@@ -8184,7 +8381,6 @@ if(a.type === 'cutout'){
     if(finished?.historyTransaction) await cancelHistoryTransaction(finished.historyTransaction);
     applyActiveTool();
     renderProps(); renderToolDock(); requestRender();
-    e.preventDefault();
   }
 
   function getPointer(e){
@@ -8257,7 +8453,7 @@ if(a.type === 'cutout'){
   function stitchActionButtons(){
     return `<div class="stitch-action-row">
       <button class="mini-btn" data-stitch-action="manualStitch">${icon('move')}手动拼接</button>
-      <button class="mini-btn" data-stitch-action="autoStitch">${icon('wand-sparkles')}自动拼接</button>
+      <button class="mini-btn" data-stitch-action="autoStitch">${icon('auto-stitch')}自动拼接</button>
       <button class="mini-btn" data-stitch-action="autoSubtitle">${icon('captions')}自动字幕</button>
       <button class="mini-btn" data-stitch-action="manualSubtitle">${icon('scan-text')}手动字幕</button>
     </div>`;
@@ -10014,9 +10210,36 @@ if(a.type === 'cutout'){
     renderProps(); renderToolDock(); requestRender();
   }
 
+  const TOOL_KEYS = Object.freeze({h:'hand',v:'select',s:'marquee',r:'shape',p:'pen',a:'arrow',t:'text',n:'badge',m:'mosaic',e:'eraser'});
+  let spaceHeld = false, keyboardFocus = false;
+  const releaseSpace = () => { spaceHeld = false; stage.classList.remove('panning'); };
+  document.addEventListener('keyup', e => {
+    if(e.code !== 'Space' || !spaceHeld) return;
+    e.preventDefault(); releaseSpace();
+  });
+  window.addEventListener('blur', releaseSpace);
+  // Space presses a button only for people who reached it with Tab.
+  document.addEventListener('keydown', e => { if(e.key === 'Tab') keyboardFocus = true; }, true);
+  document.addEventListener('pointerdown', () => { keyboardFocus = false; }, true);
+
   function handleKey(e){
     if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)) return;
     const selectAnnotationActive = state.mode === 'tools' && state.toolArmed === 'select' && state.selected?.type === 'annotation';
+    const plainKey = !e.ctrlKey && !e.metaKey && !e.altKey;
+    if(e.code === 'Space' && plainKey && state.images.length && !(keyboardFocus && document.activeElement?.tagName === 'BUTTON')){
+      e.preventDefault();
+      if(!spaceHeld){ spaceHeld = true; stage.classList.add('panning'); }
+      return;
+    }
+    if(drag && (e.key === 'Escape' || ((e.ctrlKey||e.metaKey) && e.key.toLowerCase() === 'z'))){
+      e.preventDefault(); void cancelDrag(); return;
+    }
+    if(drag) return; // the other shortcuts would change what is being dragged
+    if(state.mode === 'tools' && state.images.length && plainKey && !e.shiftKey && TOOL_KEYS[e.key.toLowerCase()]){
+      e.preventDefault();
+      if(state.toolSettings.group !== TOOL_KEYS[e.key.toLowerCase()]) setToolGroup(TOOL_KEYS[e.key.toLowerCase()]);
+      return;
+    }
     if(state.selectionDraft?.polygon && ['Enter','Backspace','Escape'].includes(e.key)){
       e.preventDefault();
       if(e.key === 'Enter') closePolygon();
@@ -10032,6 +10255,7 @@ if(a.type === 'cutout'){
       state.mobileToolPopoverOpen = false;
       renderProps(); renderToolDock(); requestRender();
     }
+    else if(selectAnnotationActive && (e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='d'){ e.preventDefault(); duplicateSelectedAnnotation(); }
     else if((e.ctrlKey||e.metaKey) && !e.shiftKey && e.key.toLowerCase()==='z'){ e.preventDefault(); undo(); }
     else if((e.ctrlKey||e.metaKey) && (e.key.toLowerCase()==='y' || (e.shiftKey && e.key.toLowerCase()==='z'))){ e.preventDefault(); redo(); }
     else if(selectAnnotationActive && (e.ctrlKey||e.metaKey) && (e.key === ']' || e.code === 'BracketRight')){
@@ -10448,11 +10672,14 @@ if(a.type === 'cutout'){
       closeInlineTextEditor(true);
     }
     e.preventDefault();
+    // Text is newer than our own copy only if that copy had already reached the clipboard.
+    const textIsNewer = text.trim() && (!state.pixelClipboard || state.pixelClipboard.published);
     void queuePaste(async () => {
       if(files.length) return pasteFilesOrOwnCopy(files);
       const linked = await extractClipboardTextImages(html,text,new Set());
       if(linked.length) return routePastedImages(linked);
-      if(shouldPasteAsAnnotation()) return pastePixelClipboard();
+      if(!shouldPasteAsAnnotation()) return;
+      return textIsNewer ? pasteTextAsAnnotation(text) : pastePixelClipboard();
     });
   });
   function handleDroppedFiles(files){
@@ -10481,6 +10708,9 @@ if(a.type === 'cutout'){
   });
   stage.addEventListener('pointerdown', onPointerDown);
   stage.addEventListener('pointermove', onPointerMove);
+  // Otherwise the browser takes the stroke for a scroll and swallows a quick tap right after it.
+  stage.addEventListener('touchmove', e => { if(e.cancelable && (e.target === stage || e.target.tagName === 'CANVAS')) e.preventDefault(); }, {passive:false});
+  stage.addEventListener('mousedown', e => { if(e.button === 1) e.preventDefault(); }); // no autoscroll
   stage.addEventListener('pointermove', e => { stagePointer = e.pointerType === 'touch' ? null : getPointer(e); });
   stage.addEventListener('pointerleave', () => { stagePointer = null; });
   stage.addEventListener('pointerup', onPointerUp);

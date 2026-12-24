@@ -1,4 +1,10 @@
-# LongShotStitch v2.2.0 Test Plan
+# LongShotStitch v2.3.0 Test Plan
+
+## v2.3.0 标注场景回归
+
+- 场景清单见 `docs/标注场景清单-v2.3.md`；新增或修改标注功能时，同时补充对应场景。
+- 每个按钮都要看得全、点得到、有名称；一个图标只能有一个意思。
+- 自动检查：`python tests/browser_scenarios_desktop_check.py`、`python tests/browser_scenarios_mobile_check.py`、`python tests/browser_scenarios_matrix_check.py`。
 
 ## v2.2.0 图层与抠图回归
 

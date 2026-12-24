@@ -191,7 +191,7 @@ def run_cases(cases, title: str) -> None:
     cases = [case for case in cases if not wanted or any(word in case.__name__ for word in wanted)]
     shard = os.environ.get('LSS_SHARD')
     if shard is None and len(cases) > 6:
-        return run_shards(title)
+        return run_shards(title, 5 if len(cases) > 100 else 4 if len(cases) > 40 else 3)
     if shard is not None:
         part, total = map(int, shard.split('/'))
         cases = cases[part::total]
@@ -202,8 +202,8 @@ def run_cases(cases, title: str) -> None:
         for case in cases:
             mobile = getattr(case, 'mobile', False)
             context = browser.new_context(
-                viewport=MOBILE if mobile else DESKTOP, accept_downloads=True,
-                has_touch=mobile, is_mobile=mobile, device_scale_factor=2 if mobile else 1,
+                viewport=getattr(case, 'viewport', None) or (MOBILE if mobile else DESKTOP), accept_downloads=True,
+                has_touch=mobile or getattr(case, 'touch', False), is_mobile=mobile, device_scale_factor=2 if mobile else 1,
             )
             context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=ORIGIN)
             context.route('**/*', lambda route: route.fulfill(status=200, content_type='text/html; charset=utf-8', body=html)
