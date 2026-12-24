@@ -250,8 +250,8 @@ if (verticalColumnsMetrics.columns.length !== 2 || verticalColumnsMetrics.conten
   throw new Error('vertical text newlines must create additional columns instead of merging content');
 }
 const makeAnnotationBlock = blockBetween('function makeAnnotation', 'function shouldCommitToolDraft');
-if (!makeAnnotationBlock.includes("text:s.textValue || '输入文字'")) {
-  throw new Error('new text must expose a selectable default value for immediate editing');
+if (!makeAnnotationBlock.includes("text:s.textValue || ''") || !html.includes('placeholder="输入文字"')) {
+  throw new Error('new text must start empty and show its hint as a placeholder only');
 }
 
 const keyBlockSelectOnly = blockBetween('function handleKey', 'function nudge');

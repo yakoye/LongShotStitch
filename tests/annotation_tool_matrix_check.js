@@ -49,7 +49,7 @@ for (const token of [
   "mosaicKind:'mosaic', mosaicGrid:20, mosaicBlur:20, mosaicBrushWidth:64",
   "{id:'strong',label:'强',grid:20,blur:20",
   "chip('mosaicKind','free',s.mosaicKind==='free',icon('pencil'),'画笔')",
-  "widthControl('mosaicBrushWidth',s.mosaicBrushWidth||64,20,180"
+  "widthControl('mosaicBrushWidth',toolSize('mosaicBrushWidth'),20,600"
 ]) {
   if (!html.includes(token)) throw new Error(`strong or brush mosaic default missing: ${token}`);
 }

@@ -10,10 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'tests' / 'artifacts'
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLE = ARTIFACT_DIR / 'mobile-test-base.png'
-SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v2.1.0.png'
-PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v2.1.0.png'
-MOSAIC_SCREENSHOT = ARTIFACT_DIR / 'mobile-mosaic-brush-v2.1.0.png'
-WIDTH_MENU_SCREENSHOT = ARTIFACT_DIR / 'mobile-width-menu-v2.1.0.png'
+SCREENSHOT = ARTIFACT_DIR / 'mobile-annotation-v2.1.1.png'
+PROPERTY_SCREENSHOT = ARTIFACT_DIR / 'mobile-properties-v2.1.1.png'
+MOSAIC_SCREENSHOT = ARTIFACT_DIR / 'mobile-mosaic-brush-v2.1.1.png'
+WIDTH_MENU_SCREENSHOT = ARTIFACT_DIR / 'mobile-width-menu-v2.1.1.png'
 
 img = Image.new('RGB', (900, 640), 'white')
 d = ImageDraw.Draw(img)

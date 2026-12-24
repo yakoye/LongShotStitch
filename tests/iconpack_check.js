@@ -5,7 +5,7 @@ const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'LongShotStitch.html'), 'utf8');
 
 const required = [
-  "const APP_VERSION = 'v2.1.0'",
+  "const APP_VERSION = 'v2.1.1'",
   'const iconPack = Object.freeze({',
   'function icon(name, className=',
   'data-icon="folder-open"',

@@ -74,7 +74,8 @@ with sync_playwright() as playwright:
     drag(page, x-130, y+75, x+130, y+145)
     project = save_project(page, 'annotation-tool-lock.json')
     pen_widths = [item.get('lineWidth') for item in project['annotations'] if item.get('type') == 'pen']
-    check(pen_widths == [4, 12], f'pen width default did not persist: {pen_widths}')
+    # the default grows with the picture; the chosen 12 must be used exactly
+    check(pen_widths[0] >= 4 and pen_widths[1] == 12, f'pen width default did not persist: {pen_widths}')
     check(project['toolSettings']['penWidth'] == 12 and project['toolArmed'] == 'pen', 'saved sticky pen state is incorrect')
 
     before = [(item.get('id'), item.get('x'), item.get('y')) for item in project['annotations']]

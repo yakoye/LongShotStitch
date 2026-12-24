@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.1.0 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.1.1 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -205,6 +205,10 @@
     .mini-number-input,.tiny-number,.width-number,.compact-text-input{height:var(--ui-control-height)!important;border:1px solid #d9dee7;border-radius:var(--ui-control-radius);background:#fff;padding:0 6px;font-size:12px;line-height:1;min-width:0;color:#111827}.tiny-number{width:48px!important;flex:0 0 auto!important;text-align:center;font-variant-numeric:tabular-nums}.width-number{width:42px!important;flex:0 0 auto!important;text-align:center;font-variant-numeric:tabular-nums}.compact-text-input{width:132px;min-width:88px;max-width:180px;flex:1 1 112px!important}.geometry-inputs{opacity:.9}.object-control-row{gap:4px}.object-control-row .pop-label{margin-right:1px;white-space:nowrap;flex:0 0 auto}.pop-separator{width:1px;height:18px;background:#e5e7eb;flex:0 0 auto;margin:0 1px}.tool-popover .mini-btn{height:var(--ui-control-height);min-width:var(--ui-control-height);padding:0 8px;border-radius:var(--ui-control-radius)}
     .mobile-number-stepper{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto}.mobile-number-stepper .number-step-button{width:26px;min-width:26px;height:var(--ui-control-height);padding:0;border:1px solid #d9dee7;border-radius:var(--ui-control-radius);background:#f8fafc;color:#0f172a;display:grid;place-items:center;touch-action:none}.mobile-number-stepper .number-step-button:active{background:#e8eef7}.mobile-number-stepper .number-step-button svg{width:14px;height:14px}.mobile-number-stepper input[type="number"]{width:48px!important;appearance:textfield;-moz-appearance:textfield}.mobile-number-stepper input[type="number"]::-webkit-inner-spin-button,.mobile-number-stepper input[type="number"]::-webkit-outer-spin-button{appearance:none;margin:0}
     .seed-number{width:72px!important}
+    .geometry-inputs .pop-section-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:1 1 auto;width:100%}
+    .geometry-field{display:flex;align-items:center;gap:4px;min-width:0;font-size:11px;color:#64748b}
+    .geometry-field span{flex:0 0 12px;text-align:center}
+    .geometry-field .tiny-number{flex:1 1 auto!important;width:100%!important;min-width:0;padding:0 2px}
     .line-chip{height:24px;min-width:28px;padding:0 4px;border:1px solid #d9dee7;border-radius:7px;background:#fff;display:inline-grid;place-items:center}
     .line-chip.active{background:#111827;border-color:#111827}
     .line-chip.active .line-preview{background:#fff}
@@ -326,7 +330,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.1.0</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.1.1</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -707,7 +711,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.1.0';
+  const APP_VERSION = 'v2.1.1';
   const TOOL_DRAG_THRESHOLD = 6;
   const OVERLAP_COLUMNS = 32;
   const OVERLAP_MIN = 24;
@@ -769,7 +773,7 @@
     pixelClipboard: null,
     activeHandle: null,
     toolArmed: null,
-    toolSettings: { group:'select', selectionShape:'rect', selectionFillMode:'transparent', selectionFillColor:'#ffffff', shapeKind:'box', shapeFill:false, color:'#ef4444', fillColor:'#fee2e2', lineWidth:4, opacity:1, penKind:'pen', penColor:'#ef4444', penWidth:4, highlightWidth:18, arrowKind:'arrow', textValue:'', textColor:'#111827', textSize:14, textOutline:false, badgeNumber:1, badgeColor:'#2f80ed', badgeSize:34, mosaicKind:'mosaic', mosaicGrid:20, mosaicBlur:20, mosaicBrushWidth:64, eraserSize:24, eraserMode:'local', watermarkText:'水印', watermarkSize:34, watermarkColor:'#111827', watermarkOpacity:.22, watermarkLayout:'single', watermarkRepeat:9, watermarkSizeMin:24, watermarkSizeMax:48, watermarkAngleMin:-24, watermarkAngleMax:-12, watermarkArea:'full', watermarkSeed:137 },
+    toolSettings: { group:'select', selectionShape:'rect', selectionFillMode:'transparent', selectionFillColor:'#ffffff', selectionKeepSource:false, shapeKind:'box', shapeFill:false, color:'#ef4444', fillColor:'#fee2e2', lineWidth:4, opacity:1, penKind:'pen', penColor:'#ef4444', penWidth:4, highlightColor:'#facc15', highlightWidth:18, arrowKind:'arrow', textValue:'', textColor:'#111827', textSize:14, textOutline:false, badgeNumber:1, badgeColor:'#2f80ed', badgeSize:34, mosaicKind:'mosaic', mosaicGrid:20, mosaicBlur:20, mosaicBrushWidth:64, eraserSize:24, eraserMode:'local', watermarkText:'水印', watermarkSize:34, watermarkColor:'#111827', watermarkOpacity:.22, watermarkLayout:'single', watermarkRepeat:9, watermarkSizeMin:24, watermarkSizeMax:48, watermarkAngleMin:-24, watermarkAngleMax:-12, watermarkArea:'full', watermarkSeed:137 },
     selectionBusy: false,
     mobileToolPopoverOpen: false,
     mobileFileOpen: false,
@@ -802,6 +806,8 @@
     exportPhotoDpi: 300
   };
 
+  const TOOL_SETTING_DEFAULTS = Object.freeze({...state.toolSettings});
+
   let history = [];
   let future = [];
   let historyRestoreBusy = false;
@@ -815,6 +821,8 @@
   let pinchState = null;
   let inlineTextIndex = -1;
   let inlineTextHistoryStarted = false;
+  let inlineTextPending = null;
+  let wheelEdit = {id:null, key:'', time:0};
   let redrawPending = false;
   let resizeObserver = null;
   let previewProxyQueue = [];
@@ -928,6 +936,7 @@
   }
 
   function pushHistory(){
+    if(inlineTextPending) return; // styling a text while it is being created is part of that one step
     history.push(snapshot(true));
     if(history.length > 80) history.shift();
     future = [];
@@ -978,7 +987,7 @@
       images.push({raw,dataUrl,img});
     }
     const annotations = (data.annotations || []).filter(raw => raw && typeof raw === 'object').map(raw => {
-      const a = {...raw};
+      const a = cleanAnnotation(raw);
       if(a.type === 'patch'){
         const ref = a.dataRef || a.id;
         const dataUrl = a.dataUrl || patchDataStore.get(ref);
@@ -989,6 +998,30 @@
     });
     await Promise.all(annotations.filter(a => a.type === 'patch').map(ensurePatchImage));
     return {data, images, annotations};
+  }
+
+  // Project files may come from other people: nothing in them may reach the page as markup.
+  function cleanToolSettings(raw){
+    const clean = {};
+    for(const [key,fallback] of Object.entries(TOOL_SETTING_DEFAULTS)){
+      const value = raw?.[key];
+      if(value == null) continue;
+      if(/color$/i.test(key)) clean[key] = safeColor(value,fallback);
+      else if(typeof fallback === 'number') clean[key] = Number.isFinite(+value) ? +value : fallback;
+      else if(typeof fallback === 'boolean') clean[key] = !!value;
+      else clean[key] = String(value);
+    }
+    if(raw?.chosenSizes && typeof raw.chosenSizes === 'object') clean.chosenSizes = Object.fromEntries(Object.keys(TOOL_SIZE_DEFAULTS).filter(key=>raw.chosenSizes[key]).map(key=>[key,true]));
+    return clean;
+  }
+
+  function cleanAnnotation(raw){
+    const a = {...raw, id:String(raw.id || uid('ann')), type:String(raw.type || 'box')};
+    for(const key of ['color','fillColor','outlineColor','bg','sourceBackgroundColor']) if(a[key] != null) a[key] = safeColor(a[key], key === 'bg' ? 'transparent' : key === 'fillColor' ? '#fee2e2' : '#ef4444');
+    for(const key of ['x','y','w','h','rotation','opacity','lineWidth','fontSize','gridSize','blurRadius','repeatCount','sizeMin','sizeMax','angleMin','angleMax','seed']){
+      if(a[key] != null && typeof a[key] !== 'number') a[key] = Number.isFinite(+a[key]) ? +a[key] : undefined;
+    }
+    return a;
   }
 
   async function restoreFromSnapshot(str, options={}){
@@ -1010,12 +1043,12 @@
     state.selectionDraft = data.selectionDraft || null;
     if(keepTools){
       // Undo and redo change the picture, not the tool in the user's hand.
-      if(data.toolSettings?.badgeNumber) state.toolSettings.badgeNumber = data.toolSettings.badgeNumber;
+      if(data.toolSettings?.badgeNumber) state.toolSettings.badgeNumber = Math.round(+data.toolSettings.badgeNumber) || 1;
       applyActiveTool();
       if(state.selected?.type === 'annotation' && !['select','watermark'].includes(state.toolArmed)) state.selected = null;
       if(state.toolArmed !== 'marquee') state.selectionDraft = null;
     } else {
-      state.toolSettings = {...state.toolSettings, ...(data.toolSettings || {})};
+      state.toolSettings = {...state.toolSettings, chosenSizes:{}, ...cleanToolSettings(data.toolSettings)};
       state.toolArmed = data.toolArmed || null;
     }
     state.splitDraft = data.splitDraft || null;
@@ -2533,6 +2566,7 @@
     if(drag?.type === 'toolCreate') cancelToolDraft(drag);
     if(drag?.type === 'marqueeCreate') state.selectionDraft = null;
     restoreAnnotationTransform(drag);
+    if(drag?.historyTransaction) void cancelHistoryTransaction(drag.historyTransaction);
     drag = null;
     stage.classList.remove('dragging');
     return true;
@@ -2670,7 +2704,9 @@
       ...state.annotations.map(annotation => {
         const points = annotation.points || [];
         const last = points[points.length-1] || {};
-        return `${annotation.id}:${annotation.type}:${annotation.x},${annotation.y},${annotation.w},${annotation.h},${annotation.rotation},${annotation.color},${annotation.fillColor},${annotation.opacity},${annotation.text},${points.length},${last.x},${last.y}`;
+        const look = Object.keys(annotation).filter(key => key !== 'dataUrl' && typeof annotation[key] !== 'object').map(key => annotation[key]).join(',');
+        const loaded = annotation.type === 'patch' && !!patchImageCache.get(annotation.id)?.img?.naturalWidth;
+        return `${look}:${points.length},${last.x},${last.y}:${annotation.erasures?.length || 0}:${loaded}`;
       })
     ].join('|');
     const now = performance.now ? performance.now() : Date.now();
@@ -3558,11 +3594,25 @@
 
   function closeInlineTextEditor(commit=true){
     if(!inlineTextEditor) return;
+    if(inlineTextPending){
+      // A new text enters history only once it is finished and has content.
+      const before = inlineTextPending;
+      const a = state.annotations[inlineTextIndex];
+      inlineTextPending = null;
+      if(a?.type === 'text' && String(a.text || '').trim()){
+        history.push(before);
+        if(history.length > 80) history.shift();
+        future = [];
+        updateUndoRedo();
+      } else commit = true;
+    }
     let changed = false;
     let committedIndex = -1;
+    let editedId = null;
     if(commit && inlineTextIndex >= 0){
       committedIndex = inlineTextIndex;
       const a = state.annotations[inlineTextIndex];
+      editedId = a?.id;
       if(a && a.type === 'text'){
         a.text = inlineTextEditor.value;
         changed = true;
@@ -3577,7 +3627,11 @@
     inlineTextHistoryStarted = false;
     inlineTextEditor.style.display = 'none';
     inlineTextEditor.classList.remove('mobile-text-mode');
-    if(changed && committedIndex >= 0 && state.annotations[committedIndex]) switchToTransformTool(committedIndex);
+    if(changed && state.toolArmed === 'text'){
+      state.selected = null;
+      renderProps(); requestRender();
+    }
+    else if(changed && committedIndex >= 0 && state.annotations[committedIndex]?.type === 'text' && state.annotations[committedIndex].id === editedId) switchToTransformTool(committedIndex);
     else if(changed){ renderProps(); requestRender(); }
   }
 
@@ -3591,15 +3645,11 @@
     if(!inlineTextEditor || inlineTextIndex < 0) return;
     const a = state.annotations[inlineTextIndex];
     if(!a || a.type !== 'text' || state.mode !== 'tools' || state.preview){ closeInlineTextEditor(false); return; }
-    const m = measureTextAnnotation(a);
-    const b = annotationRawBounds(a);
-    const raw = worldToScreen(b.x, b.y);
+    const shown = a.text ? a : {...a, text:inlineTextEditor.placeholder};
+    const m = measureTextAnnotation(shown);
+    const b = annotationRawBounds(shown);
+    const p = worldToScreen(b.x, b.y);
     const z = Math.max(0.0001, state.zoom);
-    const editorWidth = Math.max(1, m.width * z);
-    const editorHeight = Math.max(1, m.height * z);
-    const maxLeft = Math.max(2, stageWrap.clientWidth-editorWidth-2);
-    const maxTop = Math.max(2, stageWrap.clientHeight-editorHeight-2);
-    const p = {x:clamp(raw.x,2,maxLeft), y:clamp(raw.y,2,maxTop)};
     inlineTextEditor.style.display = 'block';
     inlineTextEditor.style.boxSizing = 'border-box';
     inlineTextEditor.style.left = `${p.x}px`;
@@ -3665,6 +3715,27 @@
 
   function applyActiveTool(){
     state.toolArmed = activeToolFromSettings();
+  }
+
+  // Untouched default sizes grow with the picture, so a new object looks the same on a phone
+  // capture and on a 4K capture. A size the user picked is used exactly as given.
+  const TOOL_SIZE_DEFAULTS = Object.freeze({lineWidth:4, penWidth:4, highlightWidth:18, textSize:14, badgeSize:34, mosaicBrushWidth:64, eraserSize:24, watermarkSize:34});
+
+  function pictureSizeFactor(){
+    if(!state.images.length) return 1;
+    const factor = clamp(1/fitZoomFor(computeLayout(true)),1,6);
+    return factor < 1.15 ? 1 : Math.ceil(factor*2)/2;
+  }
+
+  function toolSize(key){
+    const s = state.toolSettings, base = TOOL_SIZE_DEFAULTS[key];
+    const value = Math.round(+s[key] || base);
+    return value !== base || s.chosenSizes?.[key] ? value : Math.ceil(base*pictureSizeFactor());
+  }
+
+  function setToolSize(key, value){
+    state.toolSettings[key] = value;
+    if(key in TOOL_SIZE_DEFAULTS) state.toolSettings.chosenSizes = {...(state.toolSettings.chosenSizes || {}), [key]:true};
   }
 
   function selectedAnnotationIndex(){
@@ -3960,6 +4031,8 @@
     enhanceMobileNumberInputs();
     toolPopover.classList.toggle('compact', !a && ['hand','select','eraser'].includes(state.toolSettings.group));
     toolPopover.onpointerdown = e => e.stopPropagation();
+    // Keep the caret in the text while its colour or size buttons are used.
+    toolPopover.onmousedown = e => { if(inlineTextIndex >= 0 && !/^(INPUT|SELECT)$/.test(e.target.tagName)) e.preventDefault(); };
     toolPopover.onscroll = closeWidthPicker;
     bindToolPopoverEvents();
     toolPopover.classList.add('show');
@@ -4048,7 +4121,10 @@
   const TOOL_COLORS = ['#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#111827','#ffffff'];
   const BG_COLORS = ['transparent','#ffffff','#111827','#ffeb3b','#fee2e2','#dbeafe'];
 
-  function colorInput(key, value){ return `<input class="mini-color-input" type="color" data-tool-setting="${key}" value="${value || '#ef4444'}" title="自定义颜色">`; }
+  function colorInput(key, value, ann=false){
+    const hex = /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#ef4444';
+    return `<input class="mini-color-input" type="color" ${ann ? 'data-ann' : 'data-tool-setting'}="${key}" value="${hex}" title="自定义颜色">`;
+  }
   function numberInput(key, value, min=1, max='', step=1){ return `<input class="mini-number-input" type="number" data-tool-setting="${key}" value="${value}" min="${min}" ${max!==''?`max="${max}"`:''} step="${step}" title="数字设定">`; }
   function chip(key, val, active, body, title=''){ return `<button class="pop-chip ${active?'active':''}" data-tool-setting="${key}" data-value="${val}" title="${title}" aria-label="${title}">${body}</button>`; }
   function boolChip(key, active, body, title=''){ return `<button class="pop-chip ${active?'active':''}" data-tool-setting="${key}" data-value="toggle" title="${title}" aria-label="${title}">${body}</button>`; }
@@ -4064,13 +4140,15 @@
     return `<button class="color-swatch ${active?'active':''}" ${attr} data-value="${color}" title="${label}" aria-label="${label}"><span style="background:${fill}"></span></button>`;
   }
   function colorPalette(key, value, ann=false, colors=TOOL_COLORS){
-    return `<span class="color-strip">${colors.map(c=>swatchButton(key,c,(value||'').toLowerCase()===c.toLowerCase(),ann)).join('')}${ann?'':colorInput(key,value)}</span>`;
+    return `<span class="color-strip">${colors.map(c=>swatchButton(key,c,(value||'').toLowerCase()===c.toLowerCase(),ann)).join('')}${colorInput(key,value,ann)}</span>`;
   }
   function widthLine(w){ return `<span class="line-preview" style="height:${Math.max(1,Math.min(18,+w||1))}px;width:${18 + Math.min(26,(+w||1)*2)}px"></span>`; }
   function widthPresetValues(value,min,max,presets){
-    const current = Math.round(+value || min);
-    const base = presets || (current >= 14 ? [4,8,12,18,24,32] : [1,2,4,6,8,12]);
-    return [...new Set(base.map(v=>Math.round(+v||0)))].filter(v=>v>=min&&v<=max);
+    const current = Math.round(+value || min), factor = pictureSizeFactor();
+    const base = presets ? presets.map(v=>v*Math.round(factor))
+      : current >= 14 && factor < 2 ? [4,8,12,18,24,32]
+      : factor >= 2 ? [2,4,6,12,18,24] : [1,2,4,6,8,12];
+    return [...new Set(base.map(v=>Math.round(+v||0)))].filter(v=>v>=min&&v<=max).sort((a,b)=>a-b);
   }
   function widthControl(key, value, min=1, max=80, ann=false, presets=null){
     const values = widthPresetValues(value,min,max,presets);
@@ -4101,7 +4179,7 @@
       a[key] = next;
       renderProps();
     } else {
-      state.toolSettings[key] = next;
+      setToolSize(key,next);
       applyActiveTool();
       renderToolDock();
     }
@@ -4191,7 +4269,8 @@
     if(!a || a.type !== 'watermark') return;
     Object.assign(state.toolSettings, {
       watermarkText:a.text || '水印',
-      watermarkSize:clamp(Math.round(+a.fontSize || 34),8,240),
+      watermarkSize:clamp(Math.round(+a.fontSize || 34),8,600),
+      chosenSizes:{...(state.toolSettings.chosenSizes || {}), watermarkSize:true},
       watermarkColor:a.color || '#111827',
       watermarkOpacity:clamp(a.opacity == null ? .22 : +a.opacity,.05,1),
       watermarkLayout:watermarkLayoutMode(a,false),
@@ -4223,6 +4302,7 @@
     {id:'strong',label:'强',grid:20,blur:20,title:'强力遮挡'}
   ];
   function mosaicPresetButtons(grid, blur, ann=false){
+    if(ann){ const factor = pictureSizeFactor(); grid /= factor; blur /= factor; }
     const active = MOSAIC_PRESETS.reduce((best,preset)=>{
       const distance = Math.abs((+grid||20)-preset.grid) + Math.abs((+blur||20)-preset.blur);
       return !best || distance < best.distance ? {id:preset.id,distance} : best;
@@ -4284,45 +4364,47 @@
       const shape = s.selectionShape || 'rect';
       return compactPanel(
         propertySection('shapes','选区形状',`<button class="pop-chip ${shape==='rect'?'active':''}" data-selection-shape="rect" title="矩形选区">${svgIcon('rect')}</button><button class="pop-chip ${shape==='ellipse'?'active':''}" data-selection-shape="ellipse" title="椭圆选区">${svgIcon('circle')}</button><button class="pop-chip ${shape==='free'?'active':''}" data-selection-shape="free" title="自由选区">${svgIcon('freeSelect')}</button><button class="mini-btn" data-selection-action="paste" ${state.pixelClipboard?'':'disabled'} title="粘贴">${icon('clipboard-paste')}</button>`)+
-        propertySection('paint-bucket','原位背景',selectionFillControls(selectionFillMode(),s.selectionFillColor || '#ffffff'))
+        propertySection('copy','抠出方式',`<button class="pop-chip ${s.selectionKeepSource?'':'active'}" ${s.selectionKeepSource?'data-selection-keep':''} title="抠出来，原位置挖空">移走</button><button class="pop-chip ${s.selectionKeepSource?'active':''}" ${s.selectionKeepSource?'':'data-selection-keep'} title="只复制一份，原图不变">复制一份</button>`)+
+        (s.selectionKeepSource ? '' : propertySection('paint-bucket','原位背景',selectionFillControls(selectionFillMode(),s.selectionFillColor || '#ffffff')))
       );
     }
     if(g === 'shape') return compactPanel(
       propertySection('shapes','图形类型',`${chip('shapeKind','box',s.shapeKind!=='circle',svgIcon('rect'),'矩形')}${chip('shapeKind','circle',s.shapeKind==='circle',svgIcon('circle'),'圆形')}${boolChip('shapeFill',!!s.shapeFill,icon('paint-bucket'),'填充 / 空心')}`)+
       propertySection('palette','描边颜色',colorPalette('color',s.color))+
-      propertySection('sliders-horizontal','线宽与透明度',`${widthControl('lineWidth',s.lineWidth||4,1,64)}${opacityControl('opacity',s.opacity||1)}`)
+      propertySection('sliders-horizontal','线宽与透明度',`${widthControl('lineWidth',toolSize('lineWidth'),1,160)}${opacityControl('opacity',s.opacity||1)}`)
     );
     if(g === 'pen'){
       const widthKey = s.penKind==='highlight' ? 'highlightWidth' : 'penWidth';
-      const widthVal = s.penKind==='highlight' ? (s.highlightWidth||18) : (s.penWidth||4);
+      const widthVal = toolSize(widthKey);
+      const colorKey = s.penKind==='highlight' ? 'highlightColor' : 'penColor';
       return compactPanel(
         propertySection('pencil','笔类型',`${chip('penKind','pen',s.penKind!=='highlight',icon('pencil'),'自由笔')}${chip('penKind','highlight',s.penKind==='highlight',icon('highlighter'),'荧光笔')}`)+
-        propertySection('palette','笔颜色',colorPalette('penColor',s.penColor || (s.penKind==='highlight'?'#facc15':'#ef4444')))+
-        propertySection('sliders-horizontal','笔宽',widthControl(widthKey,widthVal,1,96))
+        propertySection('palette','笔颜色',colorPalette(colorKey,s[colorKey] || (s.penKind==='highlight'?'#facc15':'#ef4444')))+
+        propertySection('sliders-horizontal','笔宽',widthControl(widthKey,widthVal,1,160))
       );
     }
     if(g === 'arrow') return compactPanel(
       propertySection('arrow-up-right','线条类型',`${chip('arrowKind','line',s.arrowKind==='line',svgIcon('line'),'直线')}${chip('arrowKind','arrow',s.arrowKind!=='line'&&s.arrowKind!=='doubleArrow',svgIcon('arrow'),'单箭头')}${chip('arrowKind','doubleArrow',s.arrowKind==='doubleArrow',svgIcon('doubleArrow'),'双箭头')}`)+
       propertySection('palette','线条颜色',colorPalette('color',s.color))+
-      propertySection('sliders-horizontal','线宽',widthControl('lineWidth',s.lineWidth||4,1,64))
+      propertySection('sliders-horizontal','线宽',widthControl('lineWidth',toolSize('lineWidth'),1,160))
     );
     if(g === 'text') return compactPanel(
       propertySection('type','文字内容',textInput('textValue',s.textValue||'',false,'文字'))+
-      propertySection('sliders-horizontal','字号与排版',`${sizeButtons('textSize',s.textSize||14,8,160)}${boolChip('textOutline',!!s.textOutline,'Å','描边')}${boolChip('textVertical',!!s.textVertical,'竖','竖排')}`)+
+      propertySection('sliders-horizontal','字号与排版',`${sizeButtons('textSize',toolSize('textSize'),8,600)}${boolChip('textOutline',!!s.textOutline,'Å','描边')}${boolChip('textVertical',!!s.textVertical,'竖','竖排')}`)+
       propertySection('palette','文字颜色',colorPalette('textColor',s.textColor||'#111827'))
     );
     if(g === 'badge') return compactPanel(
-      propertySection('badge-1','编号与大小',`<input class="tiny-number" type="number" data-tool-setting="badgeNumber" value="${Math.round(+s.badgeNumber||1)}" min="1" max="9999" step="1" title="编号">${sizeButtons('badgeSize',s.badgeSize||34,14,120)}`)+
+      propertySection('badge-1','编号与大小',`<input class="tiny-number" type="number" data-tool-setting="badgeNumber" value="${Math.round(+s.badgeNumber||1)}" min="1" max="9999" step="1" title="编号">${sizeButtons('badgeSize',toolSize('badgeSize'),14,600)}`)+
       propertySection('palette','标号颜色',colorPalette('badgeColor',s.badgeColor||'#2f80ed'))
     );
     if(g === 'mosaic') return compactPanel(
       propertySection('mosaic-pixels','马赛克类型',`${chip('mosaicKind','mosaic',s.mosaicKind!=='free',svgIcon('mosaic'),'矩形')}${chip('mosaicKind','free',s.mosaicKind==='free',icon('pencil'),'画笔')}`)+
       propertySection('sliders-horizontal','隐私强度',mosaicPresetButtons(s.mosaicGrid||20,s.mosaicBlur||20))+
-      (s.mosaicKind==='free' ? propertySection('sliders-horizontal','笔刷大小',widthControl('mosaicBrushWidth',s.mosaicBrushWidth||64,20,180,false,[32,48,64,96])) : '')
+      (s.mosaicKind==='free' ? propertySection('sliders-horizontal','笔刷大小',widthControl('mosaicBrushWidth',toolSize('mosaicBrushWidth'),20,600,false,[32,48,64,96])) : '')
     );
     if(g === 'eraser') return compactPanel(
       propertySection('eraser','擦除模式',`${chip('eraserMode','local',s.eraserMode!=='object','局部','一点点擦除')}${chip('eraserMode','object',s.eraserMode==='object','对象','整对象删除')}`)+
-      propertySection('sliders-horizontal','橡皮大小',widthControl('eraserSize',s.eraserSize||24,4,120,false,[4,8,16,32]))
+      propertySection('sliders-horizontal','橡皮大小',widthControl('eraserSize',toolSize('eraserSize'),4,400,false,[4,8,16,32]))
     );
     if(g === 'watermark'){
       normalizeWatermarkConfig(s,true);
@@ -4335,7 +4417,7 @@
       return compactPanel(
         propertySection('type','水印文字',textInput('watermarkText',s.watermarkText||'水印',false,'水印'))+
         propertySection('stamp','布局方式',watermarkLayoutButtons(s,false))+
-        propertySection('sliders-horizontal','字号与透明度',`${sizeButtons('watermarkSize',s.watermarkSize||34,8,240)}${opacityControl('watermarkOpacity',s.watermarkOpacity||.22)}`)+
+        propertySection('sliders-horizontal','字号与透明度',`${sizeButtons('watermarkSize',toolSize('watermarkSize'),8,600)}${opacityControl('watermarkOpacity',s.watermarkOpacity||.22)}`)+
         propertySection('palette','水印颜色',colorPalette('watermarkColor',s.watermarkColor||'#111827'))+
         advanced
       );
@@ -4366,7 +4448,11 @@
   }
 
   function geometryInputs(a, shapeLike, rotateLike){
-    return propertySection('move','位置、尺寸与旋转',`<input class="tiny-number" type="number" data-ann="x" value="${Math.round(a.x||0)}" title="X"><input class="tiny-number" type="number" data-ann="y" value="${Math.round(a.y||0)}" title="Y">${shapeLike ? `<input class="tiny-number" type="number" data-ann="w" value="${Math.round(a.w||1)}" title="宽"><input class="tiny-number" type="number" data-ann="h" value="${Math.round(a.h||1)}" title="高">` : ''}${rotateLike ? `<input class="tiny-number" type="number" data-ann="rotation" value="${Math.round(a.rotation||0)}" min="-360" max="360" step="1" title="旋转">` : ''}`,'geometry-inputs');
+    const field = (label,key,value,title,extra='') => `<label class="geometry-field"><span>${label}</span><input class="tiny-number" type="number" data-ann="${key}" value="${Math.round(value)}" title="${title}" ${extra}></label>`;
+    return propertySection('move','位置、尺寸与旋转',
+      field('X','x',a.x||0,'横向位置')+field('Y','y',a.y||0,'纵向位置')+
+      (rotateLike ? field('转','rotation',a.rotation||0,'旋转角度','min="-360" max="360" step="1"') : '')+
+      (shapeLike ? field('宽','w',a.w||1,'宽')+field('高','h',a.h||1,'高') : ''),'geometry-inputs');
   }
 
   function annotationPopover(a){
@@ -4376,7 +4462,7 @@
         geometryInputs(a,true,true)+
         linkedCutoutFillControls(a)+
         propertySection('sliders-horizontal','贴片透明度',opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true))+
-        objectControlRow(shrink)
+        objectControlRow((a.erasures?.length ? `<button class="mini-btn" data-restore-erased title="恢复被橡皮擦掉的部分">恢复擦除</button>` : '')+shrink)
       );
     }
     const shapeLike = ['box','boxFill','circle','circleFill','mosaic','redact','line','arrow','doubleArrow'].includes(a.type);
@@ -4389,23 +4475,23 @@
       const isFill = a.type.endsWith('Fill');
       html += propertySection('shapes','图形类型',`${annChip('type',isFill?'boxFill':'box',!isCircle,svgIcon('rect'),'矩形')}${annChip('type',isFill?'circleFill':'circle',isCircle,svgIcon('circle'),'圆形')}${annChip('type',isCircle?(isFill?'circle':'circleFill'):(isFill?'box':'boxFill'),isFill,icon('paint-bucket'),'填充 / 空心')}`);
       html += propertySection('palette','描边颜色',colorPalette('color',a.color||'#ef4444',true));
-      html += propertySection('sliders-horizontal','描边宽度',widthControl('lineWidth',a.lineWidth||4,1,96,true));
+      html += propertySection('sliders-horizontal','描边宽度',widthControl('lineWidth',a.lineWidth||4,1,160,true));
     }
     if(['line','arrow','doubleArrow'].includes(a.type)){
       html += propertySection('arrow-up-right','线条类型',`${annChip('type','line',a.type==='line',svgIcon('line'),'直线')}${annChip('type','arrow',a.type==='arrow',svgIcon('arrow'),'单箭头')}${annChip('type','doubleArrow',a.type==='doubleArrow',svgIcon('doubleArrow'),'双箭头')}`);
       html += propertySection('palette','线条颜色',colorPalette('color',a.color||'#ef4444',true));
-      html += propertySection('sliders-horizontal','线宽',widthControl('lineWidth',a.lineWidth||4,1,96,true));
+      html += propertySection('sliders-horizontal','线宽',widthControl('lineWidth',a.lineWidth||4,1,160,true));
     }
     if(a.type === 'text'){
       html += propertySection('type','文字内容',`<button class="pop-chip" data-edit-text title="编辑文字">${icon('pencil')}</button>${textInput('text',a.text||'',true,'文字')}`);
-      html += propertySection('sliders-horizontal','字号与排版',`${sizeButtons('fontSize',a.fontSize||14,8,180,true)}${annChip('vertical','toggle',!!a.vertical,'竖','竖排')}`);
+      html += propertySection('sliders-horizontal','字号与排版',`${sizeButtons('fontSize',a.fontSize||14,8,600,true)}${annChip('outline','toggle',!!a.outline,'Å','描边')}${annChip('vertical','toggle',!!a.vertical,'竖','竖排')}`);
     }
     if(a.type === 'watermark'){
       normalizeWatermarkConfig(a,false);
       const mode = watermarkLayoutMode(a,false);
       html += propertySection('type','水印文字',textInput('text',a.text||'',true,'文字'));
       html += propertySection('stamp','布局方式',watermarkLayoutButtons(a,true));
-      html += propertySection('sliders-horizontal','字号与透明度',`${sizeButtons('fontSize',a.fontSize||34,8,240,true)}${opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true)}`);
+      html += propertySection('sliders-horizontal','字号与透明度',`${sizeButtons('fontSize',a.fontSize||34,8,600,true)}${annChip('outline','toggle',!!a.outline,'Å','描边')}${opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true)}`);
       if(mode !== 'single'){
         html += propertySection('scan','作用区域',watermarkAreaButtons(a,true));
         html += propertySection('grid-3x3','水印数量',repeatControl('repeatCount',a.repeatCount||9,true));
@@ -4416,19 +4502,20 @@
         }
       }
     }
-    if(textLike) html += propertySection('palette','文字颜色',`${colorPalette('color',a.color||'#111827',true)}${annChip('outline','toggle',!!a.outline,'Å','描边')}`);
+    if(textLike) html += propertySection('palette','文字颜色',colorPalette('color',a.color||'#111827',true));
     if(a.type === 'badge'){
-      html += propertySection('badge-1','编号与大小',`<input class="tiny-number" type="number" data-ann="text" value="${Math.round(+a.text||1)}" min="1" max="9999" step="1" title="编号">${sizeButtons('fontSize',a.fontSize||34,14,120,true)}`);
+      html += propertySection('badge-1','编号与大小',`<input class="tiny-number" type="number" data-ann="text" value="${Math.round(+a.text||1)}" min="1" max="9999" step="1" title="编号">${sizeButtons('fontSize',a.fontSize||34,14,600,true)}`);
       html += propertySection('palette','标号颜色',colorPalette('color',a.color||'#2f80ed',true));
     }
     if(['pen','highlight'].includes(a.type)){
       html += propertySection('palette','笔颜色',colorPalette('color',a.color||'#ef4444',true));
-      html += propertySection('sliders-horizontal','笔宽与透明度',`${widthControl('lineWidth',a.lineWidth || (a.type==='highlight'?18:4),1,96,true)}${a.type==='highlight'?opacityControl('opacity',a.opacity == null ? .45 : a.opacity,true):''}`);
+      html += propertySection('sliders-horizontal','笔宽与透明度',`${widthControl('lineWidth',a.lineWidth || (a.type==='highlight'?18:4),1,160,true)}${a.type==='highlight'?opacityControl('opacity',a.opacity == null ? .45 : a.opacity,true):''}`);
     }
     if(a.type==='mosaic' || a.type==='mosaicPen') html += propertySection('sliders-horizontal','隐私强度',mosaicPresetButtons(a.gridSize||20,a.blurRadius||20,true));
-    if(a.type==='mosaicPen') html += propertySection('sliders-horizontal','笔刷大小',widthControl('lineWidth',a.lineWidth||64,20,180,true,[32,48,64,96]));
+    if(a.type==='mosaicPen') html += propertySection('sliders-horizontal','笔刷大小',widthControl('lineWidth',a.lineWidth||64,20,600,true,[32,48,64,96]));
     if(['boxFill','circleFill'].includes(a.type)) html += propertySection('paint-bucket','填充颜色与透明度',`${colorPalette('fillColor',a.fillColor||'#fee2e2',true,['#fee2e2','#ffedd5','#fef9c3','#dcfce7','#dbeafe','#ffffff'])}${opacityControl('opacity',a.opacity == null ? 1 : a.opacity,true)}`);
-    const objectExtra = a.type === 'arrow' ? `<button class="mini-btn" data-reverse-arrow title="交换首尾" aria-label="交换首尾">${icon('arrow-left-right')}</button>` : '';
+    const restoreErased = a.erasures?.length ? `<button class="mini-btn" data-restore-erased title="恢复被橡皮擦掉的部分">恢复擦除</button>` : '';
+    const objectExtra = restoreErased+(a.type === 'arrow' ? `<button class="mini-btn" data-reverse-arrow title="交换首尾" aria-label="交换首尾">${icon('arrow-left-right')}</button>` : '');
     html += objectControlRow(objectExtra);
     return compactPanel(html);
   }
@@ -4451,9 +4538,10 @@
         let val = el.dataset.value != null ? el.dataset.value : (el.type === 'checkbox' ? el.checked : el.value);
         if(val === 'toggle') val = !state.toolSettings[key];
         if(['shapeFill','textOutline','textVertical'].includes(key)) val = !!val;
-        if(numericToolKeys.includes(key)) val = Math.round(+val || 1);
+        if(el.type === 'number' && !String(el.value).trim()) return; // still typing
+        if(numericToolKeys.includes(key)) val = key.startsWith('watermarkAngle') ? Math.round(+val || 0) : Math.max(1,Math.round(+val || 1));
         if(['opacity','watermarkOpacity'].includes(key)) val = clamp(parseFloat(val || '1'), .05, 1);
-        state.toolSettings[key] = val;
+        setToolSize(key,val);
         if(key.startsWith('watermark')) normalizeWatermarkConfig(state.toolSettings,true);
         applyActiveTool();
         if(el.tagName === 'INPUT' && ['text','number','color'].includes(el.type)) requestRender();
@@ -4502,8 +4590,9 @@
       const a = selectedAnnotation();
       if(!a || !['mosaic','mosaicPen'].includes(a.type)) return;
       pushHistory();
-      a.gridSize = clamp(Math.round(+btn.dataset.grid||20),4,48);
-      a.blurRadius = clamp(Math.round(+btn.dataset.blur||20),0,24);
+      const factor = pictureSizeFactor();
+      a.gridSize = Math.round(clamp(+btn.dataset.grid||20,4,48)*factor);
+      a.blurRadius = Math.round(clamp(+btn.dataset.blur||20,0,24)*factor);
       a.opacity = 1;
       renderProps();
       requestRender();
@@ -4559,8 +4648,8 @@
         const key = box.dataset.toolWidth;
         const min = Math.round(+box.dataset.min || 1);
         const max = Math.round(+box.dataset.max || 120);
-        const next = clamp(Math.round(+state.toolSettings[key] || min) + (e.deltaY < 0 ? 1 : -1), min, max);
-        state.toolSettings[key] = next;
+        const next = clamp((key in TOOL_SIZE_DEFAULTS ? toolSize(key) : Math.round(+state.toolSettings[key] || min)) + (e.deltaY < 0 ? 1 : -1), min, max);
+        setToolSize(key,next);
         applyActiveTool();
         renderToolDock(); requestRender();
       }, {passive:false});
@@ -4574,7 +4663,7 @@
         const min = Math.round(+btn.dataset.min || 1);
         const max = Math.round(+btn.dataset.max || 999);
         const delta = Math.round(+btn.dataset.delta || 0);
-        state.toolSettings[key] = clamp(Math.round(+state.toolSettings[key] || min) + delta, min, max);
+        setToolSize(key,clamp((key in TOOL_SIZE_DEFAULTS ? toolSize(key) : Math.round(+state.toolSettings[key] || min)) + delta, min, max));
         applyActiveTool(); renderToolDock(); requestRender();
       });
     });
@@ -4585,6 +4674,8 @@
       if(el.tagName === 'INPUT' && ['text','number','color'].includes(el.type)){
         const finishInput = ()=> {
           el.__historyStarted = false;
+          const current = selectedAnnotation()?.[el.dataset.ann];
+          if(el.type === 'number' && !String(el.value).trim() && current != null) el.value = current;
           requestRender();
         };
         el.addEventListener('blur', finishInput);
@@ -4601,7 +4692,10 @@
         const min = Math.round(+box.dataset.min || 1);
         const max = Math.round(+box.dataset.max || 120);
         const a = state.annotations[idx];
-        pushHistory();
+        // One turn of the wheel is one undo step.
+        const now = performance.now();
+        if(wheelEdit.id !== a.id || wheelEdit.key !== key || now-wheelEdit.time > 700) pushHistory();
+        wheelEdit = {id:a.id, key, time:now};
         a[key] = clamp(Math.round(+a[key] || min) + (e.deltaY < 0 ? 1 : -1), min, max);
         renderToolPopover(); requestRender();
       }, {passive:false});
@@ -4626,6 +4720,18 @@
     bindMobileNumberSteppers();
 
     toolPopover.querySelector('[data-edit-text]')?.addEventListener('click', e=>{ e.preventDefault(); const idx=selectedAnnotationIndex(); if(idx<0) return; state.mobileToolPopoverOpen=false; renderToolDock(); if(isMobileLayout()) openMobileTextEditor(idx,true); else openInlineTextEditor(idx,true); });
+    toolPopover.querySelector('[data-restore-erased]')?.addEventListener('click', ()=>{
+      const a = selectedAnnotation();
+      if(!a?.erasures?.length) return;
+      pushHistory();
+      delete a.erasures;
+      delete a.eraseFrame;
+      renderProps(); requestRender();
+    });
+    toolPopover.querySelector('[data-selection-keep]')?.addEventListener('click', ()=>{
+      state.toolSettings.selectionKeepSource = !state.toolSettings.selectionKeepSource;
+      renderToolDock();
+    });
     toolPopover.querySelector('[data-reverse-arrow]')?.addEventListener('click', e=>{ e.preventDefault(); reverseSelectedArrow(); });
     $('#deleteAnnotationBtnFloat')?.addEventListener('click', deleteSelectedAnnotation);
     $('#duplicateAnnotationBtnFloat')?.addEventListener('click', duplicateSelectedAnnotation);
@@ -4672,7 +4778,9 @@
     inlineTextEditor.addEventListener('blur', () => {
       const blurredTextIndex = inlineTextIndex;
       setTimeout(() => {
-        if(inlineTextIndex === blurredTextIndex && document.activeElement !== inlineTextEditor) closeInlineTextEditor(true);
+        if(inlineTextIndex !== blurredTextIndex || document.activeElement === inlineTextEditor) return;
+        if(toolPopover?.contains(document.activeElement)) return; // changing the look of this text
+        closeInlineTextEditor(true);
       }, 0);
     });
   }
@@ -4683,6 +4791,7 @@
     const a = state.annotations[idx];
     const key = inp.dataset.ann;
     const isLiveInputEdit = inp.tagName === 'INPUT' && ['text','number','color'].includes(inp.type);
+    if(inp.type === 'number' && !String(inp.value).trim()) return; // still typing
     let val = inp.dataset.value != null ? inp.dataset.value : (inp.type === 'checkbox' ? inp.checked : inp.value);
     if(!isLiveInputEdit || !inp.__historyStarted){ pushHistory(); inp.__historyStarted = true; }
     if(key === 'outline'){
@@ -4697,6 +4806,7 @@
       else {
         const oldBadgeValue = (a.type === 'badge' && key === 'text') ? Math.round(+a.text || 1) : null;
         a[key] = Math.round(+val || 0);
+        if(['fontSize','lineWidth','gridSize','repeatCount','sizeMin','sizeMax'].includes(key)) a[key] = Math.max(1,a[key]);
         if(a.type === 'badge' && key === 'text') syncBadgeSequence(idx, oldBadgeValue, Math.round(+val || 1));
       }
     } else if(key === 'opacity'){
@@ -5145,11 +5255,13 @@
       const cutout = {id:cutoutId, type:'cutout', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, shape:captured.shape || 'rect', points:(captured.points || []).map(point=>({...point})), fillMode:selectionFillMode(), fillColor:selectionFillColor(captured.edgeColor), opacity:1, sourcePatchId:id};
       const patch = {id, dataRef:id, type:'patch', x:captured.sourceX, y:captured.sourceY, w:captured.width, h:captured.height, dataUrl:captured.dataUrl, opacity:1, rotation:0, sourceSelection, sourceBackgroundColor:captured.edgeColor, sourceCutoutId:cutoutId};
       patchDataStore.set(id,captured.dataUrl);
-      state.annotations.push(cutout, patch);
+      const keepSource = !!state.toolSettings.selectionKeepSource;
+      if(keepSource) detachAnnotationSourceLink(patch);
+      state.annotations.push(...(keepSource ? [patch] : [cutout, patch]));
       const index = state.annotations.length - 1;
       void ensurePatchImage(patch);
       switchToTransformTool(index);
-      toast('选区已提取');
+      toast(keepSource ? '已复制选区，原图不变' : '选区已提取');
       return true;
     } finally {
       state.selectionBusy = false;
@@ -5435,8 +5547,8 @@
     c.lineWidth = 1.5/state.zoom;
     c.beginPath(); c.arc(p1.x,p1.y,radius,0,Math.PI*2); c.fill(); c.stroke();
     c.beginPath(); c.arc(p2.x,p2.y,radius,0,Math.PI*2); c.fill(); c.stroke();
-    hitAreas.push({type:'annotationLineStart', index, x:p1.x-hs, y:p1.y-hs, w:hs*2, h:hs*2, cursor:'crosshair'});
-    hitAreas.push({type:'annotationLineEnd', index, x:p2.x-hs, y:p2.y-hs, w:hs*2, h:hs*2, cursor:'crosshair'});
+    hitAreas.push({type:'annotationLineStart', id:a.id, index, x:p1.x-hs, y:p1.y-hs, w:hs*2, h:hs*2, cursor:'crosshair'});
+    hitAreas.push({type:'annotationLineEnd', id:a.id, index, x:p2.x-hs, y:p2.y-hs, w:hs*2, h:hs*2, cursor:'crosshair'});
   }
 
   function freePathEndpoint(a, point){
@@ -5458,19 +5570,51 @@
     c.lineWidth = 1.5/state.zoom;
     endpoints.forEach(({type,point})=>{
       c.beginPath(); c.arc(point.x,point.y,(isMobileLayout()?5.5:4.5)/state.zoom,0,Math.PI*2); c.fill(); c.stroke();
-      hitAreas.push({type,index,x:point.x-hs,y:point.y-hs,w:hs*2,h:hs*2,cursor:'crosshair'});
+      hitAreas.push({type,id:a.id,index,x:point.x-hs,y:point.y-hs,w:hs*2,h:hs*2,cursor:'crosshair'});
     });
+  }
+
+  // Does the visible part of the object lie under the point? Hollow shapes count only near
+  // their outline; pass inside=true to accept their empty interior as well.
+  function annotationHitAt(index, x, y, inside=false){
+    const a = state.annotations[index];
+    if(!a || a.type === 'cutout' || pointCutOutAfter(index,x,y) || pointInsideAnnotationErasure(a,x,y)) return false;
+    const reach = 4/state.zoom;
+    if(isLineAnnotation(a) || isFreePathAnnotation(a)) return annotationPointDistance(a,{x,y}) <= Math.max(2*reach,(a.lineWidth||4)/2+reach);
+    const frame = annotationTransformBounds(a);
+    const center = {x:frame.x+frame.w/2, y:frame.y+frame.h/2};
+    const p = rotatePointAround({x,y},center,-(a.rotation||0));
+    const b = annotationRawBounds(a);
+    const slack = isMobileLayout() ? reach*1.5 : 0; // fingers are less exact
+    if(p.x < b.x-slack || p.x > b.x+b.w+slack || p.y < b.y-slack || p.y > b.y+b.h+slack) return false;
+    if(inside || !['box','circle'].includes(a.type)) return true;
+    const edge = (a.lineWidth||4)/2+reach*1.5, rx = frame.w/2, ry = frame.h/2;
+    const dx = Math.abs(p.x-center.x), dy = Math.abs(p.y-center.y);
+    if(a.type === 'circle') return Math.abs(Math.hypot(dx/rx,dy/ry)-1)*Math.min(rx,ry) <= edge;
+    return rx-dx <= edge || ry-dy <= edge;
+  }
+
+  function annotationIndexAt(x, y){
+    for(let i=state.annotations.length-1;i>=0;i--) if(annotationHitAt(i,x,y)) return i;
+    let best = -1, area = Infinity;
+    state.annotations.forEach((a,i)=>{
+      if(!a || !annotationHitAt(i,x,y,true)) return;
+      const size = Math.abs((a.w||0)*(a.h||0));
+      if(size <= area){ best = i; area = size; }
+    });
+    return best;
   }
 
   function drawToolsOverlay(c, layout){
     const selectedIndex = selectedAnnotationIndex();
+    if(state.annotations.length) hitAreas.push({type:'annotationSelect', x:-1e9, y:-1e9, w:2e9, h:2e9, cursor:'move', get id(){ return this.found; }, contains(x,y){
+      const index = annotationIndexAt(x,y);
+      this.found = index >= 0 ? state.annotations[index].id : null;
+      return index >= 0;
+    }});
     for(let i=0;i<state.annotations.length;i++){
       const a = state.annotations[i];
       if(!a || a.type === 'cutout') continue;
-      const b = annotationBounds(a);
-      const precise = isLineAnnotation(a) || isFreePathAnnotation(a);
-      const tolerance = Math.max(8/state.zoom,(a.lineWidth||4)/2+4/state.zoom);
-      hitAreas.push({type:'annotationSelect', index:i, x:b.x, y:b.y, w:b.w, h:b.h, cursor:'move', contains:(x,y)=>!pointCutOutAfter(i,x,y) && !pointInsideAnnotationErasure(a,x,y) && (!precise || annotationPointDistance(a,{x,y})<=tolerance)});
       const activeToolDraft = drag?.type === 'toolCreate' && drag.index === i;
       const selected = selectedIndex === i && inlineTextIndex !== i && !activeToolDraft;
       if(selected){
@@ -5498,7 +5642,7 @@
             c.beginPath();
             c.arc(hp.x,hp.y,handleRadius,0,Math.PI*2);
             c.fill(); c.stroke();
-            hitAreas.push({type:'annotationResize', index:i, handle:handle.name, x:hp.x-hs, y:hp.y-hs, w:hs*2, h:hs*2, cursor:handle.cursor});
+            hitAreas.push({type:'annotationResize', id:a.id, index:i, handle:handle.name, x:hp.x-hs, y:hp.y-hs, w:hs*2, h:hs*2, cursor:handle.cursor});
           }
           if(a.type !== 'badge'){
             const rx = fr.rotateHandle.x, ry = fr.rotateHandle.y;
@@ -5515,7 +5659,7 @@
             c.strokeStyle = '#3370ff';
             c.lineWidth = 1.5/state.zoom;
             c.stroke();
-            hitAreas.push({type:'annotationRotate', index:i, x:rx-hs, y:ry-hs, w:hs*2, h:hs*2, cursor:'grab'});
+            hitAreas.push({type:'annotationRotate', id:a.id, index:i, x:rx-hs, y:ry-hs, w:hs*2, h:hs*2, cursor:'grab'});
           }
 
           // Keep a reliable drag zone in the center of small selected objects.
@@ -5531,14 +5675,14 @@
           };
           const centerMoveAabb = rotateAabb(centerMoveRect, a.rotation || 0);
           hitAreas.push({
-            type:'annotationSelect', index:i,
+            type:'annotationSelect', id:a.id, index:i,
             x:centerMoveAabb.x, y:centerMoveAabb.y, w:centerMoveAabb.w, h:centerMoveAabb.h,
             cursor:'move',
             contains:(x,y)=>{
               const probe = rotatePointAround({x,y}, fr.center, -(a.rotation||0));
               return probe.x>=centerMoveRect.x && probe.x<=centerMoveRect.x+centerMoveRect.w &&
                 probe.y>=centerMoveRect.y && probe.y<=centerMoveRect.y+centerMoveRect.h &&
-                !pointCutOutAfter(i,x,y) && !pointInsideAnnotationErasure(a,x,y);
+                [i,-1].includes(annotationIndexAt(x,y)) && !pointCutOutAfter(i,x,y) && !pointInsideAnnotationErasure(a,x,y);
             }
           });
         }
@@ -5558,7 +5702,7 @@
       c.lineWidth = 1.5/state.zoom;
       c.setLineDash([]);
       c.beginPath();
-      c.arc(drag.last.x,drag.last.y,Math.max(4,(state.toolSettings.eraserSize||24)/2),0,Math.PI*2);
+      c.arc(drag.last.x,drag.last.y,Math.max(4,toolSize('eraserSize')/2),0,Math.PI*2);
       c.stroke();
       c.restore();
     }
@@ -5842,9 +5986,8 @@
   }
 
   function drawAnnotationContent(c, a, layout, exportMode=false){
-    const drawArrowHead = (x1,y1,x2,y2,color,lineWidth=4) => {
+    const drawArrowHead = (x1,y1,x2,y2,color,len) => {
       const ang = Math.atan2(y2-y1, x2-x1);
-      const len = Math.max(12, (lineWidth || 4) * 4.2);
       c.save();
       c.fillStyle = color;
       c.beginPath();
@@ -5957,9 +6100,17 @@ if(a.type === 'cutout'){
   c.lineWidth = lw;
   c.lineCap = 'round';
   c.lineJoin = 'round';
-  c.beginPath(); c.moveTo(0,0); c.lineTo(w,h); c.stroke();
-  if(a.type === 'arrow' || a.type === 'doubleArrow') drawArrowHead(0,0,w,h,color,lw);
-  if(a.type === 'doubleArrow') drawArrowHead(w,h,0,0,color,lw);
+  const length = Math.max(.001,Math.hypot(w,h));
+  // The head never outgrows a short arrow, and the shaft stops inside the head so the tip stays sharp.
+  const head = a.type === 'line' ? 0 : Math.min(Math.max(12,lw*4.2), length*(a.type === 'doubleArrow' ? .45 : .7));
+  const inset = head*.82/length;
+  if(head) c.lineWidth = Math.min(lw,head*.55);
+  c.beginPath();
+  c.moveTo(a.type === 'doubleArrow' ? w*inset : 0, a.type === 'doubleArrow' ? h*inset : 0);
+  c.lineTo(w*(1-inset),h*(1-inset));
+  c.stroke();
+  if(head) drawArrowHead(0,0,w,h,color,head);
+  if(a.type === 'doubleArrow') drawArrowHead(w,h,0,0,color,head);
 } else if(a.type === 'pen' || a.type === 'highlight' || a.type === 'mosaicPen'){
   const pts = a.points || [];
   if(pts.length){
@@ -6113,7 +6264,7 @@ if(a.type === 'cutout'){
     }
     const w = a.w == null ? 180 : a.w;
     const h = a.h == null ? 90 : a.h;
-    const pad = Math.max(6, (a.lineWidth || 3) + 4);
+    const pad = Math.max(6, (a.lineWidth || 3)*(a.type === 'arrow' || a.type === 'doubleArrow' ? 2.2 : 1) + 4);
     return {x:(a.x||0)+Math.min(0,w)-pad, y:(a.y||0)+Math.min(0,h)-pad, w:Math.max(24,Math.abs(w)+pad*2), h:Math.max(24,Math.abs(h)+pad*2)};
   }
 
@@ -6183,7 +6334,7 @@ if(a.type === 'cutout'){
       const startDistance = Math.max(1, Math.hypot(startHandle.point.x-fixed.x, startHandle.point.y-fixed.y));
       const nextDistance = Math.max(1, Math.hypot(worldPoint.x-fixed.x, worldPoint.y-fixed.y));
       const startSize = startAnn.fontSize || (startAnn.type==='badge'?34:14);
-      a.fontSize = clamp(Math.round(startSize * nextDistance / startDistance), 8, 240);
+      a.fontSize = clamp(Math.round(startSize * nextDistance / startDistance), 8, 600);
       const nextFrame = annotationFrame(a);
       const nextFixed = nextFrame.map[fixedName]?.point;
       if(nextFixed){
@@ -6250,23 +6401,22 @@ if(a.type === 'cutout'){
 
   function makeAnnotation(type, pt){
     const s = state.toolSettings || {};
-    const mobileStroke = isMobileLayout() ? 7 : 4;
-    const base = { id: uid('ann'), type, x: Math.round(pt.x), y: Math.round(pt.y), w: 180, h: 90, color: s.color || '#ef4444', fillColor:s.fillColor || '#fee2e2', bg: 'transparent', opacity: s.opacity == null ? 1 : s.opacity, lineWidth: s.lineWidth || mobileStroke, fontSize: 14, text: '' };
+    const factor = pictureSizeFactor();
+    const color = s.color || '#ef4444', lineWidth = toolSize('lineWidth');
+    const base = {id:uid('ann'), type, x:Math.round(pt.x), y:Math.round(pt.y), w:180, h:90, color, fillColor:s.fillColor || '#fee2e2', bg:'transparent', opacity:1, lineWidth, fontSize:14, text:''};
+    const shapeOpacity = s.opacity == null ? 1 : s.opacity;
+    const mosaicLook = {gridSize:Math.round((s.mosaicGrid || 20)*factor), blurRadius:Math.round((s.mosaicBlur == null ? 20 : s.mosaicBlur)*factor)};
     if(type === 'redact') Object.assign(base, {color:'#111827', fillColor:'#111827', w:220, h:72});
-    if(type === 'mosaic') Object.assign(base, {w:220, h:90, gridSize:s.mosaicGrid || 20, blurRadius:s.mosaicBlur == null ? 20 : s.mosaicBlur, opacity:1});
-    if(type === 'mosaicPen') Object.assign(base, {points:[{x:0,y:0}], w:0, h:0, gridSize:s.mosaicGrid || 20, blurRadius:s.mosaicBlur == null ? 20 : s.mosaicBlur, lineWidth:clamp(Math.round(s.mosaicBrushWidth||64),20,180), opacity:1});
-    if(type === 'box') Object.assign(base, {color:s.color || '#ef4444', w:220, h:110, lineWidth:s.lineWidth || mobileStroke});
-    if(type === 'boxFill') Object.assign(base, {color:s.color || '#ef4444', fillColor:s.fillColor || '#fee2e2', opacity:s.opacity == null ? .72 : s.opacity, w:220, h:110, lineWidth:s.lineWidth || mobileStroke});
-    if(type === 'circle') Object.assign(base, {color:s.color || '#ef4444', w:180, h:120, lineWidth:s.lineWidth || mobileStroke});
-    if(type === 'circleFill') Object.assign(base, {color:s.color || '#ef4444', fillColor:s.fillColor || '#fee2e2', opacity:s.opacity == null ? .72 : s.opacity, w:180, h:120, lineWidth:s.lineWidth || mobileStroke});
-    if(type === 'line') Object.assign(base, {color:s.color || '#ef4444', w:200, h:80, lineWidth:s.lineWidth || mobileStroke});
-    if(type === 'arrow') Object.assign(base, {color:s.color || '#ef4444', w:200, h:80, lineWidth:s.lineWidth || mobileStroke});
-    if(type === 'doubleArrow') Object.assign(base, {color:s.color || '#ef4444', w:200, h:80, lineWidth:s.lineWidth || mobileStroke});
-    if(type === 'text') Object.assign(base, {color:s.textColor || '#111827', bg:'transparent', outline:!!s.textOutline, vertical:!!s.textVertical, text:s.textValue || '输入文字', fontSize:s.textSize || 14, w:0, h:0});
-    if(type === 'badge') Object.assign(base, {color:s.badgeColor || '#2f80ed', text:String(s.badgeNumber || 1), fontSize:s.badgeSize || 34, w:0, h:0});
-    if(type === 'watermark') Object.assign(base, {color:s.watermarkColor || '#111827', bg:'transparent', text:s.watermarkText || '水印', fontSize:s.watermarkSize || 34, opacity:s.watermarkOpacity == null ? .22 : s.watermarkOpacity, layoutMode:watermarkLayoutMode(s,true), repeatCount:s.watermarkRepeat || 9, sizeMin:s.watermarkSizeMin || 24, sizeMax:s.watermarkSizeMax || 48, angleMin:Number.isFinite(+s.watermarkAngleMin)?+s.watermarkAngleMin:-24, angleMax:Number.isFinite(+s.watermarkAngleMax)?+s.watermarkAngleMax:-12, areaMode:watermarkAreaMode(s,true), seed:s.watermarkSeed || 137, w:0, h:0});
-    if(type === 'pen') Object.assign(base, {color:s.penColor || '#ef4444', lineWidth:s.penWidth || mobileStroke, points:[{x:0,y:0}], w:0, h:0});
-    if(type === 'highlight') Object.assign(base, {color:s.penColor || '#facc15', opacity:.45, lineWidth:s.highlightWidth || 18, points:[{x:0,y:0}], w:0, h:0});
+    if(type === 'mosaic') Object.assign(base, {w:220, h:90, ...mosaicLook});
+    if(type === 'mosaicPen') Object.assign(base, {points:[{x:0,y:0}], w:0, h:0, ...mosaicLook, lineWidth:clamp(toolSize('mosaicBrushWidth'),20,600)});
+    if(type === 'box' || type === 'boxFill') Object.assign(base, {w:220, h:110, opacity:shapeOpacity});
+    if(type === 'circle' || type === 'circleFill') Object.assign(base, {w:180, h:120, opacity:shapeOpacity});
+    if(['line','arrow','doubleArrow'].includes(type)) Object.assign(base, {w:200, h:80});
+    if(type === 'text') Object.assign(base, {color:s.textColor || '#111827', outline:!!s.textOutline, vertical:!!s.textVertical, text:s.textValue || '', fontSize:toolSize('textSize'), w:0, h:0});
+    if(type === 'badge') Object.assign(base, {color:s.badgeColor || '#2f80ed', text:String(s.badgeNumber || 1), fontSize:toolSize('badgeSize'), w:0, h:0});
+    if(type === 'watermark') Object.assign(base, {color:s.watermarkColor || '#111827', text:s.watermarkText || '水印', fontSize:toolSize('watermarkSize'), opacity:s.watermarkOpacity == null ? .22 : s.watermarkOpacity, layoutMode:watermarkLayoutMode(s,true), repeatCount:s.watermarkRepeat || 9, sizeMin:s.watermarkSizeMin || 24, sizeMax:s.watermarkSizeMax || 48, angleMin:Number.isFinite(+s.watermarkAngleMin)?+s.watermarkAngleMin:-24, angleMax:Number.isFinite(+s.watermarkAngleMax)?+s.watermarkAngleMax:-12, areaMode:watermarkAreaMode(s,true), seed:s.watermarkSeed || 137, w:0, h:0});
+    if(type === 'pen') Object.assign(base, {color:s.penColor || '#ef4444', lineWidth:toolSize('penWidth'), points:[{x:0,y:0}], w:0, h:0});
+    if(type === 'highlight') Object.assign(base, {color:s.highlightColor || '#facc15', opacity:.45, lineWidth:toolSize('highlightWidth'), points:[{x:0,y:0}], w:0, h:0});
     return base;
   }
 
@@ -6331,8 +6481,8 @@ if(a.type === 'cutout'){
       }
     }
     const pointTool = ['text','watermark','badge'].includes(type);
-    const historySnapshot = pointTool ? null : snapshot(true);
-    if(pointTool) pushHistory();
+    const historySnapshot = pointTool && type !== 'text' ? null : snapshot(true);
+    if(pointTool && type !== 'text') pushHistory();
     const a = makeAnnotation(type, pt);
     if(!pointTool){ a.w = 0; a.h = 0; }
     state.annotations.push(a);
@@ -6346,6 +6496,7 @@ if(a.type === 'cutout'){
         renderProps(); requestRender();
         if(isMobileLayout()) openMobileTextEditor(idx, true, true);
         else openInlineTextEditor(idx, true, true);
+        inlineTextPending = historySnapshot;
       } else if(type === 'badge'){
         state.selected = null;
         state.mobileToolPopoverOpen = isDesktopLayout();
@@ -6453,6 +6604,25 @@ if(a.type === 'cutout'){
     }
   }
 
+  // Zoom at which the whole picture (or its short side, for long pictures) fits the window.
+  function fitZoomFor(layout){
+    const rect = stageWrap.getBoundingClientRect();
+    let z;
+    if(isMobileLayout()){
+      const safe = mobileSafeInset();
+      z = state.orientation === 'vertical'
+        ? Math.max(1,rect.width-safe*2)/Math.max(1,layout.fullWidth)
+        : Math.max(1,rect.height-safe*2)/Math.max(1,layout.fullHeight);
+      return clamp(isFinite(z) ? z : 1, 0.03, 8);
+    }
+    const inset = desktopPanInset();
+    const fitW = Math.max(1,rect.width-inset*2), fitH = Math.max(1,rect.height-inset*2);
+    if(layout.fullHeight/Math.max(1,layout.fullWidth) >= 2.2) z = clamp(fitW*.62,Math.min(360,fitW),Math.min(760,fitW))/Math.max(1,layout.fullWidth);
+    else if(layout.fullWidth/Math.max(1,layout.fullHeight) >= 2.2) z = clamp(fitH*.62,Math.min(280,fitH),Math.min(620,fitH))/Math.max(1,layout.fullHeight);
+    else z = Math.min(fitW/layout.fullWidth,fitH/layout.fullHeight);
+    return clamp(isFinite(z) ? z : 1, 0.03, 3);
+  }
+
   function fitToView(animate=true){
     const rect = stageWrap.getBoundingClientRect();
     const layout = computeLayout(true);
@@ -6461,10 +6631,7 @@ if(a.type === 'cutout'){
       const safe = mobileSafeInset();
       const fitW = Math.max(1, rect.width - safe * 2);
       const fitH = Math.max(1, rect.height - safe * 2);
-      const z = state.orientation === 'vertical'
-        ? fitW / Math.max(1, layout.fullWidth)
-        : fitH / Math.max(1, layout.fullHeight);
-      state.zoom = clamp(isFinite(z) ? z : 1, 0.03, 8);
+      state.zoom = fitZoomFor(layout);
       if(state.orientation === 'vertical'){
         state.pan.x = safe + (fitW - layout.fullWidth * state.zoom) / 2;
         state.pan.y = safe;
@@ -6479,17 +6646,7 @@ if(a.type === 'cutout'){
       const fitH = Math.max(1,rect.height-inset*2);
       const verticalLong = layout.fullHeight/Math.max(1,layout.fullWidth) >= 2.2;
       const horizontalLong = layout.fullWidth/Math.max(1,layout.fullHeight) >= 2.2;
-      let z;
-      if(verticalLong){
-        const targetWidth = clamp(fitW*.62,Math.min(360,fitW),Math.min(760,fitW));
-        z = targetWidth/Math.max(1,layout.fullWidth);
-      } else if(horizontalLong){
-        const targetHeight = clamp(fitH*.62,Math.min(280,fitH),Math.min(620,fitH));
-        z = targetHeight/Math.max(1,layout.fullHeight);
-      } else {
-        z = Math.min(fitW/layout.fullWidth,fitH/layout.fullHeight);
-      }
-      state.zoom = clamp(isFinite(z) ? z : 1, 0.03, 3);
+      state.zoom = fitZoomFor(layout);
       state.pan.x = verticalLong ? inset+(fitW-layout.fullWidth*state.zoom)/2 : inset;
       state.pan.y = horizontalLong ? inset+(fitH-layout.fullHeight*state.zoom)/2 : inset;
       clampPanToLayout(layout);
@@ -6500,7 +6657,12 @@ if(a.type === 'cutout'){
   function hitTest(wx, wy){
     for(let i=hitAreas.length-1;i>=0;i--){
       const h = hitAreas[i];
-      if(wx >= h.x && wx <= h.x+h.w && wy >= h.y && wy <= h.y+h.h && (!h.contains || h.contains(wx,wy))) return h;
+      if(wx >= h.x && wx <= h.x+h.w && wy >= h.y && wy <= h.y+h.h && (!h.contains || h.contains(wx,wy))){
+        if(!h.type.startsWith('annotation')) return h;
+        // Areas are from the last paint; the list may have changed since then.
+        const index = state.annotations.findIndex(a => a?.id === h.id);
+        if(index >= 0) return {...h,index};
+      }
     }
     return null;
   }
@@ -6582,7 +6744,7 @@ if(a.type === 'cutout'){
   }
 
   function eraseAnnotationsAlong(from, to){
-    const radius = Math.max(4, (state.toolSettings.eraserSize || 24) / 2);
+    const radius = Math.max(4, toolSize('eraserSize') / 2);
     const distance = Math.hypot(to.x-from.x, to.y-from.y);
     const steps = Math.max(1, Math.ceil(distance / Math.max(2, radius * .35)));
     const objectMode = state.toolSettings.eraserMode === 'object';
@@ -6633,7 +6795,21 @@ if(a.type === 'cutout'){
       }
     }
     const w = screenToWorld(p.x,p.y);
+    const finishingText = inlineTextIndex >= 0;
+    if(finishingText) closeInlineTextEditor(true);
     const h = hitTest(w.x,w.y);
+    if(!state.preview && state.mode === 'tools' && state.toolArmed === 'text'){
+      const clicked = annotationIndexAt(w.x,w.y);
+      if(state.annotations[clicked]?.type === 'text'){
+        e.preventDefault();
+        setSelectedAnnotation(clicked, isDesktopLayout());
+        renderProps(); requestRender();
+        if(isMobileLayout()) openMobileTextEditor(clicked,false);
+        else openInlineTextEditor(clicked,false);
+        return;
+      }
+      if(finishingText) return; // this click only ends the previous text
+    }
     if(state.selectionBusy){
       e.preventDefault();
       return;
@@ -6756,14 +6932,15 @@ if(a.type === 'cutout'){
       return;
     }
     if(h.type === 'annotationResize'){
+      const propertiesWereOpen = !!state.mobileToolPopoverOpen;
       selectAnnotationForEdit(h.index, isDesktopLayout());
       if(isMobileLayout()) state.mobileToolPopoverOpen = false;
-      const a = state.annotations[h.index]; drag = {type:'annotationResize', index:h.index, handle:h.handle || 'se', start:w, ann:cloneAnnotationForDrag(a), historySnapshot:snapshot(true)}; return;
+      const a = state.annotations[h.index]; drag = {type:'annotationResize', index:h.index, handle:h.handle || 'se', start:w, startScreen:getPointer(e), wasSelected:true, propertiesWereOpen, ann:cloneAnnotationForDrag(a), historySnapshot:snapshot(true)}; return;
     }
     if(h.type === 'annotationLineStart' || h.type === 'annotationLineEnd'){
       selectAnnotationForEdit(h.index, isDesktopLayout());
       if(isMobileLayout()) state.mobileToolPopoverOpen = false;
-      const a = state.annotations[h.index]; drag = {type:h.type, index:h.index, start:w, ann:cloneAnnotationForDrag(a), historySnapshot:snapshot(true)}; return;
+      const a = state.annotations[h.index]; drag = {type:h.type, index:h.index, start:w, startScreen:getPointer(e), ann:cloneAnnotationForDrag(a), historySnapshot:snapshot(true)}; return;
     }
     if(h.type === 'annotationPathStart' || h.type === 'annotationPathEnd'){
       selectAnnotationForEdit(h.index, isDesktopLayout());
@@ -6777,14 +6954,14 @@ if(a.type === 'cutout'){
         a.points = (a.points||[]).map(point=>rotatePointAround({x:(a.x||0)+point.x,y:(a.y||0)+point.y},center,a.rotation||0));
         a.x = 0; a.y = 0; a.rotation = 0;
       }
-      drag = {type:h.type,index:h.index,start:w,ann:original,historySnapshot};
+      drag = {type:h.type,index:h.index,start:w,startScreen:getPointer(e),ann:original,historySnapshot};
       return;
     }
     if(h.type === 'annotationRotate'){
       selectAnnotationForEdit(h.index, isDesktopLayout());
       if(isMobileLayout()) state.mobileToolPopoverOpen = false;
       const a = state.annotations[h.index]; const center = annotationFrame(a).center;
-      drag = {type:'annotationRotate', index:h.index, center, startAngle:Math.atan2(w.y-center.y,w.x-center.x), rotation:+(a.rotation||0), ann:cloneAnnotationForDrag(a), historySnapshot:snapshot(true)}; return;
+      drag = {type:'annotationRotate', index:h.index, startScreen:getPointer(e), center, startAngle:Math.atan2(w.y-center.y,w.x-center.x), rotation:+(a.rotation||0), ann:cloneAnnotationForDrag(a), historySnapshot:snapshot(true)}; return;
     }
     if(h.type === 'splitDraftCommit'){ insertSeamAtDraft(); return; }
     if(h.type === 'splitDraftDrag'){
@@ -7078,9 +7255,14 @@ if(a.type === 'cutout'){
       }
       requestRender(); return;
     }
+    if(drag.type.startsWith('annotation') && !drag.moved){
+      // A click or tap with an unsteady hand must not change the object.
+      const slack = e.pointerType === 'touch' ? TOOL_DRAG_THRESHOLD : TOOL_DRAG_THRESHOLD/2;
+      if(Math.hypot(p.x-drag.startScreen.x,p.y-drag.startScreen.y) < slack) return;
+      drag.moved = true;
+    }
     if(drag.type === 'annotationMove'){
       const a = state.annotations[drag.index];
-      if(drag.startScreen && Math.hypot(p.x-drag.startScreen.x,p.y-drag.startScreen.y) >= TOOL_DRAG_THRESHOLD) drag.moved = true;
       const delta = lockDragAxis(w.x-drag.start.x, w.y-drag.start.y, e.shiftKey);
       a.x = Math.round(drag.ann.x + delta.dx);
       a.y = Math.round(drag.ann.y + delta.dy);
@@ -7228,13 +7410,21 @@ if(a.type === 'cutout'){
       renderProps();
       requestRender();
     }
-    if(finished?.type === 'annotationMove' && isMobileLayout() && !finished.moved && finished.wasSelected && !finished.createdByAlt){
+    if(['annotationMove','annotationResize'].includes(finished?.type) && isMobileLayout() && !finished.moved && finished.wasSelected && !finished.createdByAlt){
       toggleSelectedAnnotationProperties(!finished.propertiesWereOpen);
     }
-    if(commitAnnotationTransform(finished)){ renderProps(); requestRender(); }
+    if(finished?.createdByAlt && !finished.moved){
+      restoreAnnotationTransform(finished);
+      state.selected = null;
+      renderProps(); requestRender();
+    } else if(commitAnnotationTransform(finished)){ renderProps(); requestRender(); }
     if(finished && finished.type === 'toolCreate'){
       const a = state.annotations[finished.index];
-      if(!shouldCommitToolDraft(a)) cancelToolDraft(finished);
+      if(!shouldCommitToolDraft(a)){
+        cancelToolDraft(finished);
+        const clicked = annotationIndexAt(finished.start.x,finished.start.y);
+        if(clicked >= 0){ switchToTransformTool(clicked); return; }
+      }
       else commitToolDraft(finished);
       applyActiveTool();
       renderProps(); requestRender();
@@ -9111,7 +9301,7 @@ if(a.type === 'cutout'){
       state.mobileToolPopoverOpen = false;
       renderProps(); renderToolDock(); requestRender();
     }
-    else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); undo(); }
+    else if((e.ctrlKey||e.metaKey) && !e.shiftKey && e.key.toLowerCase()==='z'){ e.preventDefault(); undo(); }
     else if((e.ctrlKey||e.metaKey) && (e.key.toLowerCase()==='y' || (e.shiftKey && e.key.toLowerCase()==='z'))){ e.preventDefault(); redo(); }
     else if(selectAnnotationActive && (e.ctrlKey||e.metaKey) && (e.key === ']' || e.code === 'BracketRight')){
       e.preventDefault(); moveSelectedAnnotationLayer(e.shiftKey ? 'front' : 'forward');
@@ -9409,7 +9599,7 @@ if(a.type === 'cutout'){
     renderMobileFileMenu();
   }));
   $$('.mode-btn[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
-  $$('.mobile-primary-mode').forEach(b => b.addEventListener('click', () => setMobileSection(b.dataset.mobileSection)));
+  $$('.mobile-primary-mode[data-mobile-section]').forEach(b => b.addEventListener('click', () => setMobileSection(b.dataset.mobileSection)));
   $$('.mobile-mode').forEach(b => b.addEventListener('click', () => {
     if(b.dataset.stitchMain === 'line'){
       if(state.mode === 'seam' && state.mobileSection === 'stitch') openStitchLineMenu();
@@ -9520,6 +9710,7 @@ if(a.type === 'cutout'){
     });
   });
   function handleDroppedFiles(files){
+    closeInlineTextEditor(true);
     const list = Array.from(files || []);
     const project = list.find(f => /\.json$/i.test(f.name || '') || f.type === 'application/json');
     if(project && list.length === 1) openProject(project);
