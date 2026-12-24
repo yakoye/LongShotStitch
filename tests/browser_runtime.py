@@ -21,7 +21,12 @@ def _chromium_candidates():
     for root in roots:
         for pattern in patterns:
             found.extend(path for path in root.glob(pattern) if path.is_file())
-    for system_path in (Path('/usr/bin/chromium'), Path('/usr/bin/chromium-browser')):
+    for system_path in (
+        Path('/usr/bin/chromium'),
+        Path('/usr/bin/chromium-browser'),
+        Path('C:/Program Files/Google/Chrome/Application/chrome.exe'),
+        Path('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'),
+    ):
         if system_path.is_file():
             found.append(system_path)
     return sorted(set(found), reverse=True)
