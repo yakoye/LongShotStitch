@@ -1,4 +1,10 @@
-# LongShotStitch v2.3.0 Test Plan
+# LongShotStitch v2.3.1 Test Plan
+
+## v2.3.1 实时显示回归
+
+- 任何属性改完，画面必须马上变化；离开输入框后不得再变。
+- 拖动画面时，面板里的数字和图层名字同步变化；正在输入的框不得被改写。
+- 自动检查：`python tests/browser_live_update_check.py`。
 
 ## v2.3.0 标注场景回归
 

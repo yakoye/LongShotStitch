@@ -17,7 +17,7 @@ FILES = {
     name: ARTIFACT_DIR / name
     for name in ('A1-slow.png', 'A2-fast.png', 'A3-fast.png', 'B1-fast.png', 'B2-fast.png')
 }
-SCREENSHOT = ARTIFACT_DIR / 'mobile-import-order-v2.3.0.png'
+SCREENSHOT = ARTIFACT_DIR / 'mobile-import-order-v2.3.1.png'
 
 
 def check(value: bool, message: str) -> None:

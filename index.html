@@ -4,7 +4,7 @@
   <!-- SUPERPOWERS_REQUIREMENTS.md: follow project development constraints for every release. -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LongShotStitch v2.3.0 - 长图拼接裁剪工具</title>
+  <title>LongShotStitch v2.3.1 - 长图拼接裁剪工具</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='7' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3Cpath d='m14.8 14.8 5.2 5.2'/%3E%3C/svg%3E">
   <style>
     :root{
@@ -110,7 +110,7 @@
     .mode-btn.loupe-active{border-color:var(--accent-strong);background:#fff8d5;box-shadow:0 0 0 3px rgba(255,204,51,.18)}
     .floating-loupe{position:absolute;z-index:16;width:100px;height:100px;border:3px solid var(--accent-strong);border-radius:14px;background:#fff;overflow:hidden;box-shadow:0 9px 24px rgba(15,23,42,.24);touch-action:none;cursor:move;user-select:none}
     .floating-loupe canvas{position:absolute;inset:0;width:100%;height:100%}
-    .inline-text-editor{position:absolute;z-index:18;display:none;box-sizing:border-box;border:0;border-radius:4px;background:transparent;box-shadow:none;outline:1.5px dashed #2f80ed;outline-offset:0;padding:0;color:#111827;font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:600;resize:none;overflow:hidden;pointer-events:auto;transform-origin:center center;white-space:pre-wrap;caret-color:#2563eb}.inline-text-editor:focus{background:rgba(255,255,255,.08)}.inline-text-editor::placeholder{color:#94a3b8;opacity:.9}.inline-text-editor.mobile-text-mode{max-width:calc(100vw - 20px)}
+    .inline-text-editor{position:absolute;z-index:18;display:none;box-sizing:border-box;border:0;border-radius:4px;background:transparent;box-shadow:none;outline:1.5px dashed #2f80ed;outline-offset:0;padding:0;color:#111827;font-family:ui-sans-serif,system-ui,sans-serif;font-weight:600;resize:none;overflow:hidden;pointer-events:auto;transform-origin:center center;white-space:pre;-webkit-text-fill-color:transparent;text-orientation:upright;caret-color:#2563eb}.inline-text-editor::selection{background:rgba(47,128,237,.28)}.inline-text-editor::placeholder{color:#94a3b8;-webkit-text-fill-color:#94a3b8;opacity:.9}.inline-text-editor.mobile-text-mode{max-width:calc(100vw - 20px)}
     .drop-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,82%);padding:28px;border:2px dashed #cbd5e1;border-radius:22px;background:rgba(255,255,255,.86);text-align:center;box-shadow:var(--shadow);pointer-events:auto;cursor:default}
     .drop-hint:focus-visible{outline:3px solid rgba(47,128,237,.35);outline-offset:4px}
     .drop-hint h2{margin:0 0 8px;font-size:23px}
@@ -363,7 +363,7 @@
       .drop-hint h2{font-size:19px}
       .drop-actions{gap:8px}
       .drop-actions .mini-btn{min-width:0;flex:1 1 0;height:36px;padding:0 6px;font-size:13px}
-      .inline-text-editor.mobile-text-mode{z-index:30;border-radius:5px;background:rgba(255,255,255,.12)!important;box-shadow:0 3px 10px rgba(15,23,42,.10)}
+      .inline-text-editor.mobile-text-mode{z-index:30;border-radius:5px;box-shadow:0 3px 10px rgba(15,23,42,.10)}
       .tool-popover{--ui-control-height:40px;width:min(372px,calc(100% - 8px));max-width:calc(100% - 8px);max-height:min(42vh,320px);padding:5px 6px;border-radius:12px}
       .tool-popover .pop-section{min-height:44px;padding:2px 0}
       .tool-popover .pop-section-label{font-size:12px}
@@ -424,7 +424,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark"><span class="iconpack-slot" data-icon="scissors"></span></div>
-      <div>LongShotStitch<small>长图拼裁工具 v2.3.0</small></div>
+      <div>LongShotStitch<small>长图拼裁工具 v2.3.1</small></div>
     </div>
     <div class="mobile-title"></div>
 
@@ -817,7 +817,7 @@
   const loupeToggleButtons = [$('#desktopLoupeBtn'), $('#mobileLoupeBtn')].filter(Boolean);
   const floatingLoupe = $('#floatingLoupe');
   const floatingLoupeCanvas = $('#floatingLoupeCanvas');
-  const APP_VERSION = 'v2.3.0';
+  const APP_VERSION = 'v2.3.1';
   const TOOL_DRAG_THRESHOLD = 6;
   const OVERLAP_COLUMNS = 32;
   const OVERLAP_MIN = 24;
@@ -2551,7 +2551,67 @@
     renderMobileInfoContent(finalLayout);
     updateNavigation(layoutCache);
     positionInlineTextEditor();
+    syncLiveFields();
     if(state.activeHandle && !state.preview) requestRender();
+  }
+
+  // What a field of the side panel should show now, or null if that is not known.
+  function liveFieldValue(input){
+    const {ann, crop, num, subtitle, cut} = input.dataset;
+    if(ann){
+      const value = selectedAnnotation()?.[ann];
+      if(value == null || (input.type === 'color' && !/^#[0-9a-f]{6}$/i.test(value))) return null;
+      return input.type === 'number' ? Math.round(+value || 0) : value;
+    }
+    if(crop){
+      const [owner, edge] = crop.split('.');
+      return (owner === 'canvas' ? state.canvasCrop : state.images[state.selected?.type === 'image' ? state.selected.index : 0]?.crop)?.[edge];
+    }
+    if(num) return state.seams[state.selected?.type === 'seam' ? state.selected.index : 0]?.[num.split('.')[1]];
+    if(subtitle) return Math.round(state.subtitleRegion[subtitle]*100);
+    if(cut) return state.cutSettings[cut];
+    if(input.id === 'splitDraftPos') return state.splitDraft ? Math.round(state.splitDraft.pos) : null;
+    return null;
+  }
+
+  // Dragging on the picture changes numbers and names in the panel at the same time.
+  function syncLiveFields(){
+    const fields = [...(toolPopover?.querySelectorAll('input[data-ann]') || []), ...props.querySelectorAll('input[data-crop],input[data-num],input[data-subtitle],input[data-cut],#splitDraftPos')];
+    for(const input of fields){
+      if(input === document.activeElement && input.type !== 'range') continue; // being typed
+      const value = liveFieldValue(input);
+      if(value == null || input.value === String(value)) continue;
+      input.value = value;
+      if(input.type === 'range') input.nextElementSibling.textContent = `${Math.round(value*100)}%`;
+    }
+    const names = document.querySelectorAll('.layer-row .layer-name');
+    if(!names.length) return;
+    const byId = new Map(state.annotations.map(a=>[a?.id,a]));
+    names.forEach(label=>{
+      const a = byId.get(label.closest('.layer-row').dataset.layerId), name = a && layerName(a);
+      if(!a || label.textContent === name) return;
+      label.textContent = name;
+      label.title = `${name}（双击改名）`;
+    });
+  }
+
+  // A number is applied while it is typed; one visit to the field is one undo step.
+  function bindLiveNumber(input, apply, undoable=true){
+    let started = false;
+    const update = () => {
+      if(!input.value.trim()) return; // still typing
+      if(!started && undoable) pushHistory();
+      started = true;
+      apply(Math.round(+input.value || 0));
+      requestRender();
+    };
+    input.addEventListener('input', update);
+    input.addEventListener('change', () => {
+      if(!started) update();
+      started = false;
+      const value = liveFieldValue(input);
+      if(value != null) input.value = value;
+    });
   }
 
   function modeLabel(){
@@ -3578,6 +3638,7 @@
     c.lineWidth = 3 / state.zoom;
     c.strokeRect(x,y,w,h);
     c.restore();
+    drawExpandPreview(c,x,y,w,h);
 
     const midX = visibleLineCenter(x,x+w,'x');
     const midY = visibleLineCenter(y,y+h,'y');
@@ -3770,6 +3831,8 @@
     if(!inlineTextEditor || inlineTextIndex < 0) return;
     const a = state.annotations[inlineTextIndex];
     if(!a || a.type !== 'text' || state.mode !== 'tools' || state.preview){ closeInlineTextEditor(false); return; }
+    // The text can also be changed in the properties while this box is open.
+    if(document.activeElement !== inlineTextEditor && inlineTextEditor.value !== String(a.text || '')) inlineTextEditor.value = a.text || '';
     const shown = a.text ? a : {...a, text:inlineTextEditor.placeholder};
     const m = measureTextAnnotation(shown);
     const b = annotationRawBounds(shown);
@@ -3784,7 +3847,8 @@
     inlineTextEditor.style.padding = `${m.padY * z}px ${m.padX * z}px`;
     inlineTextEditor.style.fontSize = `${m.fs * z}px`;
     inlineTextEditor.style.lineHeight = `${m.lineHeight * z}px`;
-    inlineTextEditor.style.color = a.color || '#111827';
+    inlineTextEditor.style.fontFamily = a.vertical ? 'SimSun,monospace' : ''; // every character as tall as it is on the picture
+    inlineTextEditor.style.letterSpacing = a.vertical ? `${(m.step-m.fs) * z}px` : 'normal';
     inlineTextEditor.style.background = 'transparent';
     inlineTextEditor.style.writingMode = a.vertical ? 'vertical-rl' : 'horizontal-tb';
     inlineTextEditor.style.transform = `rotate(${Math.round(a.rotation || 0)}deg)`;
@@ -5107,11 +5171,13 @@
         }
       });
     });
-    toolPopover.querySelector('[data-selection-fill-color]')?.addEventListener('change', e=>{
+    const selectionColor = toolPopover.querySelector('[data-selection-fill-color]');
+    selectionColor?.addEventListener('input', ()=>{
       state.toolSettings.selectionFillMode = 'custom';
-      state.toolSettings.selectionFillColor = e.currentTarget.value || '#ffffff';
-      applyActiveTool(); renderToolDock(); requestRender();
+      state.toolSettings.selectionFillColor = selectionColor.value || '#ffffff';
+      requestRender();
     });
+    selectionColor?.addEventListener('change', ()=>{ applyActiveTool(); renderToolDock(); requestRender(); });
     toolPopover.querySelectorAll('[data-tool-mosaic-preset]').forEach(btn=>btn.addEventListener('click',e=>{
       e.stopPropagation();
       state.toolSettings.mosaicGrid = clamp(Math.round(+btn.dataset.grid||20),4,48);
@@ -6955,7 +7021,6 @@ if(a.type === 'cutout'){
     for(let i=0;i<state.annotations.length;i++){
       const a = state.annotations[i];
       if(!a || a.hidden) continue;
-      if(!exportMode && inlineTextIndex === i && a.type === 'text') continue;
       drawAnnotationWithErasures(c, a, layout, exportMode);
     }
     c.restore();
@@ -8519,7 +8584,40 @@ if(a.type === 'cutout'){
     return true;
   }
 
+  let expandPreview = null; // {top,right,bottom,left,color} while the numbers are being chosen
+
+  function drawExpandPreview(c, x, y, w, h){
+    if(!expandPreview) return;
+    const {top,right,bottom,left,color} = expandPreview;
+    if(!(top||right||bottom||left)) return;
+    c.save();
+    c.fillStyle = color;
+    c.fillRect(x-left,y-top,w+left+right,top);
+    c.fillRect(x-left,y+h,w+left+right,bottom);
+    c.fillRect(x-left,y,left,h);
+    c.fillRect(x+w,y,right,h);
+    c.strokeStyle = '#2f80ed';
+    c.lineWidth = 2/state.zoom;
+    c.setLineDash([7/state.zoom,6/state.zoom]);
+    c.strokeRect(x-left,y-top,w+left+right,h+top+bottom);
+    c.restore();
+  }
+
+  function sideExpansion(){
+    const expansion = {top:0,right:0,bottom:0,left:0};
+    $$('[data-expand-side]', props).forEach(input=>{ expansion[input.dataset.expandSide] = Math.max(0,Math.round(+input.value||0)); });
+    return expansion;
+  }
+
+  function targetExpansion(targetW, targetH, anchor){
+    const layout = computeLayout(true);
+    const x = distributeCanvasExpansion(targetW-layout.fullWidth,'x',anchor);
+    const y = distributeCanvasExpansion(targetH-layout.fullHeight,'y',anchor);
+    return {left:x.before,right:x.after,top:y.before,bottom:y.after};
+  }
+
   function canvasCropProps(){
+    expandPreview = null;
     const c = state.canvasCrop;
     const layout = computeLayout(true);
     const bg = state.canvasBackground || '#ffffff';
@@ -8665,10 +8763,9 @@ if(a.type === 'cutout'){
     $('#removeExtractRegion')?.addEventListener('click', removeSelectedExtractRegion);
     $('#clearExtractRegions')?.addEventListener('click', clearExtractRegions);
 
-    $$('[data-crop]', props).forEach(inp => inp.addEventListener('change', () => {
-      pushHistory();
+    $$('[data-crop]', props).forEach(inp => bindLiveNumber(inp, value => {
       const [obj, edge] = inp.dataset.crop.split('.');
-      const v = Math.max(0, Math.round(+inp.value || 0));
+      const v = Math.max(0, value);
       if(obj === 'canvas'){
         const layout = computeLayout(true);
         state.canvasCrop[edge] = v;
@@ -8679,17 +8776,14 @@ if(a.type === 'cutout'){
         im.crop[edge] = v;
         limitCropEdge(im.crop,edge,im.width,im.height);
       }
-      renderProps(); requestRender();
     }));
 
-    $$('[data-num]', props).forEach(inp => inp.addEventListener('change', () => {
-      pushHistory();
+    $$('[data-num]', props).forEach(inp => bindLiveNumber(inp, value => {
       const idx = state.selected?.type==='seam' ? state.selected.index : 0;
       const s = state.seams[idx]; if(!s) return;
       const prop = inp.dataset.num.split('.')[1];
-      s[prop] = Math.max(0, Math.round(+inp.value || 0));
+      s[prop] = Math.max(0, value);
       limitSeam(idx,prop);
-      renderProps(); requestRender();
     }));
 
     $('#autoSeamBtn')?.addEventListener('click', () => autoCurrentSeam());
@@ -8702,9 +8796,7 @@ if(a.type === 'cutout'){
     $('#resetCanvasCrop')?.addEventListener('click', () => { pushHistory(); state.canvasCrop={top:0,right:0,bottom:0,left:0}; renderProps(); requestRender(); });
     $('#autoWhiteCanvas')?.addEventListener('click', () => { autoWhiteCanvas(); });
     $('#applyCanvasSideExpansion')?.addEventListener('click', async () => {
-      const expansion = {top:0,right:0,bottom:0,left:0};
-      $$('[data-expand-side]', props).forEach(input=>{ expansion[input.dataset.expandSide] = Math.max(0,Math.round(+input.value||0)); });
-      await applyCanvasExpansion(expansion, $('#canvasExpandBackground')?.value || state.canvasBackground);
+      await applyCanvasExpansion(sideExpansion(), $('#canvasExpandBackground')?.value || state.canvasBackground);
     });
     const canvasTargetWidth = $('#canvasTargetWidth');
     const canvasTargetHeight = $('#canvasTargetHeight');
@@ -8726,32 +8818,50 @@ if(a.type === 'cutout'){
       const anchorValue = $('#canvasExpandAnchor')?.value || state.canvasExpandAnchor || 'center';
       state.canvasExpandAnchor = anchorValue;
       state.canvasExpandLockRatio = !!$('#canvasExpandLockRatio')?.checked;
-      const x = distributeCanvasExpansion(targetW-layout.fullWidth,'x',anchorValue);
-      const y = distributeCanvasExpansion(targetH-layout.fullHeight,'y',anchorValue);
-      await applyCanvasExpansion({left:x.before,right:x.after,top:y.before,bottom:y.after}, $('#canvasExpandBackground')?.value || state.canvasBackground);
+      await applyCanvasExpansion(targetExpansion(targetW,targetH,anchorValue), $('#canvasExpandBackground')?.value || state.canvasBackground);
     });
+    let expandBySides = true;
+    const previewExpansion = sides => {
+      if(typeof sides === 'boolean') expandBySides = sides;
+      const layout = computeLayout(true);
+      const expansion = expandBySides ? sideExpansion() : targetExpansion(Math.round(+canvasTargetWidth.value||layout.fullWidth),Math.round(+canvasTargetHeight.value||layout.fullHeight),$('#canvasExpandAnchor')?.value);
+      expandPreview = {...expansion,color:$('#canvasExpandBackground')?.value || state.canvasBackground};
+      requestRender();
+    };
+    $$('[data-expand-side]', props).forEach(input=>input.addEventListener('input',()=>previewExpansion(true)));
+    [canvasTargetWidth,canvasTargetHeight].forEach(input=>input?.addEventListener('input',()=>previewExpansion(false)));
+    ['#canvasExpandAnchor','#canvasExpandLockRatio'].forEach(id=>$(id)?.addEventListener('change',()=>previewExpansion(false)));
+    $('#canvasExpandBackground')?.addEventListener('input',()=>previewExpansion());
     $('#resetImageCrop')?.addEventListener('click', () => { const idx = selectedImageIndex(); pushHistory(); state.images[idx].crop={top:0,right:0,bottom:0,left:0}; renderProps(); requestRender(); });
     $('#copyCropNext')?.addEventListener('click', () => { const idx=selectedImageIndex(); if(!state.images[idx+1])return; pushHistory(); state.images[idx+1].crop=limitCrop({...state.images[idx].crop},state.images[idx+1].width,state.images[idx+1].height); renderProps(); requestRender(); });
     $('#applyCropAll')?.addEventListener('click', () => { const idx=selectedImageIndex(); pushHistory(); const c={...state.images[idx].crop}; state.images.forEach(im=>im.crop=limitCrop({...c},im.width,im.height)); renderProps(); requestRender(); });
     $('#autoWhiteImage')?.addEventListener('click', () => { autoWhiteImage(selectedImageIndex()); });
 
-    $('#splitDraftPos')?.addEventListener('change', (e) => { ensureSplitDraft(); state.splitDraftManual = true; state.splitDraft.pos = Math.max(1, Math.round(+e.target.value || 1)); requestRender(); });
+    const splitPos = $('#splitDraftPos');
+    if(splitPos) bindLiveNumber(splitPos, value => {
+      ensureSplitDraft();
+      state.splitDraftManual = true;
+      state.splitDraft.pos = value;
+      ensureSplitDraft();
+      if(splitDraftIsVisible()) return;
+      // Bring the line into view; otherwise it would jump back to the middle of the window.
+      const axis = state.orientation === 'vertical' ? 'y' : 'x';
+      state.pan[axis] = (axis === 'y' ? stageWrap.clientHeight : stageWrap.clientWidth)/2 - state.splitDraft.pos*state.zoom;
+    }, false);
     $('#commitSplitDraft')?.addEventListener('click', () => insertSeamAtDraft());
     $('#centerSplitDraft')?.addEventListener('click', () => { state.splitDraftManual = false; syncSplitDraftToViewportCenter(); renderProps(); requestRender(); });
 
-    $$('[data-subtitle]', props).forEach(inp => inp.addEventListener('change', () => {
+    $$('[data-subtitle]', props).forEach(inp => bindLiveNumber(inp, value => {
       const key = inp.dataset.subtitle;
-      const value = clamp((+inp.value || 0) / 100, key === 'heightRatio' ? 0.03 : 0, key === 'heightRatio' ? 0.85 : 0.95);
-      state.subtitleRegion[key] = value;
-      renderProps(); requestRender();
-    }));
+      state.subtitleRegion[key] = clamp(value / 100, key === 'heightRatio' ? 0.03 : 0, key === 'heightRatio' ? 0.85 : 0.95);
+    }, false));
     $('#generateSubtitleBtn')?.addEventListener('click', () => generateSubtitleStitch());
 
-    $$('[data-cut]', props).forEach(inp => inp.addEventListener('change', () => {
-      const nextRows = inp.dataset.cut === 'rows' ? +inp.value : state.cutSettings.rows;
-      const nextCols = inp.dataset.cut === 'cols' ? +inp.value : state.cutSettings.cols;
-      setCutGridRowsCols(nextRows, nextCols);
-    }));
+    $$('[data-cut]', props).forEach(inp => bindLiveNumber(inp, value => {
+      const nextRows = inp.dataset.cut === 'rows' ? value : state.cutSettings.rows;
+      const nextCols = inp.dataset.cut === 'cols' ? value : state.cutSettings.cols;
+      setCutGridRowsCols(nextRows, nextCols, false);
+    }, false));
     $('#finishCutBtn')?.addEventListener('click', () => completeCutEditing());
     $('#cropRatioSelectDesktop')?.addEventListener('change', e => {
       state.cutCropRatio = e.target.value;
@@ -8991,14 +9101,14 @@ if(a.type === 'cutout'){
     updateUndoRedo();
   }
 
-  function setCutGridRowsCols(rows, cols){
+  function setCutGridRowsCols(rows, cols, rebuildPanel=true){
     state.cutSettings.rows = clamp(Math.round(rows || 1), 1, 12);
     state.cutSettings.cols = clamp(Math.round(cols || 1), 1, 12);
     if(state.cutSettings.rows > 1 && state.cutSettings.cols > 1) state.cutSettings.mode = 'grid';
     else if(state.cutSettings.rows > 1) state.cutSettings.mode = 'rows';
     else state.cutSettings.mode = 'cols';
     resetCutLines();
-    renderProps();
+    if(rebuildPanel) renderProps();
     updateModeButtons();
     requestRender();
   }

@@ -61,6 +61,7 @@
 - [ ] 标注工具按固定顺序排成整齐网格，不因分隔符产生错位。
 - [ ] 对象属性宽度不超过侧栏，不覆盖画布。
 - [ ] 坐标、尺寸、角度等精确输入可用。
+- [ ] 每个属性一改就显示在画面上，不用点到别处；拖动对象时面板数字同步变化。
 - [ ] 属性修改后对象仍保持选择，不跳到其他图层对象。
 - [ ] 新建文字的指针事件结束后编辑器仍保持焦点。
 - [ ] 文字输入框、Canvas 文字和选中框位置一致。
@@ -147,6 +148,7 @@ python tests/browser_desktop_annotation_check.py
 python tests/browser_scenarios_desktop_check.py
 python tests/browser_scenarios_mobile_check.py
 python tests/browser_scenarios_matrix_check.py
+python tests/browser_live_update_check.py
 ```
 
 浏览器自动测试必须覆盖：

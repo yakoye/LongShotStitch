@@ -10,7 +10,7 @@ function blockBetween(startToken, endToken) {
 }
 
 const required = [
-  "const APP_VERSION = 'v2.3.0'",
+  "const APP_VERSION = 'v2.3.1'",
   "canvasPadding: { top: 0, right: 0, bottom: 0, left: 0 }",
   "canvasBackground: '#ffffff'",
   "eraserMode:'local'",
@@ -30,8 +30,8 @@ for (const token of required) {
 }
 
 const drawBlock = blockBetween('function drawAnnotations', 'function annotationRawBounds');
-if (!drawBlock.includes('inlineTextIndex === i') || !drawBlock.includes('!exportMode')) {
-  throw new Error('inline text editing must suppress the duplicate Canvas text object');
+if (html.includes("inlineTextIndex === i && a.type === 'text') continue") || !/\.inline-text-editor\{[^}]*-webkit-text-fill-color:transparent/.test(html)) {
+  throw new Error('while editing, the Canvas must draw the real text and the editor must only show the caret');
 }
 
 const commitBlock = blockBetween('function commitToolDraft', 'function cancelToolDraft');
