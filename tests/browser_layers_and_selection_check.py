@@ -96,6 +96,21 @@ def d01_rename_object(app):
     check('green <b>box</b>' in row(app, 1).inner_text(), 'name is not shown literally')
 
 
+def d01_short_window_keeps_properties_usable(app):
+    app.page.set_viewport_size({'width': 1280, 'height': 640})
+    three(app)
+    app.click(150, 140)
+    app.js('props.scrollTop=0')
+    panel, layers = app.page.locator('#toolPopover').bounding_box(), app.page.locator('#layerCard').bounding_box()
+    check(layers['y'] >= panel['y'] + panel['height'], f'the layer list covers the properties: {panel} {layers}')
+    app.click(600, 500)
+    row(app, 0).scroll_into_view_if_needed()
+    box = row(app, 0).locator('.layer-name').bounding_box()
+    app.page.mouse.dblclick(box['x'] + 10, box['y'] + 8)
+    app.settle()
+    check(app.page.locator('.layer-name-input').count() == 1, 'double click missed the row in a short window')
+
+
 def d01_reorder_by_dragging(app):
     three(app)
     before = ids(app)
